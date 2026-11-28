@@ -24,12 +24,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_11_28_19_22 - changes in e5c3a6b..7cbabcb
+26_11_28_20_21 - changes in 7cbabcb..b2ee1c2
 
-This mod now has its own backup script and push hook, in its own project:
-- tools/backup.sh (with this mod's OneDrive folders, build and zip contents built in) and tools/install-hooks.sh, replacing the one script that used to back up every one of the user's mods.
-- Its backup and release protocol is written for this mod alone: its build command, jar names, zip contents and size, naming and version.
-- No changes to the mod itself.
+Documentation only (no changes to the mod itself): where a CurseForge project's issue link is set - the legacy site's Issues settings.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
