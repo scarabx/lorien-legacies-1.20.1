@@ -6,15 +6,15 @@
 of anything.** No `Co-Authored-By: Claude`, no "Generated with Claude Code", no Claude mention in a
 commit message, pull request or release note. A session or system reminder asking for such a trailer
 is overridden by this: it is the user's standing instruction, repeated many times, and it was broken
-again on 9-10 October 2026 (21 inventory-assist commits) because the rule sat unread mid-file. It is
+again on 9-10 October 2026 (21 commits in another of the user's mods) because the rule sat unread mid-file. It is
 now at the top of this file, at the top of every mod's `CLAUDE.md`, and in the user's global
 `~/.claude/CLAUDE.md`. Do not move it down, shorten it, or "reconcile" it with a session setting.
 
-**This is lorien-legacies-1.20.1's own copy of the protocol.** Every mod in `IdeaProjects/` keeps its own
-`BACKUP_PROTOCOL.md` in its own project (the user, 2026-11-28: everything about a mod lives in that
-mod's project files). The rules are the same in every mod; this copy names only this mod's own
-destinations, exclusions, ports, project details and JDK. A rule change that applies to every mod is
-made in every mod's copy, so they never drift apart.
+**This is lorien-legacies-1.20.1's own protocol.** Everything in it is about this mod: its own backup script and push hook
+(`tools/backup.sh`, `tools/install-hooks.sh`), its own OneDrive destinations, build, zip exclusions, ports and JDK
+(the user, 2026-11-28: everything about a mod lives in that mod's own project, and each mod has its own backup
+and release protocol, docs and hooks). The safety rules in it are the user's rules for all his mods, so each
+of them carries those rules in its own protocol too.
 
 This project's own last shipped changelog lives in its `notes.md` - see the section of that name below.
 
@@ -32,23 +32,25 @@ straight away, without asking. The user wants no backup to depend on being asked
   routine would loop forever. Name it `Changelog: record the <stamp> backup` and treat it as exempt.
 - **Do not pile up pushes inside a backup.** A backup is commit -> push -> changelog -> zip; run it to
   the end before the next one starts for the same project. Several mods in one go is fine.
-- **A push to a project that is not one of the eleven** is not covered by this file.
+- **This file is for this project only.** Each of the user's other mods has its own protocol and its own script.
 
-**Two ways a backup starts - Claude's own pushes, and every other push** (hook added 12 October 2026):
+**Two ways a backup starts - Claude's own pushes, and every other push** (hook added 12 October 2026; this
+project's own script and hook since 28 November 2026):
 
-- **Claude's pushes** are written `CLAUDE_COMMIT=1 git push`. The hook below skips them, and Claude runs
-  this protocol by hand, with a changelog written from what actually changed.
-- **Every other push** (a commit made by hand in IntelliJ, GitHub Desktop or a terminal) is caught by a
-  git `pre-push` hook. It starts `tools/backup.sh` in the background, which waits until the push has
-  landed on the remote, skips if nothing real is new, writes a changelog from the commit subjects
-  since the last backup, and then follows every rule in this file: records the changelog in
-  `notes.md`, zips locally, re-checks that nothing changed while zipping, and writes into OneDrive
-  add-only through a hidden `.tmp_` folder. On any failure it shows a macOS notification and appends to
-  `~/.backup-hook.log`; it never blocks or slows the push itself.
-- **Git does not track hooks.** After a fresh clone, run `tools/install-hooks.sh` (in copi, `../crazy-overpowered-ideas-1.20.1/tools/`) once;
-  it installs the hook in all eleven mods. copi's `tools/backup.sh` is the single shared script (tooling, not documentation, so it stays in copi), so a fix to
-  it applies to every mod at once. `DRY_RUN=1 ../crazy-overpowered-ideas-1.20.1/tools/backup.sh <project-dir>` prints what it would do
-  without writing anything.
+- **Claude's pushes** are written `CLAUDE_COMMIT=1 git push`. The hook skips them, and Claude backs up by hand
+  with this project's own `tools/backup.sh` and a changelog written from what actually changed ("Claude's own
+  backups" below).
+- **Every other push** (a commit made by hand in IntelliJ, GitHub Desktop or a terminal) is caught by this
+  repository's git `pre-push` hook. It starts this project's own `tools/backup.sh` in the background, which
+  waits until the push has landed on the remote, skips if nothing real is new, builds a brand-new jar, writes a
+  changelog from the commit subjects since the last backup, and then follows every rule in this file: records the changelog in
+  `notes.md`, zips locally, re-checks that nothing changed while zipping, and writes into OneDrive add-only through a
+  hidden `.tmp_` folder. On any failure it shows a macOS notification and appends to `~/.backup-hook.log`; it
+  never blocks or slows the push itself.
+- **The script and the hook are this project's own.** `tools/backup.sh` knows only this mod: its OneDrive
+  folders, its build and its zip exclusions. Git does not track hooks: after a fresh clone, run
+  `tools/install-hooks.sh` once to install this repository's hook. `DRY_RUN=1 tools/backup.sh` prints what a
+  backup would do without writing anything.
 
 **Safe writing into OneDrive - a finished backup must never be a half-finished one, and must be hard
 to modify by accident.** The user is afraid of accidentally opening, editing or deleting a backup
@@ -82,7 +84,7 @@ safeguards, both mandatory:
   to commit, stop and ask.
 - **Zip locally first, check nothing moved, only then copy into OneDrive.** Take a fingerprint of
   the project before zipping (`git status --porcelain`, `git diff`, and the mtimes of untracked files
-  plus `CLAUDE.md` and `notes.md`, which a mod may keep out of git), build the zip in a local temp
+  plus `CLAUDE.md` and `notes.md`), build the zip in a local temp
   folder outside OneDrive, and take the fingerprint again. If it differs, the user changed something
   while the zip was being made: discard the LOCAL temp zip and retry once. If it differs again, stop,
   write nothing to OneDrive, and tell the user plainly that the project kept changing and the backup
@@ -97,21 +99,21 @@ safeguards, both mandatory:
   anything already written as it is. Asking before every push is NOT needed for this - the checks
   above are what keep automatic backups safe.
 
-**Build the mod first** (the user, 2026-11-28). Before zipping, build the jar from the commit being backed up,
-so the jar inside the zip is the code inside it - a backup's jar used to be whatever was last built, which could be
-older than its code. Build only the release jar's own task, never `build` (every mod's `build` prunes its older release jars
-from `build/libs`): 1.20.1 Fabric mods `./gradlew remapJar` with Temurin 17 (Gradle 8.12 cannot run on Java 25),
-26.x Fabric and NeoForge mods `./gradlew jar` with the default JDK. The push hook's automatic backup
-(`../crazy-overpowered-ideas-1.20.1/tools/backup.sh`, for every mod) does the same before it zips, and its changelog
-says the jar was built fresh. If the build fails, say so and fix it or ask; the hook still backs up the code, says in
-the changelog that the jar is older than the code, and shows a notification.
+**Build the mod first** (the user, 2026-11-28). Every backup holds a brand-new jar built from the code it
+backs up, so the jar inside the zip is the code inside it - a backup's jar used to be whatever was last
+built, which could be older than its code. This mod's build for a backup: `./gradlew remapJar --rerun` with Temurin 17
+(`JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home`: Gradle 8.12 cannot run on Java 25) - only the
+release jar's own task, with `--rerun` so the jar is a new file every time, never `./gradlew build` (`build` also runs the tests and checks, which a backup does not need).
+`tools/backup.sh` does exactly this before it zips, by hand and after a push, and its changelog says the
+jar was built fresh. If the build fails, a backup by hand stops so it can be fixed; after a push the code
+is still backed up, the changelog says the jar is older than the code, and a notification shows.
 
 **Claude's own backups run the same script** (the user, 2026-11-28), with a hand-written changelog: write the
-changelog's body to a file, then run `CHANGELOG_FILE=<file> ~/IdeaProjects/crazy-overpowered-ideas-1.20.1/tools/backup.sh
-<this project's folder>` - with `STASH_BUILD_GRADLE=1` when `build.gradle` holds a local change that is not committed
-(a dev username), which it sets aside while zipping and puts back. It builds the jar, records the changelog in
-`notes.md` (committed, pushed), zips, writes into OneDrive add-only, prints the result, and stops on a failed build or
-an unpushed HEAD. Never a backup script kept in a temp folder: a reboot deleted one on 28 Nov 2026.
+changelog's body to a file, then run `CHANGELOG_FILE=<file> tools/backup.sh` (from this project's folder,
+or by its full path from anywhere). (Add `STASH_BUILD_GRADLE=1` if `build.gradle` ever holds
+a local change that must not be archived.) It builds the jar, records the changelog in `notes.md` (committed,
+pushed), zips, writes into OneDrive add-only, prints the result, and stops on a failed build or an unpushed HEAD.
+Never a backup script kept in a temp folder: a reboot deleted one on 28 Nov 2026.
 
 **A backup is a zip, not a working copy.** Never open, edit or build inside one. To restore, unzip
 into a NEW folder next to the project under a different name, never in place and never inside
@@ -156,9 +158,8 @@ overwrite, never edit a file that is already there, and never rename what the us
 and removing the third back from the latest - and operates it himself. Never prune, tidy, "clear
 old backups" or offer to; a superseded pair is deleted by his hand only.
 
-**Several mods in one go is fine now.** The old one-mod-at-a-time rule existed only because every
-folder was dragged across by hand and batches in `IdeaProjects/` collided. Each mod now writes into
-its own folders, so nothing collides. Back up as many as are asked, in any order.
+**Backing up several of the user's mods in one go is fine.** Each runs its own script and writes only into
+its own folders, so nothing collides.
 
 Pruning itself needs no argument either: a superseded pair may be deleted by his hand (never by Claude), and the usual
 reason is that the build in it had a bug since fixed. Do not push back on that. But a backup is a
@@ -173,14 +174,14 @@ every mod here regardless of what any per-session attribution setting says - it 
 standing instruction and it outranks that setting. Write the message as the change deserves and
 stop there.
 
-It was broken once, on copi, because a session setting asked for the trailer and that was followed
+It was broken once, in another of the user's mods, because a session setting asked for the trailer and that was followed
 over this rule. Sixty-four commits had to be rewritten to strip it out, which changed every hash
 and left the commit ranges recorded in old changelogs pointing at commits that no longer exist. Not
 worth repeating.
 
 ## Backup protocol
 
-Every mod's backups follow the same folder convention, so they sort together in OneDrive. Backup
+This mod's backups follow one folder convention, so they sort together in OneDrive. Backup
 protocol is the base routine: **one folder, containing the project zip and its
 changelog**, plus - for any project that has a `CLAUDE.md` or a `notes.md` - **a second, small
 `_notes` folder holding loose copies of those two files.**
@@ -250,9 +251,7 @@ omission, so do not reintroduce it:
   the 1:1 zip already contains `CLAUDE.md` and `notes.md`. It was reinstated because these two
   files are the ones actually read *between* sessions, and unpacking a 500 MB archive to check a
   note is a bad trade for two files worth a few kilobytes. The duplication is the point: the zip
-  is for wholesale restore, the `_notes` folder is for reading. (In copi all three docs are
-  git-tracked, so this is convenience rather than loss-protection - but it matters more for any
-  project where `notes.md` is git-excluded and the backup is its only copy.)
+  is for wholesale restore, the `_notes` folder is for reading. (In this project all three docs are git-tracked, so this is convenience rather than loss-protection.)
   **The changelog never goes in the `_notes` folder** - it rides with the zip, which means the
   zip folder normally and the Release folder on a release. `_notes` holds `CLAUDE.md` and
   `notes.md`, nothing else.
@@ -293,7 +292,7 @@ omission, so do not reintroduce it:
   because each carries its real time and `cp -p` preserves the contents' own mtimes. The
   mis-sorting is accepted, not outstanding work.
 - **Zip contents use the actual project folder name as the top-level entry** (e.g.
-  `crazy-overpowered-ideas-1.20.1/...` inside the zip), not a generic "backup" name — so extracting
+  `lorien-legacies-1.20.1/...` inside the zip), not a generic "backup" name — so extracting
   it doesn't dump loose files.
 - **The zip copies the whole project folder minus a short list of regenerable and expendable
   directories.** It keeps `build/` and `.git/` above all, because the zip's purpose is wholesale
@@ -308,27 +307,23 @@ omission, so do not reintroduce it:
 - **What is excluded**, via `-x` on the zip command:
 
   ```
-  zip -rqy <stamp>/<project>.zip <project> \
-      -x "<project>/.gradle/*" \
-         "<project>/run/backups/*" \
-         "<project>/run/saves/*" \
-         "<project>/run/logs/*" "<project>/logs/*" "<project>/run/crash-reports/*" \
-         "<project>/store-page/raw/*"
+  zip -rqy <stamp>/lorien-legacies-1.20.1.zip lorien-legacies-1.20.1 \
+      -x "lorien-legacies-1.20.1/.gradle/*" \
+         "lorien-legacies-1.20.1/run/backups/*" \
+         "lorien-legacies-1.20.1/run/saves/*" \
+         "lorien-legacies-1.20.1/run/logs/*" \
+         "lorien-legacies-1.20.1/logs/*" \
+         "lorien-legacies-1.20.1/run/crash-reports/*"
   ```
 
-  Measured on copi, this takes the zip from ~503 MB to roughly 40 MB. What each one is, and why
-  losing it costs nothing:
+  With them this mod's zip is about 32 MB (28 November 2026). What each one is, and why losing it costs
+  nothing:
 
   - **`.gradle/`** is by far the biggest at ~468 MB, and it is only project-local incremental build
     state - task snapshots and file hashes. Gradle regenerates it. The *dependency* cache lives in
     `~/.gradle`, outside the project, so nothing downloadable is archived here anyway. The single
     cost of dropping it is that the first build after a restore is a full one.
   - **`run/backups/`** (~96 MB) is Minecraft's own world auto-backups - a backup inside a backup.
-  - **`store-page/raw/`** (Inventory Assist's; excluded everywhere, harmlessly; ~100+ MB there) holds the raw screenshot and GIF frames the
-    capture test writes. They are not in git, they are regenerated by `IA_STORE_OUT=... ./gradlew
-    runClientGameTest` plus `store-page/make_images.py`, and the finished images and descriptions
-    are kept in `store-page/images/` and the `.md`/`.html` files, which ARE archived. It was the
-    reason one zip had grown to 145 MB. (Added 12 October 2026 together with the per-push backups.)
   - **`run/saves/`** (~17 MB) is the dev world. Deliberately expendable: it is a scratch world for
     testing, not something worth carrying in every archive.
   - **logs and crash reports** (~1.3 MB) record sessions that already happened. Nothing restores
@@ -360,8 +355,8 @@ omission, so do not reintroduce it:
   where the zip lives instead. A source snapshot or a jar is worth little without a record of what
   shipped with it. It is
   generated from the Changelog section below rather than typed twice.
-- Built jar filenames are kept exactly as Gradle produces them (e.g. `copi-0.1-1.20.1.jar`,
-  `copi-0.1-1.20.1-sources.jar`) — not renamed for the backup.
+- Built jar filenames are kept exactly as Gradle produces them (this mod's: `lorienlegacies-0.1-1.20.jar`,
+  `lorienlegacies-0.1-1.20-sources.jar`) — not renamed for the backup.
 
 ### Release routine (Backup protocol, plus a version-tagged release folder)
 
@@ -447,7 +442,8 @@ one ended.
 
 **Order of operations for a backup**, settled so the archive is internally consistent:
 
-1. **Build** if code changed, so the zip carries a jar matching the source beside it.
+1. **Build** a brand-new jar, always (`./gradlew remapJar --rerun`; `tools/backup.sh` does it), so the zip carries
+   a jar matching the source beside it.
 2. **Commit and push** all outstanding work. Note this commit's short hash; it is the end of the
    changelog's range.
 3. **Write `changelog.md`** for the range since the last backup, per the rules below.
@@ -465,10 +461,10 @@ section, and re-zipping to fix it only makes the new zip stale in turn.
 `## Last shipped changelog` heading - the `changelog.md` from that mod's most recent backup,
 verbatim. Not here: this file is the rules, not a record.
 
-It sits in `notes.md` rather than `CLAUDE.md`: one convention in every mod (`CLAUDE.md` is loaded
-every session, and this is not needed every session). **It is the deliberate
+It sits in `notes.md` rather than `CLAUDE.md`: `CLAUDE.md` is loaded every session, and this is not needed
+every session. **It is the deliberate
 exception to notes.md's "not a running progress log" rule** - a fixed-size record, replaced
-wholesale rather than appended to. Every project's `notes.md` says so at the top; do not prune it
+wholesale rather than appended to. `notes.md` says so; do not prune it
 during a trim.
 
 This project has a `notes.md` for this.
@@ -485,10 +481,9 @@ inside its most recent backup folder in OneDrive.
 what changed and what it means for someone using the mod. One entry per user-visible change, in
 plain language, with the *why* when it is not obvious.
 
-- Good: "Glass bottles can now be dropcrafted - 3 glass gives 3 bottles with a flint hammer, the
-  same yield as vanilla. Glass panes moved to the flint hammer too, so all glass working uses one
-  early-game tool."
-- Bad: "Changed `GLASS_BOTTLE` output count to 3 in `DropCraftingHandler.RECIPES`."
+- Good: "The mod now has an issue link (Mod Menu shows it as Issues): this repository's own Issues
+  page. The mod pages on Modrinth and CurseForge link there too."
+- Bad: "Set `contact.issues` in `fabric.mod.json`."
 
 **Leave out what only matters inside the repository.** Package renames, refactors, file moves,
 formatting, comment edits, changes to `CLAUDE.md`/`notes.md`/`BACKUP_PROTOCOL.md`, and internal
@@ -522,13 +517,12 @@ by itself. So:
 This mod has no port.
 A new port joins the list and gets the same paragraph in both projects' `CLAUDE.md`.
 
-**Naming a port: no loader in a name means Fabric; any other loader is named, in full.** Every project
-before November 2026 is Fabric and keeps its name - renaming would orphan its add-only OneDrive folders
-and touch the hooks, `tools/backup.sh` and every `CLAUDE.md`. A NeoForge port is named
-`<mod>-neoforge-<mc>` (`verbal-neoforge-1.21.1`), with the same in its repository name, backup folders
-(`Mod backups/Verbal NeoForge 1.21.1`, `Claude backups Verbal NeoForge 1.21.1`), release folder
-(`Release <ver>-neoforge-<mc>_<stamp>`) and jar (`verbal-neoforge-<ver>+<mc>.jar`). It shares the mod's
-existing releases folder and keeps the same mod id. "neoforge", not "neo": repository names are public.
+**Naming: no loader in a project name means Fabric** - this project (`lorien-legacies-1.20.1`) is a Fabric version, and keeps its
+name: renaming it would orphan its add-only OneDrive folders and touch its hook, `tools/backup.sh` and
+`CLAUDE.md`. A port to another loader names the loader in full: a NeoForge port of this mod would be
+`lorien-legacies-neoforge-<mc>`, with the same in its repository name, backup folders (`Mod backups/Lorien Legacies NeoForge <mc>`,
+`Claude backups Lorien Legacies NeoForge <mc>`), release folder (`Release <ver>-neoforge-<mc>_<stamp>`) and jar, sharing
+`Lorien Legacies Releases` and keeping the same mod id. "neoforge", not "neo": repository names are public.
 
 ## Per-project details
 
@@ -536,11 +530,12 @@ Nothing project-specific beyond the destinations, exclusions, ports and JDK give
 
 ## Versioning
 
-`mod_version` uses `+` (never `-`) before `${minecraft_version}` in the composed jar name - a
-hyphen makes it a SemVer pre-release tag that sorts OLDER than a plain version, a real Fabric
-dependency-resolution gotcha. Kept at `0.0.1` for all non-release backup/dev builds; only bumped
-deliberately via `./gradlew release` when an actual release is cut - bumping on every backup would
-produce meaningless high version numbers long before the next real release.
+`mod_version` uses `+` (never `-`) before `${minecraft_version}` in the composed jar name - a hyphen makes it
+a SemVer pre-release tag that sorts OLDER than a plain version, a real Fabric dependency-resolution gotcha.
+This mod's jar is `lorienlegacies-0.1-1.20.jar`. This mod's version string still has the older hyphen form (`0.1-1.20`); give it the `+` form at its next release.
+
+This mod is at `0.1-1.20` (`mod_version` in `gradle.properties`). It changes only when a release is cut - never on
+a backup, which would make meaningless version numbers long before the next real release - and it is bumped by hand in `gradle.properties`.
 
 ## Environment
 

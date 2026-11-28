@@ -20,8 +20,9 @@ The commit that only records a backup's changelog never triggers another backup.
   into its own docs. Claude's memory may hold a copy, never the only one. A change to this section is made in
   every mod's `CLAUDE.md` at once.
 - **Everything about this mod lives in this project's own files** (the user, 2026-11-28): its docs, its backup
-  protocol, plans and notes are kept here, never in another mod's project, and a new document about this mod is
-  made here.
+  and release protocol, its own backup script and push hook (`tools/backup.sh`, `tools/install-hooks.sh`), plans
+  and notes are kept here, never in another mod's project, and a new document about this mod is made here. No
+  mod's backups depend on another mod's files.
 - **Testing (the user, 2026-11-28): every change is tested with a focused test written for it; the whole test
   suite is never run.** A mod's full automated run can take hours: for each change that needs testing, add a
   test scenario of its own (set up on its own, not on top of the whole suite's setup; in both ports when the
