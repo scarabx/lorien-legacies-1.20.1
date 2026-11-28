@@ -24,10 +24,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_11_28_11_30 - changes in fb66d6a..29a80a7
+26_11_28_19_00 - changes in 29a80a7..5e10103
 
-Internal and documentation changes only; no gameplay changes. This mod now keeps its own backup protocol
-(BACKUP_PROTOCOL.md) in its own project instead of a shared copy in another mod, and its CLAUDE.md carries the
-rules that hold for every mod (rules never kept only in memory, focused tests, test games, free disk space before
-backups, store pages).
+Backups now always hold a freshly built jar:
+- Before every backup the mod's jar is built from the exact code being backed up, so the jar in a backup always matches its code - including the automatic backups after your own pushes.
+- No changes to the mod itself; the jar in this backup was built fresh.
 ```
