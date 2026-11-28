@@ -61,7 +61,10 @@ this:
 2. **Write the changelog LAST.** `changelog.md` (zip folder) or `notes.md` (notes folder) is the
    completion marker. A folder without it is an unfinished run.
 3. **Make it read-only:** `chmod -R a-w` on the temp folder, so Finder refuses edits and warns before
-   deleting.
+   deleting. **But OneDrive does not keep it** (found 28 Nov 2026): within about two seconds of syncing it resets
+   every file and folder to `rwx------`, so a backup in OneDrive is never actually read-only (the 11:30, 15:35 and
+   19:00 backups of that day all show it). Still do the step; what protects a backup is the add-only rule itself -
+   never overwrite, rename or delete anything in OneDrive except Claude's own `.tmp_` folder rename in step 4.
 4. **Only then rename** `.tmp_<stamp>` to `<stamp>` with `mv` (refuse if the target exists). Renaming
    Claude's own just-created temp folder is the only rename of Claude's own work; nothing the user
    made is ever renamed.
@@ -102,6 +105,13 @@ from `build/libs`): 1.20.1 Fabric mods `./gradlew remapJar` with Temurin 17 (Gra
 (`../crazy-overpowered-ideas-1.20.1/tools/backup.sh`, for every mod) does the same before it zips, and its changelog
 says the jar was built fresh. If the build fails, say so and fix it or ask; the hook still backs up the code, says in
 the changelog that the jar is older than the code, and shows a notification.
+
+**Claude's own backups run the same script** (the user, 2026-11-28), with a hand-written changelog: write the
+changelog's body to a file, then run `CHANGELOG_FILE=<file> ~/IdeaProjects/crazy-overpowered-ideas-1.20.1/tools/backup.sh
+<this project's folder>` - with `STASH_BUILD_GRADLE=1` when `build.gradle` holds a local change that is not committed
+(a dev username), which it sets aside while zipping and puts back. It builds the jar, records the changelog in
+`notes.md` (committed, pushed), zips, writes into OneDrive add-only, prints the result, and stops on a failed build or
+an unpushed HEAD. Never a backup script kept in a temp folder: a reboot deleted one on 28 Nov 2026.
 
 **A backup is a zip, not a working copy.** Never open, edit or build inside one. To restore, unzip
 into a NEW folder next to the project under a different name, never in place and never inside
