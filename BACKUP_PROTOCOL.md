@@ -94,6 +94,15 @@ safeguards, both mandatory:
   anything already written as it is. Asking before every push is NOT needed for this - the checks
   above are what keep automatic backups safe.
 
+**Build the mod first** (the user, 2026-11-28). Before zipping, build the jar from the commit being backed up,
+so the jar inside the zip is the code inside it - a backup's jar used to be whatever was last built, which could be
+older than its code. Build only the release jar's own task, never `build` (every mod's `build` prunes its older release jars
+from `build/libs`): 1.20.1 Fabric mods `./gradlew remapJar` with Temurin 17 (Gradle 8.12 cannot run on Java 25),
+26.x Fabric and NeoForge mods `./gradlew jar` with the default JDK. The push hook's automatic backup
+(`../crazy-overpowered-ideas-1.20.1/tools/backup.sh`, for every mod) does the same before it zips, and its changelog
+says the jar was built fresh. If the build fails, say so and fix it or ask; the hook still backs up the code, says in
+the changelog that the jar is older than the code, and shows a notification.
+
 **A backup is a zip, not a working copy.** Never open, edit or build inside one. To restore, unzip
 into a NEW folder next to the project under a different name, never in place and never inside
 OneDrive.
