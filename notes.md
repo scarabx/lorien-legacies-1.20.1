@@ -24,11 +24,12 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_11_28_19_09 - changes in 5e10103..e5c3a6b
+26_11_28_19_22 - changes in e5c3a6b..7cbabcb
 
-Backup protocol updates (no changes to the mod itself):
-- Backups by hand now run the same committed script as the automatic backups after a push, with a hand-written changelog - never a script kept in a temporary folder, which a reboot can delete.
-- Found today: OneDrive turns a backup's read-only flag off again within seconds, so what protects a backup is the add-only rule itself (nothing in OneDrive is ever overwritten, renamed or deleted).
+This mod now has its own backup script and push hook, in its own project:
+- tools/backup.sh (with this mod's OneDrive folders, build and zip contents built in) and tools/install-hooks.sh, replacing the one script that used to back up every one of the user's mods.
+- Its backup and release protocol is written for this mod alone: its build command, jar names, zip contents and size, naming and version.
+- No changes to the mod itself.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
