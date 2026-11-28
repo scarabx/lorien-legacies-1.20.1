@@ -355,8 +355,8 @@ omission, so do not reintroduce it:
   where the zip lives instead. A source snapshot or a jar is worth little without a record of what
   shipped with it. It is
   generated from the Changelog section below rather than typed twice.
-- Built jar filenames are kept exactly as Gradle produces them (this mod's: `lorienlegacies-0.1-1.20.jar`,
-  `lorienlegacies-0.1-1.20-sources.jar`) — not renamed for the backup.
+- Built jar filenames are kept exactly as Gradle produces them (this mod's: `lorienlegacies-0.1.0+1.20.1.jar`,
+  `lorienlegacies-0.1.0+1.20.1-sources.jar`) — not renamed for the backup.
 
 ### Release routine (Backup protocol, plus a version-tagged release folder)
 
@@ -532,9 +532,11 @@ Nothing project-specific beyond the destinations, exclusions, ports and JDK give
 
 `mod_version` uses `+` (never `-`) before `${minecraft_version}` in the composed jar name - a hyphen makes it
 a SemVer pre-release tag that sorts OLDER than a plain version, a real Fabric dependency-resolution gotcha.
-This mod's jar is `lorienlegacies-0.1-1.20.jar`. This mod's version string still has the older hyphen form (`0.1-1.20`); give it the `+` form at its next release.
+This mod's jar is `lorienlegacies-0.1.0+1.20.1.jar`: `mod_version` is `0.1.0` and `build.gradle` adds
+`+${minecraft_version}` (1.20.1). Until 28 November 2026 it was `0.1-1.20`, the hyphen form (and only "1.20"), which the
+released jar and older backups' jars carry.
 
-This mod is at `0.1-1.20` (`mod_version` in `gradle.properties`). It changes only when a release is cut - never on
+This mod is at `0.1.0` (`mod_version` in `gradle.properties`). It changes only when a release is cut - never on
 a backup, which would make meaningless version numbers long before the next real release - and it is bumped by hand in `gradle.properties`.
 
 ## Environment

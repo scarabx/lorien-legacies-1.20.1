@@ -3,7 +3,8 @@ plugins {
 	id 'maven-publish'
 }
 
-version = project.mod_version
+// "+" before the Minecraft version, never "-": a hyphen makes it a SemVer pre-release, which sorts OLDER
+version = "${project.mod_version}+${project.minecraft_version}"
 group = project.maven_group
 
 base {
