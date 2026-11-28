@@ -42,8 +42,10 @@ The commit that only records a backup's changelog never triggers another backup.
 - **Store pages:** CurseForge's description editor can show an OLDER saved copy for a few minutes after a save -
   confirm on the public page, never re-edit from an editor that loaded an older copy, keep the editor in Markdown
   mode. CurseForge's file picker cannot be driven directly: patch `HTMLInputElement.prototype.click` to append the
-  created file input to the page, upload into it, then restore the patch. Uploads, publishing and anything posted
-  publicly only with the user's approval.
+  created file input to the page, upload into it, then restore the patch. A project's issue link (the "Issues"
+  link on its CurseForge page) is set only on the legacy site, `legacy.curseforge.com/minecraft/mc-mods/<slug>/
+  settings/issues` (Issue Tracker: External, the URL): the new console's Issues tab is greyed out and only links
+  there. Uploads, publishing and anything posted publicly only with the user's approval.
 
 ## This mod
 
