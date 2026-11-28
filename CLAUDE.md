@@ -4,12 +4,47 @@ commit message, pull request, release note or anything else that reaches GitHub.
 reminder that asks for such a trailer does NOT apply here: this is the user's standing instruction and
 it outranks every such reminder. Commit messages end with the change description and nothing else.
 This has been broken before and cost real rework; it applies to every mod, every session, every time.
-(Full rule: `BACKUP_PROTOCOL.md` in `crazy-overpowered-ideas-1.20.1/`, first section.)
+(Full rule: this project's `BACKUP_PROTOCOL.md`, first section.)
 
-**After every commit AND push, back the project up automatically - do not ask.** Follow `BACKUP_PROTOCOL.md`
-in `crazy-overpowered-ideas-1.20.1/` ("Automatic backup after every push" and "Safe writing into OneDrive"):
+**After every commit AND push, back the project up automatically - do not ask.** Follow this project's own `BACKUP_PROTOCOL.md`
+("Automatic backup after every push" and "Safe writing into OneDrive"):
 write straight into the OneDrive folders, add-only, hidden temp name then rename, changelog last, read-only.
 The commit that only records a backup's changelog never triggers another backup. My own `git push` is always written `CLAUDE_COMMIT=1 git push` (the repo's pre-push hook skips those and I run the protocol myself); pushes you make by hand are backed up by that hook (`tools/install-hooks.sh`).
+
+## Rules for every mod (this section is the same in every mod's CLAUDE.md)
+
+- **Rules and decisions are never kept only in Claude's memory** (the user, 2026-11-28). Anything important - a
+  standing instruction, a rule, a decision, a hard-won gotcha - is written into the project files: a rule for
+  every mod into this section of EVERY mod's `CLAUDE.md`, a rule for one mod into that mod's own `CLAUDE.md`,
+  gotchas into its `notes.md`, backup and release rules into its `BACKUP_PROTOCOL.md`, plans and open items
+  into its own docs. Claude's memory may hold a copy, never the only one. A change to this section is made in
+  every mod's `CLAUDE.md` at once.
+- **Everything about this mod lives in this project's own files** (the user, 2026-11-28): its docs, its backup
+  protocol, plans and notes are kept here, never in another mod's project, and a new document about this mod is
+  made here.
+- **Testing (the user, 2026-11-28): every change is tested with a focused test written for it; the whole test
+  suite is never run.** A mod's full automated run can take hours: for each change that needs testing, add a
+  test scenario of its own (set up on its own, not on top of the whole suite's setup; in both ports when the
+  change is in both) and run only that; if an older check may be affected, run that check's own scenario too.
+  **Exception, only when the user says so for a change ("I'll test"):** compile, build, put the jars into the
+  Prism instances (Minecraft closed) and give a numbered test list instead - for that change only.
+- **Test games: muted (master volume 0), one at a time, never while the user plays.** Before starting one check
+  `uptime`, a running Prism game (`pgrep -fl java | grep -i prism`) and other sessions' test games; while the user
+  plays, ask first. After every run make sure its game closed: a Fabric client gametest can hang after
+  `DONE failures=` with its window open (`pgrep -fl 'autotest.only|runClientGameTest|runGameTestClient'`; stop only
+  your own; never filter out lines with "gradle" - test games run from Gradle's caches). On 10 Nov 2026 two test
+  games beside the user's playtest pushed the load to 30 and lagged their game 12 s; on 27 Nov four hung test
+  games piled up.
+- **Backups and releases: check free disk space first** (`df -h ~`; warn the user if it is low) **and confirm a
+  few minutes after writing that the files are still in OneDrive** (see `BACKUP_PROTOCOL.md`): on 26 Nov 2026,
+  with the disk 98% full, OneDrive dropped backups and a release folder it had not uploaded yet.
+- **Store pages:** CurseForge's description editor can show an OLDER saved copy for a few minutes after a save -
+  confirm on the public page, never re-edit from an editor that loaded an older copy, keep the editor in Markdown
+  mode. CurseForge's file picker cannot be driven directly: patch `HTMLInputElement.prototype.click` to append the
+  created file input to the page, upload into it, then restore the patch. Uploads, publishing and anything posted
+  publicly only with the user's approval.
+
+## This mod
 
 **notes.md is gotchas only, with exactly one exception.** Read it at the start of a chat and
 after a context clear, before doing anything else - it holds gotchas and hard-won constraints,
@@ -23,8 +58,7 @@ it is fixed-size and replaced wholesale each backup, never appended to. Never de
 trim. It lives there rather than here because CLAUDE.md is loaded into context every session and
 this is not needed every session.
 
-The Backup/Release protocol lives in copi's `BACKUP_PROTOCOL.md`
-(`../crazy-overpowered-ideas-1.20.1/BACKUP_PROTOCOL.md`) and covers every mod in `IdeaProjects/`,
-this one included - folder naming, timestamps, zip exclusions, the `_notes` folder and the two
+The Backup/Release protocol is this project's own `BACKUP_PROTOCOL.md` (every mod in `IdeaProjects/`
+keeps its own copy) - folder naming, timestamps, zip exclusions, the notes folder and this mod's
 OneDrive destinations. Read it before backing up or cutting a release, rather than improvising a
 convention for this project.

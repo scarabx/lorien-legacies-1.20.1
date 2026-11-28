@@ -18,7 +18,7 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 The `changelog.md` from this project's most recent backup, verbatim - replaced wholesale each
 backup, never appended to. It is a record, not a source: the next one is written fresh from the
 commit range. Its purpose is that the last backup's range is knowable from this project alone,
-without opening OneDrive or unpacking a zip. See copi's `BACKUP_PROTOCOL.md` for the routine.
+without opening OneDrive or unpacking a zip. See this project's `BACKUP_PROTOCOL.md` for the routine.
 
 _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
