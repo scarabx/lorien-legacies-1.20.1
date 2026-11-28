@@ -24,9 +24,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_11_28_20_21 - changes in 7cbabcb..b2ee1c2
+26_11_28_20_27 - changes in b2ee1c2..eb96bf1
 
-Documentation only (no changes to the mod itself): where a CurseForge project's issue link is set - the legacy site's Issues settings.
+- The version is now written 0.1.0+1.20.1 (it was 0.1-1.20). A hyphen before the Minecraft version made it count as a pre-release, which sorts older than a plain version, and it named only 1.20; the plus form is what Fabric and the mod sites expect. The jar is now lorienlegacies-0.1.0+1.20.1.jar.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
