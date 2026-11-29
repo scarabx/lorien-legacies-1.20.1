@@ -24,9 +24,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_11_28_20_27 - changes in b2ee1c2..eb96bf1
+26_11_29_08_50 - changes in eb96bf1..db33736
 
-- The version is now written 0.1.0+1.20.1 (it was 0.1-1.20). A hyphen before the Minecraft version made it count as a pre-release, which sorts older than a plain version, and it named only 1.20; the plus form is what Fabric and the mod sites expect. The jar is now lorienlegacies-0.1.0+1.20.1.jar.
+CLAUDE.md: a new first rule in the "Rules for every mod" section (the user, 2026-11-29). On CurseForge, Markdown and WYSIWYG are two different editors, for a project's description and for a file's changelog alike: switching between them either way converts the text, breaks it and loses information. Edit only in the mode the text is stored in, never touch the mode dropdown, reload if a page shows the other mode, and check the text after saving. The "Store pages" rule now points to it. The same rule is also in the user's global CLAUDE.md.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
