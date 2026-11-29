@@ -13,6 +13,14 @@ The commit that only records a backup's changelog never triggers another backup.
 
 ## Rules for every mod (this section is the same in every mod's CLAUDE.md)
 
+- **CurseForge: Markdown and WYSIWYG are two different editors - never switch between them** (the user,
+  2026-11-29; forgotten across many chats and context clears, so it stands first here). This holds for a
+  project's description AND for a file's changelog. WYSIWYG is not a preview of the Markdown: switching the
+  editor's mode either way converts the text, breaks it and loses information. Edit only in the mode the text is
+  already stored in (the mode dropdown shows it once the page has fully loaded) and never touch that dropdown. If a
+  page shows the other mode (a file's edit page opened by in-app navigation showed WYSIWYG, with the stored
+  Markdown box hidden), do not type, paste or save there: reload until the stored mode shows, edit the visible
+  editor, save, then reload and check the text came back whole.
 - **Rules and decisions are never kept only in Claude's memory** (the user, 2026-11-28). Anything important - a
   standing instruction, a rule, a decision, a hard-won gotcha - is written into the project files: a rule for
   every mod into this section of EVERY mod's `CLAUDE.md`, a rule for one mod into that mod's own `CLAUDE.md`,
@@ -40,8 +48,8 @@ The commit that only records a backup's changelog never triggers another backup.
   few minutes after writing that the files are still in OneDrive** (see `BACKUP_PROTOCOL.md`): on 26 Nov 2026,
   with the disk 98% full, OneDrive dropped backups and a release folder it had not uploaded yet.
 - **Store pages:** CurseForge's description editor can show an OLDER saved copy for a few minutes after a save -
-  confirm on the public page, never re-edit from an editor that loaded an older copy, keep the editor in Markdown
-  mode. CurseForge's file picker cannot be driven directly: patch `HTMLInputElement.prototype.click` to append the
+  confirm on the public page, never re-edit from an editor that loaded an older copy, never switch its mode
+  (first rule above). CurseForge's file picker cannot be driven directly: patch `HTMLInputElement.prototype.click` to append the
   created file input to the page, upload into it, then restore the patch. A project's issue link (the "Issues"
   link on its CurseForge page) is set only on the legacy site, `legacy.curseforge.com/minecraft/mc-mods/<slug>/
   settings/issues` (Issue Tracker: External, the URL): the new console's Issues tab is greyed out and only links
