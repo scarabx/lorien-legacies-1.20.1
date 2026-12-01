@@ -86,9 +86,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_01_18_22 - changes in ba9814f..a5bafb8
+26_12_01_18_26 - changes in a5bafb8..5298ba9
 
-The radial menu no longer closes on a right click. It closes only when you let go of R, so a stray right click while choosing several powers can't shut it.
+Internal and documentation changes only; no gameplay changes.
+
+The first piece of the rewrite (legacies as player data, the stamina bar and the new radial menu) passed its playtest. The radial menu keeps its controls as they are.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
