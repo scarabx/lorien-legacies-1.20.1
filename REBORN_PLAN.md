@@ -1,8 +1,9 @@
 # Lorien Legacies Reborn - rewrite plan
 
-**Status: DOCUMENTATION PHASE - NO CODE YET (the user, 1 Dec 2026).** The user will describe the rewrite's
-specifics over many prompts and many days. Until the user says everything is documented and coding can
-start, the only work is writing those specifics into this file: no code, no branch, no build changes.
+**Status: CODING, ONE PIECE AT A TIME (the user, 1 Dec 2026).** The user describes a piece; Claude writes
+it here, codes it on the branch `reborn`, runs focused automated tests, and reports what was built and
+what the tests found. The user play-tests and gives the next piece. What the user has not described yet
+keeps the old mod's behaviour (rebuilt on the new system) until they say otherwise.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -41,8 +42,8 @@ name, not the mod's. The old code stays reachable through the git tag `pre-rebor
 | Version | `1.0.0` for the first Reborn release, set only when that release is cut |
 | Status effects | **None anywhere in the mod**, not even Tired or Stamina. Every legacy, switch, timer, stress and inhibition is the player's own saved data (see "Player data" below) |
 | Mappings | Mojang's names (see "Proposed shape" below) |
-| Where the work lives | This plan lives on `main` (documentation only). When coding starts, the code goes on a new branch `reborn` until it has what the user wants, then is merged into `main`; `main` keeps the old, working mod meanwhile |
-| How legacies are shown on screen | The radial menu is the display: holding R shows only your legacies, with switched-on abilities highlighted (the user agrees). How timers show is still open, because the stamina and cooldown system itself is being redesigned (see "Open questions" 1 and 4) |
+| Where the work lives | Branch `reborn` (from 1 Dec 2026) until it has what the user wants, then merged into `main`; `main` keeps the old, working mod meanwhile |
+| How legacies are shown on screen | The radial menu shows your legacies, switched-on abilities highlighted; the stamina bar shows stamina (see "Specifics": Stamina, Radial menu) |
 
 ## Player data (replaces every status effect)
 
@@ -101,8 +102,27 @@ Proposals, not decisions - each is the user's to veto.
 
 ## Specifics, system by system
 
-The user's detailed descriptions of how each system should work in the rewrite, as they come in. Empty
-so far.
+The user's detailed descriptions of how each system should work in the rewrite, as they come in.
+
+### Piece 1 (the user, 1 Dec 2026): the legacy system, stamina, the radial menu
+
+**The legacy system.** No status effects anywhere: every legacy, switch and stamina value is the player's
+own saved data (see "Player data"). Legacies keep the old behaviour, rebuilt on that data.
+
+**Stamina (the user's words, condensed).** Cooldowns are removed completely; there is only stamina. It is
+a blue bar that looks exactly like the experience bar but blue, above the hunger and armor bars. It is
+full and goes down only while using legacies. It is tied to using abilities and to how intensely you use
+them, thought through with realism: abilities that would physically take more out of you cost more. It
+appears the moment an ability uses stamina. It must not run out too fast. Starting values are Claude's
+choice; playtesting decides the real ones.
+
+**Radial menu (the user's words, condensed).** Much easier, faster and combat-ready; looks far cooler;
+redesigned from scratch (assets, visuals, everything), high quality, realistic. The buttons are diamonds
+arranged in a radial circle, with circle outlines on either side, concentric (circles in circles). All
+abilities fit on one screen, in a workable way. Switched-on abilities are highlighted (agreed earlier).
+
+**Claude's starting choices for piece 1** (for playtesting; the numbers live in `StaminaRules`): recorded
+below once built.
 
 ## New features
 
@@ -112,10 +132,12 @@ Things the old mod never had. Empty so far.
 
 | # | Question | Notes |
 |---|---|---|
-| 1 | Where do stamina, cooldowns and countdowns show, in the radial menu and while it is closed? | The user asked this on 1 Dec 2026 after choosing the radial menu as the display. Depends on question 4: decide the new stamina and cooldown system first. Earlier proposal (before the redesign was announced): countdowns on the menu entries, and a small countdown beside the hotbar only while a timer runs |
-| 2 | Vanilla effects that legacies grant today (Night Vision for Noxen, Speed for Accelix, Fire Resistance for Lumen, ...): does the legacy do the thing itself, with no effect at all? | "No effects anywhere" suggests yes; confirm per legacy |
+| 1 | ~~Where do stamina and cooldowns show?~~ | Answered 1 Dec 2026: cooldowns are gone; stamina is a blue bar (see "Specifics": Stamina) |
+| 2 | ~~Vanilla effects that legacies grant today?~~ | Answered by "no effects anywhere": each legacy does the thing itself (Noxen brightens the view, Accelix speeds you up, ...) with no status effect, on you or on mobs |
 | 3 | Is stress still shown, and where? | Today it is on the action bar every tick |
-| 4 | How does the new stamina and cooldown system work? | The user, 1 Dec 2026: it is to be redone, but how is not known yet. Today's pieces: the Stamina/Tired loop at 5 HP or less, Pondus stamina and cooldown, Kinetic Detonation stamina and cooldown, Deflect stamina and cooldown, Regeneras cooldown, the X Ray Stone cooldown, and the Legacy Cooldown after a bestowal |
+| 4 | ~~How does the new stamina and cooldown system work?~~ | Answered 1 Dec 2026, see "Specifics": Stamina |
+| 5 | Stress, bestowal, the Legacy Cooldown after a bestowal, Telekinesis for everyone on join | Not part of piece 1; until the user describes them, legacies are given with the op command `/ll legacy` |
+| 6 | Items, inheritance items, inhibitors, chimaera | Not part of piece 1; not in the `reborn` build until the user describes them |
 
 ## Inventory of the current mod (as of `be88d2f`)
 

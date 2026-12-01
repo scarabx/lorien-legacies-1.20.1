@@ -57,12 +57,13 @@ The commit that only records a backup's changelog never triggers another backup.
 
 ## This mod
 
-**The whole mod is being rewritten ("Reborn"), and it is in its DOCUMENTATION PHASE: write no code**
-(the user, 1 Dec 2026). `REBORN_PLAN.md` holds the plan, the settled decisions, a full inventory of the
-old mod and the user's specifics, which arrive over many prompts and days. Read it before any work on
-this mod. Until the user says everything is documented and coding can start, the only work is recording
-what the user says in that file (where each kind of specific goes is at its top) - no code, no branch, no
-build changes. Fixes to the old mod on `main` only if the user asks for one.
+**The whole mod is being rewritten ("Reborn") on the branch `reborn`; `main` keeps the old mod.**
+`REBORN_PLAN.md` holds the plan, the settled decisions, a full inventory of the old mod and the user's
+specifics. Read it before any work on this mod. **How the work goes (the user, 1 Dec 2026):** the user
+describes one piece at a time; Claude writes it into `REBORN_PLAN.md`, codes it on `reborn`, runs focused
+automated tests for it, then reports what was built and what the tests found. The user play-tests and
+gives the next piece. Nothing the user has not described is redesigned on Claude's own initiative: the old
+behaviour is kept until the user says otherwise. Fixes to the old mod on `main` only if the user asks.
 
 **notes.md is gotchas only, with exactly one exception.** Read it at the start of a chat and
 after a context clear, before doing anything else - it holds gotchas and hard-won constraints,
