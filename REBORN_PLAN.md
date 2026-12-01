@@ -178,6 +178,21 @@ ring).
   menu (it never existed); Ximic shows its diamond and does nothing, as before. For testing, an operator
   gives legacies with `/ll legacy add <player> <legacy|all>` and sets stamina with `/ll stamina`.
 
+### Piece 2, planned for tomorrow, 2 Dec 2026 (the user, 1 Dec 2026): the radial menu's look, sound and icons
+
+Not started. The user is not sure of every detail yet; settle the rest with the user before building.
+
+- **Organic, not technological.** The menu as built in piece 1 looks like a cybernetic implant's menu,
+  not biological superpowers. Legacies are instinct: controlled by your brain, as walking is. Opening
+  the menu must feel like tapping into your own mind. Organic does NOT mean messy.
+- **Direction the user has in mind:** something along the lines of a rippling menu that fades in and
+  out.
+- **Sound:** choosing on the menu makes more of a hum than a click.
+- **Icons made from scratch:** the icons inside the diamonds are drawn new by Claude, high quality,
+  realistic and cool (2D, not 3D), instead of Minecraft's item textures.
+- **Unchanged unless the user says otherwise:** the diamond buttons, the layout (each legacy's own
+  direction, abilities beside it, everything on one screen) and the controls settled in piece 1.
+
 ## New features
 
 Things the old mod never had. Empty so far.
