@@ -42,7 +42,7 @@ name, not the mod's. The old code stays reachable through the git tag `pre-rebor
 | Status effects | **None anywhere in the mod**, not even Tired or Stamina. Every legacy, switch, timer, stress and inhibition is the player's own saved data (see "Player data" below) |
 | Mappings | Mojang's names (see "Proposed shape" below) |
 | Where the work lives | This plan lives on `main` (documentation only). When coding starts, the code goes on a new branch `reborn` until it has what the user wants, then is merged into `main`; `main` keeps the old, working mod meanwhile |
-| How legacies are shown on screen | The radial menu is the display: holding R shows only your legacies, switched-on abilities lit, timers (cooldowns, stamina, Tired) as countdowns on their entries, stress in the middle. Still open: where timers show while the menu is closed (see "Open questions") |
+| How legacies are shown on screen | The radial menu is the display: holding R shows only your legacies, with switched-on abilities highlighted (the user agrees). How timers show is still open, because the stamina and cooldown system itself is being redesigned (see "Open questions" 1 and 4) |
 
 ## Player data (replaces every status effect)
 
@@ -112,9 +112,10 @@ Things the old mod never had. Empty so far.
 
 | # | Question | Notes |
 |---|---|---|
-| 1 | Where do timers (cooldowns, stamina, Tired, countdowns) show while the radial menu is closed? | The user asked this on 1 Dec 2026 after choosing the radial menu as the display. Proposal: a small countdown beside the hotbar, only while a timer runs, nothing on screen when idle. Not decided |
+| 1 | Where do stamina, cooldowns and countdowns show, in the radial menu and while it is closed? | The user asked this on 1 Dec 2026 after choosing the radial menu as the display. Depends on question 4: decide the new stamina and cooldown system first. Earlier proposal (before the redesign was announced): countdowns on the menu entries, and a small countdown beside the hotbar only while a timer runs |
 | 2 | Vanilla effects that legacies grant today (Night Vision for Noxen, Speed for Accelix, Fire Resistance for Lumen, ...): does the legacy do the thing itself, with no effect at all? | "No effects anywhere" suggests yes; confirm per legacy |
 | 3 | Is stress still shown, and where? | Today it is on the action bar every tick |
+| 4 | How does the new stamina and cooldown system work? | The user, 1 Dec 2026: it is to be redone, but how is not known yet. Today's pieces: the Stamina/Tired loop at 5 HP or less, Pondus stamina and cooldown, Kinetic Detonation stamina and cooldown, Deflect stamina and cooldown, Regeneras cooldown, the X Ray Stone cooldown, and the Legacy Cooldown after a bestowal |
 
 ## Inventory of the current mod (as of `be88d2f`)
 
