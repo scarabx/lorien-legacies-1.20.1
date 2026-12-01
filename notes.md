@@ -50,22 +50,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_01_12_08 - changes in db33736..ae44e8f
+26_12_01_12_26 - changes in ae44e8f..e9f87c2
 
-Avex flight is reworked.
+Internal and documentation changes only; no gameplay changes.
 
-- Double-tap jump to take off, just like creative flight, and double-tap again to stop flying. Touching the ground also ends the flight. The old start (hold sneak and jump) is gone.
-- While flying, W flies creative style: you hold your height, and jump and sneak take you up and down.
-- Sprint while flying for superman flight: the superman pose, flying fast wherever you look (up to 30 blocks a second). Let go of W to drop back to creative-style flight. The pose no longer flickers on and off.
-- No fall damage while you have Avex. If you get Tired or inhibited mid-flight, the flight cuts out and you slow-fall until you land.
+The mod is going to be rewritten from the ground up. This backup holds the plan for that rewrite (REBORN_PLAN.md): the decisions made so far and a full list of everything the mod has today. No code has changed yet; the rewrite is still being planned.
 
-Intangibility and Avex now work together on their own. Whichever flight you are in, creative style or superman, carries straight through solid blocks, and Avex keeps you flying after Intangibility's 5 second grace period. Intangibility's "W pushes you where you look" movement still works when you do not have Avex.
-
-Removed: the Float (hover) and Intangifly abilities and their entries on the radial menu's Movement page, which now holds only Teleport. Worlds where either was switched on load fine; the effects are simply gone.
-
-Fixed: Avex could crash a dedicated server.
-
-The README and /ll modhelp describe the new flight.
+The last state of the old code is also marked in git with the tag pre-reborn.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
