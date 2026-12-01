@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "lorienlegacies_autotest",
+  "version": "0.0.0",
+  "name": "Lorien Legacies Autotest",
+  "description": "Dev-only automated in-game test harness for the Lorien Legacies mod. Never shipped.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.scarab.lorienlegacies.autotest.LorienAutotest"]
+  },
+  "depends": {
+    "lorienlegacies": "*"
+  }
+}

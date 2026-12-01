@@ -25,6 +25,48 @@ fabricApi {
 	}
 }
 
+// Automated in-game test harness (dev only, never in the mod jar). Each scenario sets itself up and
+// runs on its own: ./gradlew runAutotest -PautotestOnly=flight
+// It plays a fresh copy of run/saves/New World in run-autotest/, muted, and prints
+// "[autotest] DONE failures=N" before it quits.
+sourceSets {
+	autotest {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+loom {
+	mods {
+		"lorienlegacies" {
+			sourceSet sourceSets.main
+		}
+		"lorienlegacies_autotest" {
+			sourceSet sourceSets.autotest
+		}
+	}
+	runs {
+		autotest {
+			inherit client
+			configName = "Lorien Legacies Autotest"
+			source sourceSets.autotest
+			runDir = "run-autotest"
+			property "lorienlegacies.autotest", "true"
+			property "lorienlegacies.autotest.only", (project.findProperty("autotestOnly") ?: "").toString()
+		}
+	}
+}
+
+// Test games are muted from the first frame and keep running when the window is not focused
+tasks.matching { it.name == "runAutotest" }.configureEach {
+	doFirst {
+		def options = file("run-autotest/options.txt")
+		options.parentFile.mkdirs()
+		def kept = options.exists() ? options.readLines().findAll { !it.startsWith("soundCategory_master:") && !it.startsWith("pauseOnLostFocus:") } : []
+		options.text = (kept + ["soundCategory_master:0.0", "pauseOnLostFocus:false"]).join("\n") + "\n"
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
