@@ -86,13 +86,23 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_01_12_26 - changes in ae44e8f..e9f87c2
+26_12_01_13_20 - changes in e9f87c2..ba9814f
 
-Internal and documentation changes only; no gameplay changes.
+The rewrite has started, on its own branch, reborn. The main branch still holds the old mod unchanged; this backup is of the rewrite.
 
-The mod is going to be rewritten from the ground up. This backup holds the plan for that rewrite (REBORN_PLAN.md): the decisions made so far and a full list of everything the mod has today. No code has changed yet; the rewrite is still being planned.
+Legacies are no longer potion effects. Each player's legacies, switched-on abilities and stamina are kept with the player: through death, other dimensions, and saving and loading the world. A Totem of Undying or milk can no longer take them away, and abilities no longer remove your own potions. Every ability works and feels as before.
 
-The last state of the old code is also marked in git with the tag pre-reborn.
+Cooldowns are gone. Instead there is stamina: a blue bar like the experience bar, above your armor and hunger, that appears as soon as a legacy uses it. Harder things cost more (superman flight more than hovering, moving a cow more than an item, a long teleport more than a short one). At zero you are exhausted and your legacies stop until the bar is back to 20. The low-health Tired cycle is gone too.
+
+The radial menu is new: diamond buttons on rings, every legacy you have on one screen, each legacy in its own direction with its abilities next to it. Hold R and steer with the mouse (the camera stays still and you keep walking), let go to choose, or left-click to choose several at once. Abilities you have switched on glow, and the middle shows your stamina.
+
+Also:
+- Accelix, Avex, Noxen, Regeneras and Submari can now be switched off and on in the menu.
+- Sturma's weather is one button that steps clear, rain, thunder and back to clear, with no waiting between steps.
+- Telekinesis Move now lets go properly: things you held fall again.
+- Kills made with abilities now count as yours.
+
+Not in this branch yet: items, inheritance items, inhibitors, chimaera, and getting legacies through stress. For testing, an operator gives legacies with /ll legacy add <player> <legacy|all>.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
