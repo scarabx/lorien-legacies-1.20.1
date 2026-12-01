@@ -1,0 +1,51 @@
+package net.scarab.lorienlegacies;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.scarab.lorienlegacies.ability.Abilities;
+import net.scarab.lorienlegacies.ability.Afflictions;
+import net.scarab.lorienlegacies.command.LegacyCommand;
+import net.scarab.lorienlegacies.content.ModContent;
+import net.scarab.lorienlegacies.data.Legacies;
+import net.scarab.lorienlegacies.flight.LegacyFlight;
+import net.scarab.lorienlegacies.network.ServerNetwork;
+
+/** Common start-up: content, packets, commands, and the events that keep a player's legacies with them. */
+public class LorienLegacies implements ModInitializer {
+    public static final String MOD_ID = "lorienlegacies";
+
+    @Override
+    public void onInitialize() {
+        ModContent.register();
+        ServerNetwork.register();
+        LegacyCommand.register();
+
+        // vanilla makes a new player object on respawn and on the way back from the End
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
+                Legacies.data(newPlayer).copyFrom(Legacies.data(oldPlayer), alive));
+        // the client makes a new player object on joining, respawning and changing dimension
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ServerNetwork.sendData(handler.player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> ServerNetwork.sendData(newPlayer));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> ServerNetwork.sendData(player));
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            Afflictions.tick(server);
+            ServerNetwork.flush(server);
+        });
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (player instanceof ServerPlayer serverPlayer && entity instanceof LivingEntity target) {
+                Abilities.onAttack(serverPlayer, target);
+            }
+            return InteractionResult.PASS;
+        });
+        EntityElytraEvents.CUSTOM.register((entity, tickElytra) -> LegacyFlight.holdsSupermanPose(entity));
+    }
+}

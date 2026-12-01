@@ -5,17 +5,18 @@
   "mixins": [
     "EntityMixin",
     "LivingEntityMixin",
-    "PlayerEntityMixin",
-    "ProjectileEntityMixin",
-    "ScreenHandlerMixin",
-    "ServerPlayerEntityMixin",
-    "SmallFireballEntityMixin"
+    "PlayerMixin",
+    "ProjectileMixin",
+    "SmallFireballMixin"
+  ],
+  "client": [
+    "client.FogRendererMixin",
+    "client.GameRendererMixin",
+    "client.GuiMixin",
+    "client.LightTextureMixin",
+    "client.MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "client": [
-    "BlockMilkDrinkMixin",
-    "MouseMixin"
-  ]
+  }
 }

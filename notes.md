@@ -13,31 +13,67 @@ The "Last shipped changelog" section at the bottom is the one exception to that 
 fixed-size record, replaced wholesale each backup rather than appended to, and it is what tells the
 next backup where its commit range starts. Never delete it as a progress-log violation.
 
+## Reborn (branch `reborn`): names, data, no effects
+
+- **The code uses Mojang's names** (`loom.officialMojangMappings()`), not Yarn, so it matches 26.x and
+  NeoForge. Old notes, commits and the `pre-reborn` code use Yarn names (`PlayerEntity`, `noClip`,
+  `tickFallFlying`); the same things are `Player`, `noPhysics`, `updateFallFlying` here.
+- **No status effects anywhere, by the user's decision.** Legacies, switches and stamina are `LegacyData`
+  on the player (PlayerMixin), saved under `lorienlegacies` by string id. Ids the build does not know are
+  KEPT, not dropped: a dev build that lacks a legacy for a while must not erase it from a world.
+- **Vanilla effects a legacy "gives" are faked at the vanilla checks** (`ability/VanillaEffects`): the
+  `hasEffect(...)` calls in `LivingEntity.travel/aiStep/hurt`, `LightTexture`, `FogRenderer` and
+  `GameRenderer.getNightVisionScale` are wrapped (MixinExtras `@WrapOperation`, so other mods' wraps
+  still compose). That gives the exact vanilla physics and numbers (Slow Falling, Dolphin's Grace, Fire
+  Resistance, Night Vision) without an effect. Speed V and Strength V are transient attribute modifiers
+  with the effects' own numbers; slowing mobs is a transient modifier too (`Afflictions`), never saved.
+- **`Level.isRaining()` / `isThundering()` are the VISIBLE rain and thunder levels**, which take seconds
+  to build up after the weather is set. Weather control reads `getLevelData()` instead; the old mod read
+  the visible levels, which is why its README told players to wait between Rain, Thunder and Clear.
+- **Server-to-client sync happens at the end of the server tick** (`ServerNetwork.flush`): a full record
+  when `dirty`, otherwise stamina only when it moved. The client stores the copy on its own player, so
+  shared code (flight, Accelix, the menu) reads `Legacies.data(player)` on either side. The client
+  makes a new player object on join, respawn and dimension change, so each of those resends the record.
+
 ## Flight (Avex, Intangibility) - `flight/LegacyFlight.java`
 
-- **One authority for flight.** Only `LegacyFlight.tick` (PlayerEntityMixin, tick HEAD, both sides)
-  touches `allowFlying`/`flying`. Effects must not set abilities themselves: the old code had Pondus,
-  Tired, Pondus cooldown and Float each writing them every tick, which is what made Avex and
-  Intangibility fight (Intangibility forced `flying` off when its grace ran out, so it needed the
-  Intangifly "tag" effect to stand down). Intangibility only ever turns flight ON; it strips flight only
-  that this class granted (`ownsFlight`), never another mod's, and never in creative/spectator.
-- **Superman flight keeps `abilities.flying` true** and is "Avex + flying + sprinting". That is built
-  only from state the server also has (effects, the flying ability from the client's packet, the
-  sprint flag), so both sides agree without a custom packet. Two vanilla lines fight it, each hooked:
-  `LivingEntity.tickFallFlying` drops the fall-flying flag every tick without an elytra (the old code
-  re-sent a start packet every tick while sneak was held - the flicker), and `PlayerEntity.travel`'s
-  flying branch clears the flag, so superman replaces `travel` for the tick.
-- **Creative flight's jump/sneak climb is added to velocity in `ClientPlayerEntity.tickMovement`
-  before `travel`.** Superman subtracts it again on the client, or holding jump would add ~1.35
-  blocks/tick of climb at steady state.
-- **Under `noClip`, `Entity.move` returns early and never updates `onGround`.** A stale `true` ended
-  creative flight every client tick (vanilla's landing check) and gave flight ground friction, so
-  Intangibility sets `onGround` false every tick, as vanilla does for spectators.
-- **Never call client-only classes (`ClientPlayNetworking`) from common code** such as a PlayerEntity
-  mixin: it runs on the server too and crashes a dedicated server. The old Avex tick did this.
+- **One authority for flight.** Only `LegacyFlight.tick` (PlayerMixin, tick HEAD, both sides)
+  touches `mayfly`/`flying`. Nothing else may set abilities: the old code had Pondus, Tired, Pondus
+  cooldown and Float each writing them every tick, which is what made Avex and Intangibility fight.
+  Intangibility only ever turns flight ON; it strips flight only that this class granted (`ownsFlight`),
+  never another mod's, and never in creative/spectator.
+- **Superman flight keeps `abilities.flying` true** and is "Avex + flying + sprinting", built only from
+  state both sides have (the legacy data, the flying ability, the sprint flag), so they agree without a
+  packet of its own. Two vanilla lines fight it: `LivingEntity.updateFallFlying` drops the fall-flying
+  flag every tick without an elytra, answered by Fabric's `EntityElytraEvents.CUSTOM` (no mixin), and
+  `Player.travel`'s flying branch clears the flag, so superman replaces `travel` for the tick
+  (PlayerMixin). When superman ends, that same flying branch drops the pose by itself.
+- **Creative flight's jump/sneak climb is added to velocity in `LocalPlayer.aiStep` before `travel`.**
+  Superman subtracts it again on the client, or holding jump would add ~1.35 blocks/tick of climb.
+- **`Player.tick` sets `noPhysics = isSpectator()` at its start**, so Intangibility sets `noPhysics`
+  right after that assignment (an injection at the PUTFIELD), not at tick HEAD.
+- **Under `noPhysics`, `Entity.move` returns early and never updates `onGround`.** A stale `true` ended
+  creative flight every client tick and gave flight ground friction, so Intangibility sets `onGround`
+  false every tick, as vanilla does for spectators.
+- **A cut flight (exhausted, or Avex switched off) is judged against `wasFlying`, the flying state at
+  the end of the previous tick.** The server's "not flying any more" packet can reach the client before
+  the client's own tick sees the cut; judged on the current ability the client then missed the cut and
+  fell at full speed while the server slow-fell (the `flight` autotest caught it).
+- **Never call client-only classes from common code** such as a Player mixin: it runs on the server too
+  and crashes a dedicated server. Client code lives only in `client/` and `mixin/client/`.
 - **Removing a registered status effect is safe for old worlds** on 1.20.1: Fabric remaps a world's
   saved registry in AUTHORITATIVE mode, so a missing entry is only a warning and the saved effect
-  (stored by raw id in 1.20.1) loads as nothing. That is how Float and Intangifly were removed.
+  (stored by raw id in 1.20.1) loads as nothing.
+
+## Autotest (`src/autotest`)
+
+- **Scenarios: `data`, `stamina`, `radial`, `flight`, `abilities`** (`./gradlew runAutotest
+  -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
+  taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
+- **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the
+  server stops**; the harness's `busy` flag keeps its tick handler from running inside that.
+- **A NoAI mob does not move at all**, not even from a push (`isEffectiveAi` gates `travel`); the
+  ability tests use plain pigs. The player's eye is 1.62 up: looking level passes over a pig.
 
 ## Last shipped changelog
 

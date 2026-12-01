@@ -1,226 +1,94 @@
 {
-
-  "item.lorienlegacies.red_bracelet": "Red Bracelet",
-
-  "item.lorienlegacies.red_shield": "Red Shield",
-
-  "item.lorienlegacies.diamond_dagger": "Diamond Dagger",
-
-  "item.lorienlegacies.retracted_leather_sleeve": "Leather Sleeve",
-
-  "item.lorienlegacies.silver_pipe": "Silver Pipe",
-
-  "item.lorienlegacies.joust_staff": "Joust Staff",
-
-  "item.lorienlegacies.spiky_yellow_ball": "Spiky Yellow Ball",
-
-  "item.lorienlegacies.spiky_black_ball": "Spiky Black Ball",
-
-  "item.lorienlegacies.strand_of_green_stones": "Strand Of Green Stones",
-
-  "item.lorienlegacies.empty_blackhole": "Empty Blackhole",
-
-  "item.lorienlegacies.filled_blackhole": "Filled Blackhole",
-
-  "item.lorienlegacies.shock_collar": "Shock Collar",
-
-  "item.lorienlegacies.inhibitor": "Inhibitor",
-
-  "item.lorienlegacies.inhibitor_remote": "Inhibitor Remote",
-
-  "item.lorienlegacies.deinhibitor": "Deinhibitor",
-
-  "item.lorienlegacies.x_ray_stone": "X Ray Stone",
-
-  "item.lorienlegacies.green_stone": "Green Stone",
-
-  "item.lorienlegacies.loralite": "Loralite",
-
-  "item.lorienlegacies.loric_stone": "Loric Stone",
-
+  "key.categories.lorienlegacies": "Lorien Legacies",
+  "key.lorienlegacies.radial_menu": "Legacies menu (hold)",
   "item.lorienlegacies.iceball": "Iceball",
-
   "item.lorienlegacies.kinetic_projectile": "Kinetic Projectile",
-
-  "block.lorienlegacies.loralite_block": "Loralite Block",
-
-  "block.lorienlegacies.loralite_ore": "Loralite Ore",
-
-  "effect.lorienlegacies.lumen": "Lumen",
-
-  "effect.lorienlegacies.toggle_flaming_hands": "Toggle Flaming Hands",
-
-  "effect.lorienlegacies.toggle_human_fireball_aoe": "Toggle Human Fireball AOE",
-
-  "effect.lorienlegacies.glacen": "Glacen",
-
-  "effect.lorienlegacies.toggle_shoot_iceball": "Toggle Shoot Iceball",
-
-  "effect.lorienlegacies.toggle_ice_hands": "Toggle Ice Hands",
-
-  "effect.lorienlegacies.toggle_icicles": "Toggle Icicles",
-
-  "effect.lorienlegacies.toggle_freeze_water": "Toggle Freeze Water",
-
-  "effect.lorienlegacies.toggle_shoot_fireball": "Toggle Shoot Fireball",
-
-  "effect.lorienlegacies.toggle_fortem": "Toggle Fortem",
-
-  "effect.lorienlegacies.toggle_novis": "Toggle Novis",
-
-  "effect.lorienlegacies.accelix": "Accelix",
-
-  "effect.lorienlegacies.fortem": "Fortem",
-
-  "effect.lorienlegacies.regeneras": "Regeneras",
-
-  "effect.lorienlegacies.regeneras_cooldown": "Regeneras Cooldown",
-
-  "effect.lorienlegacies.noxen": "Noxen",
-
-  "effect.lorienlegacies.novis": "Novis",
-
-  "effect.lorienlegacies.pondus": "Pondus",
-
-  "effect.lorienlegacies.bestowed_pondus": "Bestowed Pondus",
-
-  "effect.lorienlegacies.pondus_stamina": "Pondus Stamina",
-
-  "effect.lorienlegacies.pondus_cooldown": "Pondus Cooldown",
-
-  "effect.lorienlegacies.toggle_impenetrable_skin": "Toggle Impenetrable Skin",
-
-  "effect.lorienlegacies.toggle_intangibility": "Toggle Intangibility",
-
-  "effect.lorienlegacies.avex": "Avex",
-
-  "effect.lorienlegacies.telekinesis": "Telekinesis",
-
-  "effect.lorienlegacies.toggle_telekinesis_push": "Toggle Telekinesis Push",
-
-  "effect.lorienlegacies.toggle_telekinesis_pull": "Toggle Telekinesis Pull",
-
-  "effect.lorienlegacies.toggle_telekinesis_move": "Toggle Telekinesis Move",
-
-  "effect.lorienlegacies.toggle_telekinesis_deflect": "Toggle Telekinesis Deflect",
-
-  "effect.lorienlegacies.submari": "Submari",
-
-  "effect.lorienlegacies.sturma": "Sturma",
-
-  "effect.lorienlegacies.toggle_lightning_strike": "Toggle Lightning Strike",
-
-  "effect.lorienlegacies.toggle_conjure_clear_weather": "Toggle Conjure Clear Weather",
-
-  "effect.lorienlegacies.toggle_conjure_rain": "Toggle Conjure Rain",
-
-  "effect.lorienlegacies.toggle_conjure_thunder": "Toggle Conjure Thunder",
-
-  "effect.lorienlegacies.ximic": "Ximic",
-
-  "effect.lorienlegacies.kinetic_detonation": "Kinetic Detonation",
-
-  "effect.lorienlegacies.toggle_kinetic_detonation": "Toggle Kinetic Detonation",
-
-  "effect.lorienlegacies.kinetic_detonation_stamina": "Kinetic Detonation Stamina",
-
-  "effect.lorienlegacies.kinetic_detonation_cooldown": "Kinetic Detonation Cooldown",
-
-  "effect.lorienlegacies.teletras": "Teletras",
-
-  "effect.lorienlegacies.toggle_teletras": "Toggle Teletras",
-
-  "effect.lorienlegacies.stamina": "Stamina",
-
-  "effect.lorienlegacies.tired": "Tired",
-
-  "effect.lorienlegacies.deflect_stamina": "Deflect Stamina",
-
-  "effect.lorienlegacies.deflect_cooldown": "Deflect Cooldown",
-
-  "effect.lorienlegacies.legacy_inhibition": "Legacy Inhibition",
-
-  "effect.lorienlegacies.active_legacy_inhibition": "Active Legacy Inhibition",
-
-  "effect.lorienlegacies.legacy_cooldown": "Legacy Cooldown",
-
-  "effect.lorienlegacies.x_ray_stone_cooldown": "X Ray Stone Cooldown",
-
-  "effect.lorienlegacies.axolotl_follow": "Axolotl Follow",
-
-  "effect.lorienlegacies.chimaera_essence": "Chimaera Essence",
-
-  "effect.lorienlegacies.chimaera_morph": "Chimaera Morph",
-
-  "effect.lorienlegacies.chimaera_call": "Chimaera Call",
-
-  "effect.lorienlegacies.mark_target_for_wolf": "Mark Target",
-
-  "item.minecraft.potion.effect.chimaera_essence": "Chimaera Essence",
-  "item.minecraft.splash_potion.effect.chimaera_essence": "Splash Chimaera Essence",
-  "item.minecraft.lingering_potion.effect.chimaera_essence": "Lingering Chimaera Essence",
-
-  "key.category.lorienlegacies.lorienlegacies": "Lorien Legacies",
-
-  "key.lorienlegacies.open_radial_menu": "Open Radial Menu",
-
-  "itemgroup.lorien_legacies": "Lorien Legacies",
-
-  "tooltip.lorienlegacies.diamond_dagger.tooltip.shift.1": "Has a 50% chance to be found as Desert Temple loot.",
-  "tooltip.lorienlegacies.diamond_dagger.tooltip.shift.2": "Leftclick to melee attack. Rightclick to activate wrist wrap mode.",
-  "tooltip.lorienlegacies.diamond_dagger.tooltip.shift.3": "During wrist wrap mode, dagger damage doubles and dagger becomes slot locked.",
-
-  "tooltip.lorienlegacies.red_bracelet.tooltip.shift.1": "Has a 1% chance to be found as Woodland Mansion loot.",
-  "tooltip.lorienlegacies.red_bracelet.tooltip.shift.2": "A red danger warning appears on screen when hostile mobs get within 15 blocks",
-  "tooltip.lorienlegacies.red_bracelet.tooltip.shift.3": "of you.",
-  "tooltip.lorienlegacies.red_bracelet.tooltip.shift.4": "Creates a red shield (only visible if in mainhand or offhand) around you when",
-  "tooltip.lorienlegacies.red_bracelet.tooltip.shift.5": "hostile mobs or projectiles get within 3 blocks of you.",
-
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.1": "Has a 5% chance to be found as Jungle Temple loot.",
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.2": "Rightclick to turn strand of green stones item into an empty blackhole item.",
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.3": "Rightclick empty blackhole item to spawn an empty blackhole entity.",
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.4": "Empty blackhole entity sucks up blocks and drops as filled blackhole item after 5",
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.5": "seconds.",
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.6": "Rightclick filled blackhole item to summon filled blackhole entity.",
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.7": "Filled blackhole entity shoots arrows in all directions for 5 seconds.",
-  "tooltip.lorienlegacies.strand_of_green_stones.tooltip.shift.8": "Ducking or equipping red bracelet is advised.",
-
-  "tooltip.lorienlegacies.green_stone.tooltip.shift.1": "Has a 75% chance to be found as Ocean Ruin loot.",
-  "tooltip.lorienlegacies.green_stone.tooltip.shift.2": "Rightclick in look direction when underwater, to boost in look direction.",
-
-  "tooltip.lorienlegacies.x_ray_stone.tooltip.shift.1": "Has a 66% chance to be found as Shipwreck loot.",
-  "tooltip.lorienlegacies.x_ray_stone.tooltip.shift.2": "Rightclick to highlight entities in a 30 blocks radius, after use, you get",
-  "tooltip.lorienlegacies.x_ray_stone.tooltip.shift.3": "effected with a 5 second cooldown during which you can't use X Ray Stone.",
-
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.1": "Has a 10% chance to be found as Buried Treasure loot.",
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.2": "Rightclick to extend pipe into a two-sided spear with red, glowing and molten-hot",
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.3": "blades.",
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.4": "Leftclick to melee attack with spear and ignite target. Rightclick to throw spear",
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.5": "and ignite target.",
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.6": "If Telekinesis Pull ability is active, spear returns to you after being thrown.",
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.7": "Shift leftclick to deflect projectiles and damage for 1 second",
-  "tooltip.lorienlegacies.silver_pipe.tooltip.shift.8": "after which you are effected with 5 seconds of Deflect cooldown, during which you can't deflect projectiles and damage.",
-
-  "tooltip.lorienlegacies.spiky_yellow_ball.tooltip.shift.1": "Has a 10% chance to be found as Igloo loot.",
-  "tooltip.lorienlegacies.spiky_yellow_ball.tooltip.shift.2": "Rightclick to throw Spiky Yellow Ball. Ball expands into a big, black and",
-  "tooltip.lorienlegacies.spiky_yellow_ball.tooltip.shift.3": "spiky ball that destroys blocks and kills entities.",
-
-  "tooltip.lorienlegacies.leather_sleeve.tooltip.shift.1": "Has a 25% chance to be found as Ancient City loot.",
-  "tooltip.lorienlegacies.leather_sleeve.tooltip.shift.2": "Rightclick to extend sharp needle blade from sleeve.",
-  "tooltip.lorienlegacies.leather_sleeve.tooltip.shift.3": "Leftclick to melee attack. Instantly kills most entities.",
-
-  "tooltip.lorienlegacies.shock_collar.tooltip.shift.1": "Throw a player with rightclick to effect player with Active Legacy Inhbition for 5 seconds,",
-
-  "tooltip.lorienlegacies.inhibitor.tooltip.shift.1": "Hit a player to effect player with Legacy Inhibition.",
-  "tooltip.lorienlegacies.inhibitor.tooltip.shift.2": "Use with inhibitor remote for maximum effect.",
-  "tooltip.lorienlegacies.inhibitor.tooltip.shift.3": "§cRead Inhibitor Remote tooltip for more info.",
-
-  "tooltip.lorienlegacies.inhibitor_remote.tooltip.shift.1": "Rightclick while looking at a Legacy Inhibition effected player",
-  "tooltip.lorienlegacies.inhibitor_remote.tooltip.shift.2": "to effect player with Active Legacy Inhibition for 5 seconds,",
-  "tooltip.lorienlegacies.inhibitor_remote.tooltip.shift.3": "which prevents player from using his Legacies, blinds, weakens and slows player.",
-
-  "tooltip.lorienlegacies.item.tooltip": "Press shift for more information",
-  "tooltip.lorienlegacies.shock_collar.tooltip.shift.2": "which prevents player from using his Legacies, blinds, weakens and slows player.",
-  "tooltip.lorienlegacies.deinhibitor.tooltip.shift.1": "Rightclick to remove Legacy Inhibition effect."
-
+  "entity.lorienlegacies.iceball_projectile": "Iceball",
+  "entity.lorienlegacies.thrown_kinetic_projectile": "Kinetic Projectile",
+  "entity.lorienlegacies.icicles": "Icicles",
+  "legacy.lorienlegacies.accelix": "Accelix",
+  "legacy.lorienlegacies.accelix.desc": "Superspeed.",
+  "legacy.lorienlegacies.avex": "Avex",
+  "legacy.lorienlegacies.avex.desc": "Flight.",
+  "legacy.lorienlegacies.glacen": "Glacen",
+  "legacy.lorienlegacies.glacen.desc": "Ice. You never freeze.",
+  "legacy.lorienlegacies.kinetic_detonation": "Kinetic Detonation",
+  "legacy.lorienlegacies.kinetic_detonation.desc": "Charge what you throw with explosive force.",
+  "legacy.lorienlegacies.lumen": "Lumen",
+  "legacy.lorienlegacies.lumen.desc": "Fire. Fire never hurts you, and while you burn your hits burn too.",
+  "legacy.lorienlegacies.novis": "Novis",
+  "legacy.lorienlegacies.novis.desc": "Invisibility.",
+  "legacy.lorienlegacies.noxen": "Noxen",
+  "legacy.lorienlegacies.noxen.desc": "Night sight.",
+  "legacy.lorienlegacies.pondus": "Pondus",
+  "legacy.lorienlegacies.pondus.desc": "Control your own density.",
+  "legacy.lorienlegacies.regeneras": "Regeneras",
+  "legacy.lorienlegacies.regeneras.desc": "Fast healing.",
+  "legacy.lorienlegacies.sturma": "Sturma",
+  "legacy.lorienlegacies.sturma.desc": "Command the weather.",
+  "legacy.lorienlegacies.submari": "Submari",
+  "legacy.lorienlegacies.submari.desc": "Breathe underwater.",
+  "legacy.lorienlegacies.telekinesis": "Telekinesis",
+  "legacy.lorienlegacies.telekinesis.desc": "Move things with your mind.",
+  "legacy.lorienlegacies.teletras": "Teletras",
+  "legacy.lorienlegacies.teletras.desc": "Teleportation.",
+  "legacy.lorienlegacies.ximic": "Ximic",
+  "legacy.lorienlegacies.ximic.desc": "Copies other legacies. Not ready yet.",
+  "ability.lorienlegacies.accelix.speed": "Superspeed",
+  "ability.lorienlegacies.accelix.speed.desc": "Sprint for superspeed, on land and in water; drains while you run",
+  "ability.lorienlegacies.avex.flight": "Flight",
+  "ability.lorienlegacies.avex.flight.desc": "Double-tap jump to fly, sprint for superman flight; drains while flying",
+  "ability.lorienlegacies.noxen.sight": "Night Sight",
+  "ability.lorienlegacies.noxen.sight.desc": "See in the dark; free",
+  "ability.lorienlegacies.regeneras.healing": "Regeneration",
+  "ability.lorienlegacies.regeneras.healing.desc": "Heals you fast while hurt; costs per heart healed",
+  "ability.lorienlegacies.submari.breathing": "Water Breathing",
+  "ability.lorienlegacies.submari.breathing.desc": "Breathe underwater; drains slowly while under",
+  "ability.lorienlegacies.glacen.iceball": "Iceball",
+  "ability.lorienlegacies.glacen.iceball.desc": "Left click throws an iceball that freezes; 6 a throw",
+  "ability.lorienlegacies.glacen.icicles": "Icicles",
+  "ability.lorienlegacies.glacen.icicles.desc": "Your hits raise icicles under the target; 5 a hit",
+  "ability.lorienlegacies.glacen.ice_hands": "Ice Hands",
+  "ability.lorienlegacies.glacen.ice_hands.desc": "Your hits freeze the target solid; 3 a hit",
+  "ability.lorienlegacies.glacen.freeze_water": "Freeze Water",
+  "ability.lorienlegacies.glacen.freeze_water.desc": "Water under you and water you look at freezes; costs as it freezes",
+  "ability.lorienlegacies.kinetic_detonation.charge": "Charge",
+  "ability.lorienlegacies.kinetic_detonation.charge.desc": "Cobblestone, dirt, sand or gravel in your hand becomes an explosive to throw; 8 a charge",
+  "ability.lorienlegacies.lumen.fireball": "Fireball",
+  "ability.lorienlegacies.lumen.fireball.desc": "Left click shoots a fireball; 6 a shot",
+  "ability.lorienlegacies.lumen.flaming_hands": "Flaming Hands",
+  "ability.lorienlegacies.lumen.flaming_hands.desc": "Your hits set the target on fire; 2 a hit",
+  "ability.lorienlegacies.lumen.human_fireball": "Human Fireball",
+  "ability.lorienlegacies.lumen.human_fireball.desc": "You burn, and so does everything touching you; drains fast",
+  "ability.lorienlegacies.novis.invisibility": "Invisibility",
+  "ability.lorienlegacies.novis.invisibility.desc": "Turn invisible; drains, more while moving",
+  "ability.lorienlegacies.pondus.impenetrable_skin": "Impenetrable Skin",
+  "ability.lorienlegacies.pondus.impenetrable_skin.desc": "Almost nothing hurts you and you hit harder; drains, more for every hit stopped",
+  "ability.lorienlegacies.pondus.intangibility": "Intangibility",
+  "ability.lorienlegacies.pondus.intangibility.desc": "Pass through blocks, mobs and arrows; drains, twice as fast inside blocks",
+  "ability.lorienlegacies.sturma.lightning": "Lightning",
+  "ability.lorienlegacies.sturma.lightning.desc": "Left click strikes what you look at; 12 a strike",
+  "ability.lorienlegacies.sturma.weather": "Weather",
+  "ability.lorienlegacies.sturma.weather.desc": "Clear to rain, rain to thunder, thunder to clear; 30",
+  "ability.lorienlegacies.telekinesis.push": "Push",
+  "ability.lorienlegacies.telekinesis.push.desc": "Right click pushes everything around you away; more for heavier things",
+  "ability.lorienlegacies.telekinesis.pull": "Pull",
+  "ability.lorienlegacies.telekinesis.pull.desc": "Right click pulls everything around you in; more for heavier things",
+  "ability.lorienlegacies.telekinesis.move": "Move",
+  "ability.lorienlegacies.telekinesis.move.desc": "The nearest thing floats in front of you and follows your look; drains by weight",
+  "ability.lorienlegacies.telekinesis.deflect": "Deflect",
+  "ability.lorienlegacies.telekinesis.deflect.desc": "Right click: one second of Impenetrable Skin; 4",
+  "ability.lorienlegacies.teletras.teleport": "Teleport",
+  "ability.lorienlegacies.teletras.teleport.desc": "Right click teleports you onto the block you look at; more the further",
+  "menu.lorienlegacies.hint": "Move the mouse to choose, then let go of the key (or left click)",
+  "menu.lorienlegacies.none": "You have no legacies yet",
+  "menu.lorienlegacies.exhausted": "Exhausted: your legacies come back at 20 stamina",
+  "menu.lorienlegacies.stamina": "STAMINA",
+  "menu.lorienlegacies.state.on": "On",
+  "menu.lorienlegacies.state.off": "Off",
+  "menu.lorienlegacies.state.left": "On left click",
+  "menu.lorienlegacies.state.choose_left": "Choose for left click",
+  "menu.lorienlegacies.state.right": "On right click",
+  "menu.lorienlegacies.state.choose_right": "Choose for right click",
+  "menu.lorienlegacies.state.use": "Use now"
 }

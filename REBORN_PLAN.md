@@ -121,8 +121,54 @@ redesigned from scratch (assets, visuals, everything), high quality, realistic. 
 arranged in a radial circle, with circle outlines on either side, concentric (circles in circles). All
 abilities fit on one screen, in a workable way. Switched-on abilities are highlighted (agreed earlier).
 
-**Claude's starting choices for piece 1** (for playtesting; the numbers live in `StaminaRules`): recorded
-below once built.
+**The user (1 Dec 2026), while piece 1 was being built:** keep every ability's nature exactly (how it
+feels, what it does); only the code behind it is made clean and simple. Example given: the mixin-based
+flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event instead).
+
+**Built in piece 1 (1 Dec 2026), Claude's starting choices for playtesting.** All stamina numbers are in
+`stamina/StaminaRules.java`, one line each.
+
+- *Stamina bar:* 100 points. Shown as the blue experience-style bar above the armor and air rows (space
+  for those rows is always kept, so it never jumps); it appears as soon as stamina drops below full and
+  fades out 2 seconds after it is full again; the held item's name moves up above it while it shows.
+  While exhausted the bar dims and pulses. Not shown in creative, where legacies cost nothing.
+- *Regaining:* starts 1.5 s after the last drain, 5 a second (empty to full in 20 s), half as fast at 30%
+  health or less or at 6 food or less. At 0 you are exhausted: every legacy stops (Avex flight turns into
+  a slow fall, as Slow Falling) until stamina is back to 20.
+- *Costs:* Avex 0.6/s hovering up to about 2.2/s at superman speed (hover about 2.8 min, superman about
+  45 s); Accelix about 1/s at full sprint; Impenetrable Skin 0.8/s plus 0.5 per damage point it stops;
+  Intangibility 1/s, 2/s inside blocks; Novis 0.4/s, more while moving; Regeneras 1.5 per half heart
+  healed; Submari about 0.16/s while under water; Noxen free; Fireball and Iceball 6 a shot; Lightning
+  12; Weather 30; Flaming Hands 2, Ice Hands 3, Icicles 5 a hit; Human Fireball 2.4/s; Freeze Water
+  0.2/s plus 0.5 a block frozen; Kinetic Detonation 8 a charge; Push and Pull 3 plus 0.8 per "block of
+  volume" moved (capped at 20); Move 0.6/s plus 0.8/s per block of volume held; Deflect 4; Teleport 4
+  plus 0.6 a block.
+- *Radial menu:* hold R; the camera holds still and you keep walking; the mouse steers a pointer; let go
+  of R to choose, or left-click to choose and keep it open; right-click closes it. Each legacy owns a
+  direction: its own diamond on the inner ring, its abilities on the outer ring in the same direction,
+  its group marked by a dotted arc in its colour. A flick toward a legacy lands on its abilities. Only
+  legacies you have are shown; switched-on and chosen abilities glow; the centre shows your stamina, or
+  the icon of what you point at; above the menu, its name, state and cost. Every legacy at once fits on
+  one screen (the menu scales itself to the screen). Diamonds, rings, glows and the light wedge are
+  drawn by `tools/gen_textures.py`; icons are vanilla items.
+
+**Where piece 1 differs from the old mod** (each to check in playtesting):
+- Cooldowns are gone: Regeneras' 10 s rest, Deflect's 5 s cooldown, Pondus' 60 s/30 s cycle, Kinetic
+  Detonation's 10 min/5 min cycle and the low-health Stamina/Tired loop are all replaced by the bar.
+- New: the passive legacies (Accelix, Avex, Noxen, Regeneras, Submari) can be switched off and on with
+  their diamond. They start switched on.
+- Sturma's Rain, Thunder and Clear are one "Weather" diamond that steps clear, rain, thunder, clear, and
+  it works straight away (the old one needed a wait between steps).
+- Telekinesis Move gives the held thing its gravity back when it lets go (the old one left it floating).
+- Burning only adds damage to your hits for a Lumen (the old code did it for any burning player).
+- Intangibility no longer protects from the void (falling out of the world could never end).
+- Damage from abilities counts as yours (kills give experience, and mobs know who hit them).
+- The iceball shatters on what it hits.
+- Not in the `reborn` build yet (open questions 5 and 6): stress and bestowal, Telekinesis for every
+  player on joining, items, inheritance items, inhibitors, chimaera, `/ll modhelp`, the join message and
+  the milk ban (no longer needed: milk cannot touch legacies that are not effects). TCT is gone from the
+  menu (it never existed); Ximic shows its diamond and does nothing, as before. For testing, an operator
+  gives legacies with `/ll legacy add <player> <legacy|all>` and sets stamina with `/ll stamina`.
 
 ## New features
 

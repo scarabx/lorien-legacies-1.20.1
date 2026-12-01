@@ -19,12 +19,6 @@ repositories {
 	// for more information about repositories.
 }
 
-fabricApi {
-	configureDataGeneration {
-		client = true
-	}
-}
-
 // Automated in-game test harness (dev only, never in the mod jar). Each scenario sets itself up and
 // runs on its own: ./gradlew runAutotest -PautotestOnly=flight
 // It plays a fresh copy of run/saves/New World in run-autotest/, muted, and prints
@@ -70,7 +64,8 @@ tasks.matching { it.name == "runAutotest" }.configureEach {
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	// Mojang's names, the same names 26.x and NeoForge use, so the code ports with few renames (REBORN_PLAN.md)
+	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.

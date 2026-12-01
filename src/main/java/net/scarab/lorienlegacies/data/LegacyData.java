@@ -1,0 +1,198 @@
+package net.scarab.lorienlegacies.data;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.flight.LegacyFlight;
+import net.scarab.lorienlegacies.legacy.Ability;
+import net.scarab.lorienlegacies.legacy.Legacy;
+import net.scarab.lorienlegacies.stamina.StaminaRules;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * One player's legacies: which they have, which abilities are switched on or chosen, and their
+ * stamina. This replaces every status effect the old mod used (REBORN_PLAN.md, "Player data").
+ *
+ * <p>Saved inside the player's own save data under {@link #KEY}, by name: each legacy and ability is
+ * saved as its string id. Ids the running build does not know are KEPT as they are and simply do
+ * nothing, so a development build that lacks a legacy for a while does not erase it from a world.
+ *
+ * <p>The server owns it. The client gets a copy (SyncPacket, StaminaPacket) on the client's own player,
+ * so shared code (flight, movement) reads the same thing on both sides.
+ */
+public final class LegacyData {
+    public static final String KEY = "lorienlegacies";
+    /** Shape of the saved record; raise it and convert in {@link #load} if the shape ever changes. */
+    public static final int FORMAT = 1;
+
+    // ------------------------------------------------------------------ saved
+    private final Set<String> legacies = new LinkedHashSet<>();
+    private final Set<String> on = new LinkedHashSet<>();
+    private float stamina = StaminaRules.MAX;
+    private boolean exhausted;
+
+    // ------------------------------------------------------------------ runtime only (never saved)
+    /** Something the client must hear about changed (legacies, switches, exhaustion). */
+    public boolean dirty;
+    /** Stamina last sent to the client, to send only real changes. */
+    public float sentStamina = -1.0F;
+    /** Player tick of the last drain (regaining waits after it). */
+    public int lastDrainTick = -1000;
+    /** Ticks left of a Telekinesis deflect. */
+    public int deflectTicks;
+    /** The entity Telekinesis Move holds (its gravity was switched off by us). */
+    public UUID movedEntity;
+    /** Novis made the player invisible and must undo it. */
+    public boolean novisApplied;
+    /** Human Fireball set the player alight and must put it out. */
+    public boolean humanFireballBurning;
+    /** Position at the end of the previous server tick, for speed-based costs. */
+    public Vec3 lastPos;
+    /** Blocks moved since the previous server tick. */
+    public double speed;
+    /** Flight bookkeeping (LegacyFlight). */
+    public final LegacyFlight.State flight = new LegacyFlight.State();
+
+    // ------------------------------------------------------------------ legacies
+
+    public boolean has(Legacy legacy) {
+        return legacies.contains(legacy.id);
+    }
+
+    public boolean hasAny() {
+        return !legacies.isEmpty();
+    }
+
+    /** Ids as saved, including ones this build does not know. */
+    public Set<String> legacyIds() {
+        return Collections.unmodifiableSet(legacies);
+    }
+
+    public Set<String> onIds() {
+        return Collections.unmodifiableSet(on);
+    }
+
+    /** Gives the legacy; its passives start switched on. Returns false if the player had it already. */
+    public boolean add(Legacy legacy) {
+        if (!legacies.add(legacy.id)) {
+            return false;
+        }
+        for (Ability ability : legacy.abilities()) {
+            if (ability.isPassive()) {
+                on.add(ability.id);
+            }
+        }
+        dirty = true;
+        return true;
+    }
+
+    /** Takes the legacy and switches its abilities off. Returns false if the player did not have it. */
+    public boolean remove(Legacy legacy) {
+        if (!legacies.remove(legacy.id)) {
+            return false;
+        }
+        for (Ability ability : legacy.abilities()) {
+            on.remove(ability.id);
+        }
+        dirty = true;
+        return true;
+    }
+
+    /** Keeps an id this build may not know (tests and development worlds). */
+    public void addRawLegacyId(String id) {
+        legacies.add(id);
+        dirty = true;
+    }
+
+    // ------------------------------------------------------------------ switches
+
+    /** Switched on (switches and passives) or chosen (click abilities). Says nothing about whether it can work now. */
+    public boolean isOn(Ability ability) {
+        return on.contains(ability.id) && has(ability.legacy);
+    }
+
+    public void setOn(Ability ability, boolean value) {
+        boolean changed = value ? on.add(ability.id) : on.remove(ability.id);
+        if (changed) {
+            dirty = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ stamina
+
+    public float stamina() {
+        return stamina;
+    }
+
+    public boolean exhausted() {
+        return exhausted;
+    }
+
+    public void setStamina(float value) {
+        stamina = Math.max(0.0F, Math.min(StaminaRules.MAX, value));
+    }
+
+    public void setExhausted(boolean value) {
+        if (exhausted != value) {
+            exhausted = value;
+            dirty = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ saving and syncing
+
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("format", FORMAT);
+        tag.put("legacies", list(legacies));
+        tag.put("on", list(on));
+        tag.putFloat("stamina", stamina);
+        tag.putBoolean("exhausted", exhausted);
+        return tag;
+    }
+
+    public void load(CompoundTag tag) {
+        // format 1 is the only shape so far; a later format converts older tags here
+        legacies.clear();
+        on.clear();
+        ListTag legacyList = tag.getList("legacies", Tag.TAG_STRING);
+        for (int i = 0; i < legacyList.size(); i++) {
+            legacies.add(legacyList.getString(i));
+        }
+        ListTag onList = tag.getList("on", Tag.TAG_STRING);
+        for (int i = 0; i < onList.size(); i++) {
+            on.add(onList.getString(i));
+        }
+        stamina = tag.contains("stamina", Tag.TAG_FLOAT) ? tag.getFloat("stamina") : StaminaRules.MAX;
+        exhausted = tag.getBoolean("exhausted");
+        dirty = true;
+    }
+
+    /**
+     * Takes over an old player object's data: on respawn ({@code alive} false) and when coming back
+     * from the End ({@code alive} true), vanilla makes a new player. A fresh body after death starts
+     * with a full bar.
+     */
+    public void copyFrom(LegacyData other, boolean alive) {
+        load(other.save());
+        if (!alive) {
+            stamina = StaminaRules.MAX;
+            exhausted = false;
+        }
+        sentStamina = -1.0F;
+    }
+
+    private static ListTag list(Set<String> ids) {
+        ListTag list = new ListTag();
+        for (String id : ids) {
+            list.add(StringTag.valueOf(id));
+        }
+        return list;
+    }
+}

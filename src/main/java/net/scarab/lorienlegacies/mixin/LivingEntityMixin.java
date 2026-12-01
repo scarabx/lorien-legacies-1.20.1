@@ -1,38 +1,47 @@
 package net.scarab.lorienlegacies.mixin;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerEntity;
-import net.scarab.lorienlegacies.effect.ModEffects;
-import net.scarab.lorienlegacies.flight.LegacyFlight;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.LivingEntity;
+import net.scarab.lorienlegacies.ability.BodyLegacies;
+import net.scarab.lorienlegacies.ability.Pondus;
+import net.scarab.lorienlegacies.ability.VanillaEffects;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Legacies that stand in for vanilla effects in movement and damage, and the body legacies' own rules. */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
 
-    @Inject(method = "damage", at = @At("TAIL"))
-    private void onDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof PlayerEntity player) {
-            if (player.getHealth() <= 5.0F &&
-                    !player.hasStatusEffect(ModEffects.TIRED) &&
-                    !player.hasStatusEffect(ModEffects.STAMINA)) {
+    /** Slow Falling (cut Avex flight), Dolphin's Grace (Accelix) and Fire Resistance (Lumen), without the effects. */
+    @WrapOperation(method = {"travel", "aiStep", "hurt"}, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;hasEffect(Lnet/minecraft/world/effect/MobEffect;)Z"))
+    private boolean lorienlegacies$legacyEffects(LivingEntity self, MobEffect effect, Operation<Boolean> original) {
+        return original.call(self, effect) || VanillaEffects.emulates(self, effect);
+    }
 
-                // Start the loop
-                player.addStatusEffect(new StatusEffectInstance(ModEffects.TIRED, 100, 0, false, false, false));
-            }
+    @Inject(method = "canFreeze", at = @At("HEAD"), cancellable = true)
+    private void lorienlegacies$glacen(CallbackInfoReturnable<Boolean> cir) {
+        if (BodyLegacies.neverFreezes((LivingEntity) (Object) this)) {
+            cir.setReturnValue(false);
         }
     }
 
-    // Superman flight holds the fall-flying pose without an elytra (vanilla drops it every tick)
-    @Inject(method = "tickFallFlying", at = @At("HEAD"), cancellable = true)
-    private void supermanPose(CallbackInfo ci) {
-        if ((Object) this instanceof PlayerEntity player && LegacyFlight.tickSupermanPose(player)) {
-            ci.cancel();
+    @Inject(method = "canBreatheUnderwater", at = @At("HEAD"), cancellable = true)
+    private void lorienlegacies$submari(CallbackInfoReturnable<Boolean> cir) {
+        if (BodyLegacies.breathesUnderwater((LivingEntity) (Object) this)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    /** An intangible player cannot be aimed at (crosshair, melee). */
+    @Inject(method = "isPickable", at = @At("HEAD"), cancellable = true)
+    private void lorienlegacies$intangible(CallbackInfoReturnable<Boolean> cir) {
+        if (Pondus.intangible((LivingEntity) (Object) this)) {
+            cir.setReturnValue(false);
         }
     }
 }

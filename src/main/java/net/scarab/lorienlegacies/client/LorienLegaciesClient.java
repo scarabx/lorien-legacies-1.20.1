@@ -1,0 +1,50 @@
+package net.scarab.lorienlegacies.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.scarab.lorienlegacies.client.radial.RadialMenu;
+import net.scarab.lorienlegacies.content.ModContent;
+import net.scarab.lorienlegacies.data.Legacies;
+import net.scarab.lorienlegacies.data.LegacyData;
+import net.scarab.lorienlegacies.network.Packets;
+import org.lwjgl.glfw.GLFW;
+
+/** Client start-up: the radial menu key, the HUD, the renderers, and the client's copy of the legacy data. */
+public class LorienLegaciesClient implements ClientModInitializer {
+    public static final KeyMapping RADIAL_MENU = new KeyMapping("key.lorienlegacies.radial_menu", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_R, "key.categories.lorienlegacies");
+
+    @Override
+    public void onInitializeClient() {
+        KeyBindingHelper.registerKeyBinding(RADIAL_MENU);
+
+        ClientPlayNetworking.registerGlobalReceiver(Packets.Sync.TYPE, (packet, player, sender) ->
+                Legacies.data(player).load(packet.data()));
+        ClientPlayNetworking.registerGlobalReceiver(Packets.Stamina.TYPE, (packet, player, sender) -> {
+            LegacyData data = Legacies.data(player);
+            data.setStamina(packet.stamina());
+            data.setExhausted(packet.exhausted());
+        });
+
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            RadialMenu.tick(mc, RADIAL_MENU.isDown());
+            ClientInput.tick(mc);
+            StaminaHud.tick(mc);
+        });
+        HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
+            StaminaHud.render(graphics);
+            RadialMenu.render(graphics);
+        });
+
+        EntityRendererRegistry.register(ModContent.ICEBALL_PROJECTILE, ThrownItemRenderer::new);
+        EntityRendererRegistry.register(ModContent.THROWN_KINETIC_PROJECTILE, ThrownItemRenderer::new);
+        EntityRendererRegistry.register(ModContent.ICICLES, IciclesRenderer::new);
+    }
+}

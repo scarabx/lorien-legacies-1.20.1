@@ -1,0 +1,99 @@
+package net.scarab.lorienlegacies.ability;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.scarab.lorienlegacies.data.Legacies;
+import net.scarab.lorienlegacies.data.LegacyData;
+import net.scarab.lorienlegacies.flight.LegacyFlight;
+import net.scarab.lorienlegacies.legacy.Ability;
+import net.scarab.lorienlegacies.stamina.Stamina;
+
+/**
+ * Where the legacies are driven from: every player tick, every choice on the radial menu, every click
+ * and every melee hit. Each legacy's own class does the work.
+ */
+public final class Abilities {
+    private Abilities() {
+    }
+
+    /** Start of every player tick (PlayerMixin), on both sides; on a client only for its own player. */
+    public static void tick(Player player) {
+        if (player.level().isClientSide() && !player.isLocalPlayer()) {
+            return;
+        }
+        LegacyData data = Legacies.data(player);
+        if (!player.level().isClientSide()) {
+            // blocks moved since the last tick: the server applied the client's moves in between
+            data.speed = data.lastPos == null ? 0.0 : player.position().distanceTo(data.lastPos);
+            data.lastPos = player.position();
+        }
+        LegacyFlight.tick(player);
+        Accelix.tick(player, data.speed);
+        if (player instanceof ServerPlayer serverPlayer) {
+            Pondus.tick(serverPlayer, data);
+            BodyLegacies.tick(serverPlayer, data);
+            Lumen.tick(serverPlayer, data);
+            Glacen.tick(serverPlayer);
+            KineticDetonation.tick(serverPlayer);
+            Telekinesis.tick(serverPlayer, data);
+            Stamina.tick(serverPlayer);
+        }
+    }
+
+    /**
+     * The player chose an ability on the radial menu. Passives and switches flip on and off; a click
+     * ability becomes the one for its mouse button (choosing it again puts it away); a one-shot
+     * happens now.
+     */
+    public static void choose(ServerPlayer player, Ability ability) {
+        LegacyData data = Legacies.data(player);
+        if (!data.has(ability.legacy)) {
+            return;
+        }
+        switch (ability.kind) {
+            case PASSIVE, SWITCH -> data.setOn(ability, !data.isOn(ability));
+            case LEFT_CLICK, RIGHT_CLICK -> {
+                boolean wasChosen = data.isOn(ability);
+                for (Ability other : Ability.values()) {
+                    if (other.kind == ability.kind) {
+                        data.setOn(other, false);
+                    }
+                }
+                data.setOn(ability, !wasChosen);
+            }
+            case ONE_SHOT -> {
+                if (Legacies.canUse(player) && ability == Ability.STURMA_WEATHER) {
+                    Sturma.weather(player);
+                }
+            }
+        }
+    }
+
+    /** A left or right click: fires the ability chosen for that button. */
+    public static void click(ServerPlayer player, boolean right) {
+        Ability.Kind button = right ? Ability.Kind.RIGHT_CLICK : Ability.Kind.LEFT_CLICK;
+        for (Ability ability : Ability.values()) {
+            if (ability.kind == button && Legacies.active(player, ability)) {
+                switch (ability) {
+                    case LUMEN_FIREBALL -> Lumen.fireball(player);
+                    case GLACEN_ICEBALL -> Glacen.iceball(player);
+                    case STURMA_LIGHTNING -> Sturma.lightning(player);
+                    case TELEKINESIS_PUSH -> Telekinesis.push(player);
+                    case TELEKINESIS_PULL -> Telekinesis.pull(player);
+                    case TELEKINESIS_DEFLECT -> Telekinesis.deflect(player);
+                    case TELETRAS_TELEPORT -> Teletras.teleport(player);
+                    default -> {
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    /** The player is about to hit {@code target} in melee (AttackEntityCallback). */
+    public static void onAttack(ServerPlayer player, LivingEntity target) {
+        Glacen.onAttack(player, target);
+        Lumen.onAttack(player, target);
+    }
+}

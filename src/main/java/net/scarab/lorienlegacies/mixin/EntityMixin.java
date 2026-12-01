@@ -1,51 +1,18 @@
 package net.scarab.lorienlegacies.mixin;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.scarab.lorienlegacies.effect.ModEffects;
+import net.minecraft.world.entity.Entity;
+import net.scarab.lorienlegacies.ability.Pondus;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** An intangible player neither bumps into entities nor is bumped into. */
 @Mixin(Entity.class)
 public abstract class EntityMixin {
-
-    @Shadow public float prevHorizontalSpeed;
-
-    // Prevent player from colliding with entities
-    @Inject(method = "collidesWith", at = @At("HEAD"), cancellable = true)
-    private void intangibleNoEntityCollision(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        //noinspection ConstantValue
-        if ((Object) this instanceof PlayerEntity player &&
-                player.hasStatusEffect(ModEffects.PONDUS) &&
-                player.hasStatusEffect(ModEffects.TOGGLE_INTANGIBILITY)
-                && !player.hasStatusEffect(ModEffects.TIRED)) {
-            cir.setReturnValue(false);
-        }
-    }
-
-    // Prevent being selected as a collidable entity
-    @Inject(method = "isCollidable", at = @At("HEAD"), cancellable = true)
-    private void intangibleNotCollidable(CallbackInfoReturnable<Boolean> cir) {
-        //noinspection ConstantValue
-        if ((Object) this instanceof PlayerEntity player &&
-                player.hasStatusEffect(ModEffects.PONDUS) &&
-                player.hasStatusEffect(ModEffects.TOGGLE_INTANGIBILITY)
-                && !player.hasStatusEffect(ModEffects.TIRED)) {
-            cir.setReturnValue(false);
-        }
-    }
-
-    // Prevent projectiles (or other logic) from raycasting to player
-    @Inject(method = "canHit", at = @At("HEAD"), cancellable = true)
-    private void intangibleCannotBeHit(CallbackInfoReturnable<Boolean> cir) {
-        //noinspection ConstantValue
-        if ((Object) this instanceof PlayerEntity player &&
-                player.hasStatusEffect(ModEffects.PONDUS) &&
-                player.hasStatusEffect(ModEffects.TOGGLE_INTANGIBILITY)
-                && !player.hasStatusEffect(ModEffects.TIRED)) {
+    @Inject(method = {"canCollideWith", "canBeCollidedWith"}, at = @At("HEAD"), cancellable = true)
+    private void lorienlegacies$intangible(CallbackInfoReturnable<Boolean> cir) {
+        if (Pondus.intangible((Entity) (Object) this)) {
             cir.setReturnValue(false);
         }
     }

@@ -1,0 +1,79 @@
+package net.scarab.lorienlegacies.stamina;
+
+/**
+ * Every stamina number in one place. These are STARTING values chosen for playtesting (REBORN_PLAN.md,
+ * piece 1): the rule is that stamina only drains while a legacy is actually working, and the more
+ * physically demanding the thing is, the more it costs. "Per tick" is 1/20 of a second; the bar holds
+ * {@link #MAX}.
+ */
+public final class StaminaRules {
+    private StaminaRules() {
+    }
+
+    // ---------------------------------------------------------------- the bar
+    public static final float MAX = 100.0F;
+    /** Ticks without any drain before stamina starts coming back. */
+    public static final int REGEN_DELAY_TICKS = 30;
+    /** Stamina regained per tick once regaining (5 a second: empty to full in 20 s). */
+    public static final float REGEN_PER_TICK = 0.25F;
+    /** Regaining is this much slower while badly hurt or hungry. */
+    public static final float REGEN_TIRED_FACTOR = 0.5F;
+    /** Badly hurt: at or below this share of max health. */
+    public static final float HURT_HEALTH_SHARE = 0.3F;
+    /** Hungry: at or below this food level (vanilla stops sprinting at 6). */
+    public static final int HUNGRY_FOOD_LEVEL = 6;
+    /** At zero you are exhausted: legacies stop until stamina is back to this. */
+    public static final float RECOVER_AT = 20.0F;
+
+    // ---------------------------------------------------------------- movement
+    /** Avex flight, per tick: a base for holding yourself up, plus more the faster you fly. */
+    public static final float AVEX_BASE_PER_TICK = 0.03F;           // hovering: about 2.8 minutes
+    public static final float AVEX_PER_SPEED = 0.055F;              // superman (1.5 blocks a tick): about 45 s
+    /** Accelix superspeed while sprinting, per tick. */
+    public static final float ACCELIX_BASE_PER_TICK = 0.02F;
+    public static final float ACCELIX_PER_SPEED = 0.06F;            // full sprint: about 100 s
+    /** Teletras: a base per jump plus more per block travelled. */
+    public static final float TELEPORT_BASE = 4.0F;
+    public static final float TELEPORT_PER_BLOCK = 0.6F;            // 10 blocks: 10
+
+    // ---------------------------------------------------------------- body
+    /** Impenetrable Skin while on, per tick, plus a share of every hit it stops. */
+    public static final float SKIN_PER_TICK = 0.04F;                // about 2 minutes
+    public static final float SKIN_PER_DAMAGE_BLOCKED = 0.5F;
+    /** Intangibility while on, per tick; pushing through solid blocks costs this much more. */
+    public static final float INTANGIBLE_PER_TICK = 0.05F;          // about 100 s in the open
+    public static final float INTANGIBLE_IN_BLOCKS_FACTOR = 2.0F;   // about 50 s inside blocks
+    /** Novis invisibility, per tick, plus more while moving. */
+    public static final float NOVIS_PER_TICK = 0.02F;
+    public static final float NOVIS_PER_SPEED = 0.05F;
+    /** Regeneras: stamina per half heart healed. */
+    public static final float REGENERAS_PER_HEALTH = 1.5F;
+    /** Submari breathing underwater, per tick (about 10 minutes underwater). */
+    public static final float SUBMARI_PER_TICK = 0.008F;
+
+    // ---------------------------------------------------------------- fire, ice, storm
+    public static final float FIREBALL = 6.0F;
+    public static final float ICEBALL = 6.0F;
+    public static final float FLAMING_HANDS_PER_HIT = 2.0F;
+    public static final float ICE_HANDS_PER_HIT = 3.0F;
+    public static final float ICICLES_PER_HIT = 5.0F;
+    /** Human Fireball, per tick (about 40 s of burning). */
+    public static final float HUMAN_FIREBALL_PER_TICK = 0.12F;
+    /** Freeze Water: a little while on, plus per block frozen. */
+    public static final float FREEZE_WATER_PER_TICK = 0.01F;
+    public static final float FREEZE_WATER_PER_BLOCK = 0.5F;
+    public static final float LIGHTNING = 12.0F;
+    public static final float WEATHER = 30.0F;
+    /** Kinetic Detonation: charging one block in your hand. */
+    public static final float KINETIC_CHARGE = 8.0F;
+
+    // ---------------------------------------------------------------- telekinesis
+    /** Push and Pull: a base per use plus more per "mass" moved (an entity's volume in blocks). */
+    public static final float PUSH_PULL_BASE = 3.0F;
+    public static final float PUSH_PULL_PER_MASS = 0.8F;
+    public static final float PUSH_PULL_MAX_MASS = 20.0F;
+    /** Move, per tick: a base plus more for heavier things (a zombie: about 85 s). */
+    public static final float MOVE_BASE_PER_TICK = 0.03F;
+    public static final float MOVE_PER_MASS_PER_TICK = 0.04F;
+    public static final float DEFLECT = 4.0F;
+}
