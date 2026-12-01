@@ -33,7 +33,7 @@ import java.util.Map;
 
 /**
  * The radial menu: hold R, steer with the mouse, release R to choose (or left-click to choose and keep
- * the menu open; right-click closes it without choosing).
+ * the menu open). It closes only when R is let go.
  *
  * <p>Everything you have is on one screen. Each legacy owns a direction: its own diamond sits on the
  * inner ring (its passive, switched by choosing it) and its abilities on the outer ring in the same
@@ -223,12 +223,13 @@ public final class RadialMenu {
         movePointer(pointerX + dx * speed, pointerY + dy * speed);
     }
 
-    /** A mouse button while open (MouseHandlerMixin): left chooses and stays open, right closes. */
+    /**
+     * A mouse button while open (MouseHandlerMixin): left chooses and the menu stays open. Every button
+     * is swallowed while the menu is open, so none attacks or uses an item; only letting go of R closes it.
+     */
     public static void click(int button) {
         if (button == 0) {
             choose(Minecraft.getInstance(), hovered);
-        } else if (button == 1) {
-            close();
         }
     }
 

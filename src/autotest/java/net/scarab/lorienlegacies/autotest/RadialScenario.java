@@ -82,6 +82,8 @@ final class RadialScenario {
             RadialMenu.pointAt(entry(mc, Ability.PONDUS_SKIN));
             RadialMenu.click(0);
             check("menu stays open after a left click", RadialMenu.isOpen());
+            RadialMenu.click(1);
+            check("a right click does not close the menu (only letting go of R does)", RadialMenu.isOpen());
             RadialMenu.pointAt(entry(mc, Ability.PONDUS_INTANGIBILITY));
         });
         step("radial: let go on Intangibility", 2, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));

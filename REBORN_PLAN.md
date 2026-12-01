@@ -144,7 +144,8 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   volume" moved (capped at 20); Move 0.6/s plus 0.8/s per block of volume held; Deflect 4; Teleport 4
   plus 0.6 a block.
 - *Radial menu:* hold R; the camera holds still and you keep walking; the mouse steers a pointer; let go
-  of R to choose, or left-click to choose and keep it open; right-click closes it. Each legacy owns a
+  of R to choose, or left-click to choose and keep it open; it closes only when R is let go (the user,
+  1 Dec 2026: no right-click to close, R already closes it). Each legacy owns a
   direction: its own diamond on the inner ring, its abilities on the outer ring in the same direction,
   its group marked by a dotted arc in its colour. A flick toward a legacy lands on its abilities. Only
   legacies you have are shown; switched-on and chosen abilities glow; the centre shows your stamina, or
