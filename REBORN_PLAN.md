@@ -153,6 +153,13 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   one screen (the menu scales itself to the screen). Diamonds, rings, glows and the light wedge are
   drawn by `tools/gen_textures.py`; icons are vanilla items.
 
+**Playtest (the user, 1 Dec 2026): a success.** The radial menu's input stays as it is: let go of R to
+choose, left-click to choose more while R is held, let go in the middle to choose nothing; no right-click
+to close. Considered and turned down: "hover to select" (the pointer always rests on some diamond, so
+reaching one would switch everything it passes over). Kept in reserve, only if clicking ever feels
+awkward: "hover and hold" (resting on a diamond about a third of a second switches it, with a filling
+ring).
+
 **Where piece 1 differs from the old mod** (each to check in playtesting):
 - Cooldowns are gone: Regeneras' 10 s rest, Deflect's 5 s cooldown, Pondus' 60 s/30 s cycle, Kinetic
   Detonation's 10 min/5 min cycle and the low-health Stamina/Tired loop are all replaced by the bar.
