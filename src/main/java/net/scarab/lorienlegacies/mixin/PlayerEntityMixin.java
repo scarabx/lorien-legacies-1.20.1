@@ -1,14 +1,10 @@
 package net.scarab.lorienlegacies.mixin;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.damage.DamageTypes;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.item.ItemStack;
@@ -17,21 +13,22 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import net.scarab.lorienlegacies.effect.ModEffects;
+import net.scarab.lorienlegacies.flight.LegacyFlight;
+import net.scarab.lorienlegacies.flight.LegacyFlightHolder;
 import net.scarab.lorienlegacies.item.DiamondDaggerItem;
 import net.scarab.lorienlegacies.item.ModItems;
 import net.scarab.lorienlegacies.legacy_bestowal.LegacyBestowalHandler;
 
-import net.scarab.lorienlegacies.network.LorienLegaciesModNetworking;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import static net.scarab.lorienlegacies.effect.ModEffects.ACTIVE_LEGACY_INHIBITION;
 
 @Mixin(PlayerEntity.class)
-public abstract class PlayerEntityMixin extends LivingEntity {
+public abstract class PlayerEntityMixin extends LivingEntity implements LegacyFlightHolder {
 
     protected PlayerEntityMixin(EntityType<? extends LivingEntity> entityType, World world) {
         super(entityType, world);
@@ -153,60 +150,27 @@ public abstract class PlayerEntityMixin extends LivingEntity {
         }
     }
 
+    @Unique
+    private final LegacyFlight.State lorienlegacies$flightState = new LegacyFlight.State();
+
+    @Override
+    public LegacyFlight.State lorienlegacies$flightState() {
+        return lorienlegacies$flightState;
+    }
+
+    // Avex and Intangibility flight: who may fly and who must, every tick on both sides
     @Inject(method = "tick", at = @At("HEAD"))
-    private void avexFlight(CallbackInfo ci) {
+    private void legacyFlight(CallbackInfo ci) {
+        LegacyFlight.tick((PlayerEntity) (Object) this);
+    }
 
+    // Superman flight replaces vanilla movement for the tick (no gravity, no elytra glide physics)
+    @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
+    private void supermanTravel(Vec3d movementInput, CallbackInfo ci) {
         PlayerEntity player = (PlayerEntity) (Object) this;
-
-        if (player.hasStatusEffect(ModEffects.AVEX)) {
-
-            if (!player.hasStatusEffect(ModEffects.TIRED) && !player.hasStatusEffect(ACTIVE_LEGACY_INHIBITION)) {
-
-                if (!player.isOnGround() && player.isSneaking() && !player.hasStatusEffect(ModEffects.FLOAT)) {
-
-                    ClientPlayNetworking.send(LorienLegaciesModNetworking.START_AVEX_FLIGHT_PACKET, PacketByteBufs.empty());
-
-                    if (!player.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
-
-                        player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, Integer.MAX_VALUE, 0, false, false ,false));
-
-                    }
-                }
-
-                if (player.isFallFlying()) {
-
-                    Vec3d look = player.getRotationVec(1.0F);
-
-                    Vec3d boosted = player.getVelocity().add(look.multiply(0.05));
-
-                    double maxSpeed = 1.5;
-
-                    if (boosted.length() > maxSpeed) {
-
-                        boosted = boosted.normalize().multiply(maxSpeed);
-
-                    }
-
-                    player.setVelocity(boosted);
-
-                    if (player.isOnGround()) {
-
-                        player.stopFallFlying();
-
-                        if (player.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
-
-                            player.removeStatusEffect(StatusEffects.SLOW_FALLING);
-
-                        }
-                    }
-                }
-
-                if (player.isOnGround() && player.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
-
-                    player.removeStatusEffect(StatusEffects.SLOW_FALLING);
-
-                }
-            }
+        if (this.isLogicalSideForUpdatingMovement() && LegacyFlight.isSuperman(player)) {
+            LegacyFlight.travelSuperman(player, this.jumping);
+            ci.cancel();
         }
     }
 }

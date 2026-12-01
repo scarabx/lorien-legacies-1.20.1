@@ -46,12 +46,6 @@ public class LorienLegaciesModNetworking {
 
     public static final Identifier TOGGLE_INTANGIBILITY_PACKET = new Identifier("lorienlegacies", "toggle_intangibility");
 
-    public static final Identifier START_AVEX_FLIGHT_PACKET = new Identifier("lorienlegacies", "start_avex_flight");
-
-    public static final Identifier FLOAT_PACKET = new Identifier("lorienlegacies", "float");
-
-    public static final Identifier INTANGIFLY_PACKET = new Identifier("lorienlegacies", "intangifly");
-
     public static final Identifier TELEKINESIS_PUSH_PACKET = new Identifier("lorienlegacies", "telekinesis_push");
 
     public static final Identifier TELEKINESIS_PULL_PACKET = new Identifier("lorienlegacies", "telekinesis_pull");
@@ -292,38 +286,6 @@ public class LorienLegaciesModNetworking {
                     }
                     if (!player.hasStatusEffect(PONDUS_STAMINA) && !player.hasStatusEffect(PONDUS_COOLDOWN)) {
                         player.addStatusEffect(new StatusEffectInstance(PONDUS_STAMINA, 1200, 0, false, false, false));
-                    }
-                }
-            });
-        });
-
-        ServerPlayNetworking.registerGlobalReceiver(INTANGIFLY_PACKET, (server, player, handler, buf, responseSender) -> {
-            server.execute(() -> {
-                if (player.hasStatusEffect(AVEX)) {
-                    if (player.hasStatusEffect(INTANGIFLY)) {
-                        player.removeStatusEffect(INTANGIFLY);
-                    } else {
-                        player.addStatusEffect(new StatusEffectInstance(INTANGIFLY, Integer.MAX_VALUE, 0, false, false, false));
-                    }
-                }
-            });
-        });
-
-        ServerPlayNetworking.registerGlobalReceiver(START_AVEX_FLIGHT_PACKET, (server, player, handler, buf, responseSender) -> {
-            server.execute(() -> {
-                if (player.hasStatusEffect(AVEX)) {
-                    player.startFallFlying();
-                }
-            });
-        });
-
-        ServerPlayNetworking.registerGlobalReceiver(FLOAT_PACKET, (server, player, handler, buf, responseSender) -> {
-            server.execute(() -> {
-                if (player.hasStatusEffect(AVEX)) {
-                    if (player.hasStatusEffect(FLOAT)) {
-                        player.removeStatusEffect(FLOAT);
-                    } else {
-                        player.addStatusEffect(new StatusEffectInstance(FLOAT, Integer.MAX_VALUE, 0, false, false, false));
                     }
                 }
             });

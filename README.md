@@ -45,12 +45,13 @@ When low on health, player is effected constantly with 10 seconds of Stamina fol
 
 
 - **Avex:**
-  Superman pose flying at high speed with the added benefit of slow falling. Triggered
-  via holding sneak or toggling sneak if sneak toggle is turned on in accessibility and
-  jumping once. Once in air, keep holding sneak until you want to stop flying if sneak
-  toggle is turned off, if on, you only need to press again if you want to stop flying.
-  Flight automatically stops when touching the ground. Flight can only be activated
-  while standing still.
+  Flight. Double-tap jump to take off, just like creative flight, and double-tap it again
+  to stop flying; touching the ground also ends the flight. While flying, W flies
+  creative style: you hold your height, and jump and sneak take you up and down. Sprint
+  while flying for superman flight: the superman pose, flying fast wherever you look (up to
+  30 blocks a second). Let go of W to drop back to creative-style flight. No fall damage
+  while you have Avex. If you get Tired or inhibited mid-flight, the flight cuts out and you
+  slow-fall until you land.
 
 
 - **Glacen:**
@@ -97,18 +98,13 @@ When low on health, player is effected constantly with 10 seconds of Stamina fol
   Intangibility is active, projectiles bounce off you and when only Intangibility is
   active, projectiles pass through you.
 
-   - When Intangibility is active while inside blocks, you can fly (slow and upright). When
+   - When Intangibility is active while inside blocks, you fly (creative style). When
 exiting blocks, a 5 second flight grace period starts wherein you can safely turn off
-Intangibility. When Intangifly (activated via radial menu and located on page 2,
-titled Movement, in the radial menu) is active, you can fly with Avex (superman
-pose & at high speed) while Intangibility is active, meaning you can fly through solid
-blocks unimpeded.
+Intangibility.
 
-   - Don't fly through water in this state or your Avex and Intangibility
-will bug out. Don't log out in this state or you will fall for enternity.
-To successfully use Intangifly, enable abilities in the order of Avex, Intangifly and
-Intangibility. If you accidentally fly through water or log out while Intangibility
-and Avex flight is active, fix it by turning off Intangifly & unsneaking.
+   - Intangibility and Avex work together on their own, nothing else to switch on: whichever
+flight you are in, creative style or superman, carries straight through solid blocks, and
+Avex keeps you flying after the grace period ends.
 
 
 - **Regeneras:**
@@ -315,7 +311,7 @@ Mogadorian bases, West Virginia Mountain Base and Ashwood Estates.
 - Page 1, Combat - Fireball, Flaming Hands, Telekinesis Pull, Telekinesis Push, Telekinesis Move, Telekinesis Deflect, Lightning Strike, Ice Hands and Human Fireball
 
 
-- Page 2, Movement - Intangifly
+- Page 2, Movement - Teleport (Teletras)
 
 
 - Page 3, Defense - Impenetrable Skin and Intangibility
@@ -334,15 +330,6 @@ Mogadorian bases, West Virginia Mountain Base and Ashwood Estates.
 ## Important information and warnings
 
 - Wait a little bit before choosing next option in the cycle when controlling the weather.
-
-
-- Avex flight can only be activated while standing still.
-
-
-- Don't fly through water or log out while Avex, Intangibility and Intangifly is active.
-
-
-- If done by accident, fix by disabling Intangifly and unsneaking.
 
 
 - Legacy icons in inventory will take a while to reappear after death, but their functionality isn't affected except for moving through blocks while Intangible (only until all icons reappear and other features of Intangibility still works).

@@ -20,7 +20,7 @@ public class LorienLegacyEventHandler {
                 // Effects that should always persist with infinite duration
                 List<StatusEffect> persistentEffects = List.of(
                         ModEffects.ACCELIX,
-                        ModEffects.AVEX, ModEffects.INTANGIFLY,
+                        ModEffects.AVEX,
                         ModEffects.PONDUS, ModEffects.TOGGLE_IMPENETRABLE_SKIN, ModEffects.TOGGLE_INTANGIBILITY,
                         ModEffects.TELEKINESIS, ModEffects.TOGGLE_TELEKINESIS_PUSH, ModEffects.TOGGLE_TELEKINESIS_PULL, ModEffects.TOGGLE_TELEKINESIS_MOVE, ModEffects.TOGGLE_TELEKINESIS_DEFLECT,
                         ModEffects.CHIMAERA_CALL, ModEffects.CHIMAERA_MORPH, ModEffects.MARK_TARGET_FOR_WOLF,

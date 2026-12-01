@@ -23,27 +23,6 @@ public class PondusCooldownEffect extends StatusEffect {
     }
 
     @Override
-    public void applyUpdateEffect(LivingEntity entity, int amplifier) {
-        if (entity instanceof PlayerEntity player) {
-            if (hasPondusAndSkinAmp99(player)) {
-                // Skip applying/reapplying effect if both have amp 99
-                return;
-            }
-        }
-        if (entity instanceof PlayerEntity player) {
-            if (player.hasStatusEffect(PONDUS) && player.hasStatusEffect(TOGGLE_INTANGIBILITY)) {
-                player.getAbilities().flying = false;
-                player.getAbilities().allowFlying = false;
-            }
-        }
-    }
-
-    @Override
-    public boolean canApplyUpdateEffect(int duration, int amplifier) {
-        return true;
-    }
-
-    @Override
     public void onRemoved(LivingEntity entity, AttributeContainer attributes, int amplifier) {
         if (entity instanceof PlayerEntity player) {
             if (hasPondusAndSkinAmp99(player)) {
@@ -53,10 +32,6 @@ public class PondusCooldownEffect extends StatusEffect {
 
             if (!player.hasStatusEffect(PONDUS_STAMINA) && !player.hasStatusEffect(PONDUS_COOLDOWN) && player.hasStatusEffect(PONDUS)) {
                 player.addStatusEffect(new StatusEffectInstance(PONDUS_STAMINA, 1200, 0, false, false));
-            }
-            if (player.hasStatusEffect(PONDUS) && player.hasStatusEffect(TOGGLE_INTANGIBILITY)) {
-                player.getAbilities().flying = true;
-                player.getAbilities().allowFlying = true;
             }
         }
         super.onRemoved(entity, attributes, amplifier);

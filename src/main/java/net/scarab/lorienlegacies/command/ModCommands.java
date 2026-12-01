@@ -96,7 +96,7 @@ public class ModCommands {
             }
             case 3 -> {
                 source.sendFeedback(() -> Text.literal("Accelix: Run fast.").styled(s -> s.withColor(Formatting.YELLOW)), false);
-                source.sendFeedback(() -> Text.literal("Avex: Superman pose flight and slow falling.").styled(s -> s.withColor(Formatting.BLUE)), false);
+                source.sendFeedback(() -> Text.literal("Avex: Creative-style flight and superman flight.").styled(s -> s.withColor(Formatting.BLUE)), false);
                 source.sendFeedback(() -> Text.literal("Glacen: Iceball, Ice Hands and Freeze Water.").styled(s -> s.withColor(Formatting.AQUA)), false);
                 source.sendFeedback(() -> Text.literal("Kinetic Detonation: Convert items into throwable, explosive projectiles.").styled(s -> s.withColor(Formatting.RED)), false);
                 source.sendFeedback(() -> Text.literal("Lumen: Fireball, Flaming Hands, Human Fireball and Fire Resistance.").styled(s -> s.withColor(Formatting.YELLOW)), false);
@@ -115,7 +115,7 @@ public class ModCommands {
             }
             case 5 -> {
                 source.sendFeedback(() -> Text.literal("Accelix: Run fast. Auto activates when sprinting.").styled(s -> s.withColor(Formatting.YELLOW)), false);
-                source.sendFeedback(() -> Text.literal("Avex: Hold/toggle shift and jump to activate.").styled(s -> s.withColor(Formatting.BLUE)), false);
+                source.sendFeedback(() -> Text.literal("Avex: Double-tap jump to fly, W to fly around, sprint for superman flight.").styled(s -> s.withColor(Formatting.BLUE)), false);
                 source.sendFeedback(() -> Text.literal("Glacen Iceball: Shoot iceball. Activated with radial menu and triggered with leftclick.").styled(s -> s.withColor(Formatting.AQUA)), false);
                 source.sendFeedback(() -> Text.literal("Glacen Ice Hands: Freeze target on hit. Activated with radial menu.").styled(s -> s.withColor(Formatting.AQUA)), false);
                 source.sendFeedback(() -> Text.literal("Glacen Freeze Water: Freeze water you look at. Activated with radial menu.").styled(s -> s.withColor(Formatting.AQUA)), false);

@@ -58,14 +58,11 @@ public class RadialMenuHandler {
 
         // Page 2 - Movement Abilities
         pageNames.add("Movement");
+        // Avex flight needs no menu entry: double-tap jump to fly, sprint for superman flight
         List<String> movementOptions = List.of(
-                "Float",
-                "Intangifly",
                 "Teleport"
         );
         List<Identifier> movementPackets = List.of(
-                LorienLegaciesModNetworking.FLOAT_PACKET,
-                LorienLegaciesModNetworking.INTANGIFLY_PACKET,
                 LorienLegaciesModNetworking.TOGGLE_TELETRAS_PACKET
         );
         optionsPages.add(movementOptions);

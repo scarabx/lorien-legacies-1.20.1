@@ -19,9 +19,6 @@ public class ModEffects {
     public static final StatusEffect AVEX = registerStatusEffect("avex",
             new AvexEffect(StatusEffectCategory.BENEFICIAL, 0x87CEEB/*Sky Blue*/));
 
-    public static final StatusEffect FLOAT = registerStatusEffect("float",
-            new FloatEffect(StatusEffectCategory.BENEFICIAL, 0x87CEEB/*Sky Blue*/));
-
     public static final StatusEffect GLACEN = registerStatusEffect("glacen",
             new GlacenEffect(StatusEffectCategory.BENEFICIAL, 0x0000AA/*Dark Blue*/));
 
@@ -76,9 +73,6 @@ public class ModEffects {
 
     public static final StatusEffect PONDUS_COOLDOWN = registerStatusEffect("pondus_cooldown",
             new PondusCooldownEffect(StatusEffectCategory.BENEFICIAL, 0x1A0B29/*Obsidian*/));
-
-    public static final StatusEffect INTANGIFLY = registerStatusEffect("intangifly",
-            new IntangiFlyEffect(StatusEffectCategory.BENEFICIAL, 0x87CEEB/*Sky Blue*/));
 
     public static final StatusEffect NOVIS = registerStatusEffect("novis",
             new NovisEffect(StatusEffectCategory.BENEFICIAL, 0x55FFFF/*Light Blue*/));

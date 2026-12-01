@@ -9,10 +9,9 @@ import net.minecraft.util.math.Vec3d;
 import net.scarab.lorienlegacies.entity.ModEntities;
 import net.scarab.lorienlegacies.entity.client.*;
 import net.scarab.lorienlegacies.entity.layer.ModModelLayers;
+import net.scarab.lorienlegacies.flight.LegacyFlight;
 import net.scarab.lorienlegacies.util.ModModelPredicateProvider;
 
-import static net.scarab.lorienlegacies.effect.ModEffects.PONDUS;
-import static net.scarab.lorienlegacies.effect.ModEffects.TOGGLE_INTANGIBILITY;
 
 public class LorienLegaciesModClient implements ClientModInitializer {
     @Override
@@ -45,8 +44,9 @@ public class LorienLegaciesModClient implements ClientModInitializer {
         ModModelPredicateProvider.registerModModels();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            // Only activate if player exists and has required status effects
-            if (client.player != null && client.player.hasStatusEffect(PONDUS) && client.player.hasStatusEffect(TOGGLE_INTANGIBILITY)) {
+            // Intangibility on its own: W pushes you the way you look, through blocks. With Avex the
+            // flight is Avex's (creative-style or superman), so this push stays out of it.
+            if (client.player != null && LegacyFlight.isIntangible(client.player) && !LegacyFlight.canAvex(client.player)) {
 
                 // Base movement parameters for normal flight
                 double baseMultiplier = 0.05;  // Acceleration factor
