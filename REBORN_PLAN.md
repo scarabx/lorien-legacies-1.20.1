@@ -1,0 +1,260 @@
+# Lorien Legacies Reborn - rewrite plan
+
+**Status: DRAFT (1 Dec 2026).** The inventory below is complete; the "Your call" column is empty until the
+user says what changes. Nothing is rewritten until a system's row is decided; the decisions below are settled.
+
+The mod is rewritten in place: same name, project, GitHub repository, mod id `lorienlegacies` and mod
+pages. What is redone: the code, the descriptions, the images and the files. "Reborn" is only this plan's
+name, not the mod's. The old code stays reachable through the git tag `pre-reborn` (commit `be88d2f`) and the OneDrive backup
+`26_12_01_12_08`.
+
+## How the work goes
+
+1. **Rewrite first, on 1.20.1, then port.** 1.20.1 is what the user plays and tests on, and the old
+   behaviour can be compared side by side there. Porting first would port code that is about to be thrown
+   away, twice; doing both at once makes every bug ambiguous (redesign or version change?).
+2. **One system at a time.** Each system gets its own focused autotest scenario (`./gradlew runAutotest
+   -PautotestOnly=<scenario>`), or a numbered test list when the user says "I'll test".
+3. **Only then port the finished code**: 26.3 (Fabric) first, then NeoForge 1.21.1. Each port is its own
+   project (`lorien-legacies-26.3`, `lorien-legacies-neoforge-1.21.1`) with its own repository, backup
+   folders, `tools/backup.sh`, hook and `PORT_TODO.md`, as `BACKUP_PROTOCOL.md` ("Ports") says. A port
+   copies behaviour, never redesigns it.
+
+## Decisions
+
+| Decision | Answer (1 Dec 2026) |
+|---|---|
+| Name, mod pages, GitHub | All stay: "Lorien Legacies Mod", same CurseForge/Modrinth pages, same repository. Code, descriptions, images and files are redone (store pages only with the user's approval) |
+| Old worlds | Not a concern: no conversion code. Ids may change or go; the release changelog says old worlds are not supported |
+| Rewrite base | 1.20.1 |
+| Version | `1.0.0` for the first Reborn release, set only when that release is cut |
+| Status effects | **None anywhere in the mod**, not even Tired or Stamina. Every legacy, switch, timer, stress and inhibition is the player's own saved data (see "Player data" below) |
+| Mappings | Mojang's names (see "Proposed shape" below) |
+| Where the work lives | Branch `reborn` until it has what the user wants, then merged into `main`; `main` keeps the old, working mod meanwhile |
+| How legacies are shown on screen | The radial menu is the display: holding R shows only your legacies, switched-on abilities lit, timers as countdowns on their entries, stress in the middle. Open: where timers show while the menu is closed (proposal: a small countdown beside the hotbar, only while a timer runs, nothing when idle) |
+
+## Player data (replaces every status effect)
+
+The user's requirement: invisible, tied to the player, no status effects at all, and it must survive
+everything - saving and quitting, rejoining, death and respawn, the End portal, server restarts, and
+development itself (a build that adds, renames or drops a legacy must not wipe or corrupt what a dev world
+saved).
+
+- **One record per player**, held on the player (a mixin field; each port swaps in its loader's own
+  attachment), saved inside the player's own save data under one key, `lorienlegacies`.
+- **Saved by name, never by number or position:** each legacy, ability and timer is saved under its own
+  string id (`"avex"`, `"pondus.intangibility"`). Loading ignores ids the code no longer knows and gives
+  defaults for new ones, so a dev world keeps working across builds. A format number in the record allows
+  a one-off upgrade if the shape ever has to change.
+- **Copied on death and on dimension change** (vanilla makes a new player object for both), so nothing is
+  lost on respawn or through a portal.
+- **Timers count game ticks while you are online** and are saved with their remaining time, so a
+  cooldown is not skipped by logging out.
+- **The server owns it; the client gets a copy** (one sync packet, sent on join, respawn, dimension change
+  and whenever it changes), which the radial menu and the on-screen display read.
+- Vanilla effects a legacy *grants* (Night Vision for Noxen, Speed for Accelix, ...) are a separate question
+  per legacy: either the legacy does the thing itself (no effect at all) or grants the vanilla effect and
+  removes only what it granted. "No effects anywhere" points to the first.
+
+## Proposed shape of the new code
+
+Proposals, not decisions - each is the user's to veto.
+
+- **Mojang's names, not Yarn** (decided). Minecraft's code ships with scrambled names, and mods read it through a
+  dictionary. This project uses Fabric's dictionary, Yarn (`PlayerEntity`, `ServerPlayerEntity`,
+  `getWorld()`); Mojang publishes its own (`Player`, `ServerPlayer`, `level()`). 26.x is no longer
+  scrambled and uses Mojang's names, and NeoForge uses Mojang's names, so the two ports need every line
+  renamed from Yarn (the drones ports had to). Written with Mojang's names on 1.20.1
+  (`loom.officialMojangMappings()`), the code reads the same in all three and a port only changes what
+  the game itself changed. Every line is being rewritten anyway, so it costs nothing now. It changes no
+  gameplay.
+- **One list of abilities drives everything.** Each legacy declares its abilities (passive, switch,
+  left-click, right-click, one-shot) and which ones cancel each other. The radial menu, the packets, the
+  cancel rules and the help text are all built from that list. One "switch ability <id>" packet and one
+  "use" packet replace the ~27 packet ids. The radial menu shows only abilities you actually have.
+- **One gate.** "Can this player use legacies now" (not Tired, not inhibited, alive) is checked in one
+  place, not copied into every ability.
+- **Client code only on the client.** Nothing client-side in the common initializer or common mixins (Avex
+  crashed a dedicated server this way until Dec 2026; the wrist-wrapped dagger still does it).
+- **Game logic in plain classes, a thin version layer** (registration, packets, item data, rendering) -
+  the only part a port has to touch.
+- **Proper damage sources** (the player's attack, or the mod's own damage types) instead of `generic()`,
+  so kills are credited and armor and enchantments behave.
+- **Kept as they are:** the flight design in `flight/LegacyFlight.java` (one authority for flight) and the
+  autotest harness in `src/autotest` - both re-expressed in the new names, same behaviour.
+- **A fresh start in the source tree, not a patch-over.** With no effects and new names, old and new code
+  cannot run side by side, so `src/main` is rebuilt from an empty skeleton, system by system; the old code
+  stays readable at the `pre-reborn` tag for comparing behaviour. Until the rewrite catches up, the
+  development build has fewer features than the old one.
+
+## Inventory of the current mod (as of `be88d2f`)
+
+### Core systems
+
+| System | What it does today | Your call |
+|---|---|---|
+| Stress | +1 for hitting a hostile mob, +1 for being hit by one (even when the hit is cancelled). Saved in the player (`lorien_stress`). Resets on death and when it reaches 150 | |
+| Bestowal by stress | At 100 stress: 50% chance (README says 33%) of a weighted random legacy from Accelix 4, Noxen 6, Novis 1, Sturma 1, Teletras 1, Kinetic Detonation 1. Then a 5 min Legacy Cooldown. Rolling a legacy you have is a wasted roll | |
+| Bestowal by situation | Lumen: on fire at 4 HP or less, 10%. Glacen: freezing at 4 HP or less, 10%. Submari: underwater at 4 HP or less, 10%. Pondus: suffocating in a wall at 4 HP or less, 10%. Regeneras: 4 HP or less, 1%. Avex: falling to your death, 10%. Accelix: 500 blocks of sprinting, 10%. Each try says "You felt a surge of power... but nothing happened" on a miss | |
+| Ximic chance | After a situational bestowal, if you have exactly 3 legacies: 1% chance of Ximic | |
+| Legacy cap | Situational bestowal stops at 5 legacies unless you have Ximic | |
+| Telekinesis for everyone | Every player gets Telekinesis on joining | |
+| Chimaera Essence on bestowal | Every new legacy also gives a splash potion of Chimaera Essence | |
+| Stamina / Tired | When hit at 5 HP or less: 5 s Tired (no legacies), then 10 s Stamina, looping while at 5 HP or less | |
+| Legacies survive death | Legacies, switched-on abilities and timers are copied to the respawned player | |
+| Milk ban | Drinking milk is blocked (client side only) because milk would remove the legacies | |
+| Inhibition | Legacy Inhibition (permanent, from the Inhibitor) and Active Legacy Inhibition (5 s: no legacies, plus Blindness, Weakness, Slowness VII) | |
+| Action bar | Every tick: Stress, Legacy Cooldown, Stamina/Tired, DANGER (Red Bracelet), Pondus stamina/cooldown. Overwrites every other action-bar message | |
+| Join message | "/ll modhelp" hint and "NEVER DRINK MILK" warning on every join | |
+
+### Legacies and their abilities
+
+| Legacy | What it does today | Your call |
+|---|---|---|
+| Accelix | Speed V while sprinting on land, Dolphin's Grace V while sprinting in water | |
+| Avex | Flight: double-tap jump (creative style), sprint for superman flight; no fall damage; Tired cuts it with slow falling (rewritten Dec 2026, keep the design) | |
+| Glacen: Iceball | Left-click shoots an iceball (radial switch) | |
+| Glacen: Icicles | On hit: icicles entity at the target, 20 damage, Slowness VII 5 s (radial switch) | |
+| Glacen: Ice Hands | On hit: freezes the target ~87 s with Slowness VII (radial switch) | |
+| Glacen: Freeze Water | While on: water under you and the water you look at (5 blocks) turns to ice | |
+| Glacen: passive | You never freeze (powder snow) | |
+| Kinetic Detonation | While on: cobblestone, dirt, sand or gravel in your main hand turns into a Kinetic Projectile (one at a time) that you throw and that explodes (chain detonation). 10 min stamina, then 5 min cooldown | |
+| Lumen: Fireball | Left-click shoots a small fireball, 18 damage and 5 s fire on hit (radial switch) | |
+| Lumen: Flaming Hands | On hit: 18 damage and 5 s fire (radial switch) | |
+| Lumen: Human Fireball | You burn; every tick mobs within 1 block take 20 damage and 20 s fire; fire under your feet (radial switch) | |
+| Lumen: passive | Permanent Fire Resistance; while on fire every hit does 18 damage and sets fire | |
+| Novis | Invisibility while switched on | |
+| Noxen | Permanent Night Vision (the README says "only at night, in the dark, underwater or underground", the code gives it always). Steps aside for two effects of crazy-overpowered-ideas (`copi:converted`, `copi:ucss_on`) | |
+| Pondus: Impenetrable Skin | Immune to most damage, Strength V, projectiles bounce off | |
+| Pondus: Intangibility | Immune to all damage but /kill, walk and fly through blocks and entities, projectiles pass through; 5 s flight grace after leaving blocks; with Avex the flight continues | |
+| Pondus stamina | Switching either on starts 60 s stamina, then 30 s cooldown (neither works), looping | |
+| Regeneras | Regeneration V while hurt; 10 s cooldown at full health | |
+| Sturma: Lightning | Left-click strikes the living thing you look at within 10 blocks (radial switch) | |
+| Sturma: Weather | Rain (only from clear), Thunder (only from rain), Clear (only from thunder) | |
+| Submari | Water Breathing while underwater | |
+| Telekinesis: Push | Right-click pushes every mob and item within 6 blocks the way you look (not just the one you look at) | |
+| Telekinesis: Pull | Right-click pulls every mob and item within 6 blocks to you; also makes the thrown Joust Staff return | |
+| Telekinesis: Move | While on: the nearest mob or item within 6 blocks floats in front of you and follows your look | |
+| Telekinesis: Deflect | Right-click: 1 s of Impenetrable Skin, then 5 s cooldown | |
+| Teletras | Right-click teleports you onto the block you look at, within 10 blocks | |
+| Ximic | Meant to let you pick any legacy (radial page 6). Page and packets are commented out: today it does nothing but lift the 5-legacy cap | |
+| Tactile Consciousness Transfer (TCT) | In the README, the help pages and the radial menu, but there is no code behind it; choosing it on the radial menu crashes the game | |
+
+Switch rules today: Fireball, Iceball and Lightning cancel each other (left-click). Push, Pull, Deflect,
+Teletras and the three Chimaera commands cancel each other (right-click). Everything else stacks.
+
+### Chimaera
+
+| Feature | What it does today | Your call |
+|---|---|---|
+| Chimaera Essence | Splash a tamed wolf, parrot or horse, or an axolotl: it becomes your Chimaera. Wolves get Strength, Resistance III and Speed | |
+| Morph | Right-click a Chimaera to cycle wolf, parrot, axolotl, horse (health carried over) | |
+| Mark Target | Right-click a mob: your Chimaera wolf attacks it | |
+| Call | Right-click: every loaded Chimaera teleports to you | |
+| Chimaera Parrot entity | Registered with its own model and renderer but never spawned anywhere (morphing uses vanilla parrots) | |
+
+### Items (`lorienlegacies:` ids)
+
+| Id | What it does today | How you get it | Your call |
+|---|---|---|---|
+| `green_stone` | Right-click underwater: boost the way you look | Ocean ruin chests 33% | |
+| `x_ray_stone` | Right-click: mobs within 30 blocks glow; 5 min cooldown (the README says 5 s) | Shipwreck treasure 33% | |
+| `diamond_dagger` | Melee; right-click wrist-wraps it: double damage, locked in its slot (cannot be dropped, moved or switched away from) | Desert pyramid 25% | |
+| `retracted_leather_sleeve` | Right-click extends a needle blade that kills most mobs in one hit | Ancient city 25% | |
+| `silver_pipe` | Right-click turns it into the Joust Staff | Buried treasure 10% | |
+| `joust_staff` | Melee 10 damage and 20 s fire; right-click throws it; sneak right-click on a block turns it back into the pipe; shift-left-click deflects (README) | From the Silver Pipe | |
+| `spiky_yellow_ball` | Thrown, it becomes a Spiky Black Ball that breaks blocks and kills mobs (chain explosion) | Igloo 10% | |
+| `spiky_black_ball` | Item form of the black ball | From the yellow ball | |
+| `strand_of_green_stones` | Right-click: becomes an Empty Blackhole | Jungle temple 5% | |
+| `empty_blackhole` | Right-click: a blackhole that sucks up blocks for 5 s, then drops as a Filled Blackhole | From the strand | |
+| `filled_blackhole` | Right-click: a blackhole that shoots arrows in all directions for 5 s | From the empty one | |
+| `red_bracelet` | Held: DANGER on the action bar with hostiles within 15 blocks; turns into the Red Shield with hostiles or projectiles within 3 blocks | Woodland mansion 5% | |
+| `red_shield` | Held: blocks all mob and projectile damage, pushes projectiles away; turns back into the bracelet when clear | From the bracelet | |
+| `shock_collar` | Thrown: 5 s Active Legacy Inhibition on the player it hits | Crafted (diamonds, eye of ender) | |
+| `inhibitor` | Hit a player: permanent Legacy Inhibition, then it breaks | Crafted (netherite, nether star) | |
+| `inhibitor_remote` | Right-click an inhibited player within 10 blocks: 5 s Active Legacy Inhibition (500 uses) | Crafted (netherite, nether star) | |
+| `deinhibitor` | Right-click: removes your Legacy Inhibition, then it breaks | Crafted (8 netherite, nether star) | |
+| `loralite` | No use yet | Smelting the ore, or from the block | |
+| `loric_stone` | No use yet | Crafted (loralite, diamond) | |
+| `iceball` | Item shown by the flying iceball (Glacen) | Not in the creative tab | |
+| `kinetic_projectile` | Thrown explosive (Kinetic Detonation) | From the legacy | |
+| `loralite_block`, `loralite_ore` | Block items | Ore never generates (no world generation) | |
+
+Item models that are states, not items: `extended_leather_sleeve`, `wrist_wrapped_diamond_dagger`.
+
+### Blocks, entities, potion
+
+| Kind | Ids | Your call |
+|---|---|---|
+| Blocks | `loralite_block` (like emerald block), `loralite_ore` (drops 3-6 XP; diamond tool) | |
+| Entities | `chimaera_parrot` (unused), `iceball_projectile`, `thrown_kinetic_projectile`, `shock_collar_projectile`, `spiky_yellow_ball`, `spiky_black_ball`, `empty_blackhole`, `filled_blackhole`, `joust_staff`, `icicles` | |
+| Potion | `chimaera_essence` (also as splash and lingering) | |
+
+### Status effects (51 ids, all `lorienlegacies:`)
+
+Legacies: `accelix avex glacen kinetic_detonation lumen pondus novis noxen regeneras sturma submari
+telekinesis teletras ximic`.
+Switches: `toggle_icicles toggle_ice_hands toggle_shoot_iceball toggle_freeze_water toggle_kinetic_detonation
+toggle_human_fireball_aoe toggle_flaming_hands toggle_shoot_fireball toggle_impenetrable_skin
+toggle_intangibility toggle_novis toggle_conjure_rain toggle_conjure_thunder toggle_conjure_clear_weather
+toggle_lightning_strike toggle_telekinesis_push toggle_telekinesis_pull toggle_telekinesis_deflect
+toggle_telekinesis_move toggle_teletras`.
+Timers and states: `kinetic_detonation_stamina kinetic_detonation_cooldown pondus_stamina pondus_cooldown
+regeneras_cooldown stamina tired deflect_stamina deflect_cooldown legacy_inhibition active_legacy_inhibition
+legacy_cooldown x_ray_stone_cooldown`.
+Chimaera: `chimaera_essence chimaera_morph mark_target_for_wolf chimaera_call`.
+
+All 51 go (decided): the rewrite registers no status effects.
+
+### Controls, menus, commands
+
+| Feature | What it does today | Your call |
+|---|---|---|
+| Radial menu | Hold R, point, release to choose. The mouse wheel changes page (the README says Shift). Pages: Combat (12 entries), Movement (Teleport), Defense (Skin, Intangibility), Utility (Freeze Water, Rain, Thunder, Clear, Novis, TCT), Chimaera (Morph, Mark, Call). Every page shows every entry whether you have the legacy or not | |
+| Left/right click | Every click is sent to the server, which fires whichever switched-on ability fits | |
+| `/ll modhelp [index | 1-19]` | 19 hard-coded help pages (page 19: recipes) | |
+| Creative tab | `itemgroup.lorien_legacies` | |
+
+## Bugs and oddities found while reading
+
+The rewrite drops these unless the user wants one kept.
+
+- Choosing TCT on the radial menu crashes the client (the page has 6 names and 5 packets).
+- `LorienLegaciesMod` (common) registers a client tick for the wrist-wrapped dagger: a dedicated server
+  cannot load it.
+- Abilities strip your own potions: Pondus removes Strength every tick while Skin is off; Accelix removes
+  Speed and Dolphin's Grace when you stop sprinting; Submari removes Water Breathing out of water; Novis,
+  Noxen, Regeneras and Active Legacy Inhibition remove Invisibility, Night Vision, Regeneration, Blindness,
+  Weakness and Slowness whatever gave them.
+- A Totem of Undying (and `/effect clear`) removes every legacy, since legacies are status effects.
+- The milk ban runs only on the client, so it is not enforced on a server.
+- Novis, Noxen and Regeneras share one static tick counter across all players, so their "every 5 ticks"
+  throttle is effectively random with more than one of them.
+- Telekinesis Move turns gravity off for the moved mob and never turns it back on: it floats for ever.
+- Push and Pull hit everything within 6 blocks, not the target you look at (as the README says).
+- Human Fireball deals 20 damage every tick to everything within 1 block.
+- Deflect is faked by adding Pondus and Skin with amplifier 99 for one second, which the stamina effects
+  then have to special-case.
+- Every ability damage uses `generic()`: no kill credit, no armor or enchantment logic.
+- Stress is added before a hit is known to land (also for cancelled hits).
+- Static per-player maps are never cleared on logout.
+- The action bar is rewritten every tick, hiding vanilla's own action-bar messages.
+- The README and help pages disagree with the code in several places (33% vs 50%, Shift vs the mouse
+  wheel, Noxen's conditions, Ximic's page 6, Pondus 10 s/5 s vs 60 s/30 s, the X Ray Stone's cooldown).
+- In the autotest harness, the Tired check (Tired cuts Avex flight mid-air) fails for unexplained
+  reasons while the user's manual test passed - to look at again in the rewrite.
+
+## Order of work (proposed)
+
+Each step ends with its own autotest scenario passing (or the user's test list), a commit, push and backup.
+
+1. **Skeleton:** the mappings, the player data record (save, sync, death, portals), the ability list,
+   packets, the gate, the radial menu built from the list, the on-screen display once decided, the autotest
+   harness in the new names.
+2. **Bestowal:** stress, the bestowal rules, Stamina/Tired, inhibition.
+3. **Legacies**, one per step, in the order the user picks (Avex and Pondus first is natural: their
+   design is fresh and already has a scenario).
+4. **Inheritance items and inhibitor items.**
+5. **Chimaera.**
+6. **Blocks, loot, recipes, help text, README.**
+7. **Release** on 1.20.1, then the 26.3 port, then the NeoForge 1.21.1 port.
