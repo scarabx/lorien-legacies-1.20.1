@@ -50,9 +50,22 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_11_29_08_50 - changes in eb96bf1..db33736
+26_12_01_12_08 - changes in db33736..ae44e8f
 
-CLAUDE.md: a new first rule in the "Rules for every mod" section (the user, 2026-11-29). On CurseForge, Markdown and WYSIWYG are two different editors, for a project's description and for a file's changelog alike: switching between them either way converts the text, breaks it and loses information. Edit only in the mode the text is stored in, never touch the mode dropdown, reload if a page shows the other mode, and check the text after saving. The "Store pages" rule now points to it. The same rule is also in the user's global CLAUDE.md.
+Avex flight is reworked.
+
+- Double-tap jump to take off, just like creative flight, and double-tap again to stop flying. Touching the ground also ends the flight. The old start (hold sneak and jump) is gone.
+- While flying, W flies creative style: you hold your height, and jump and sneak take you up and down.
+- Sprint while flying for superman flight: the superman pose, flying fast wherever you look (up to 30 blocks a second). Let go of W to drop back to creative-style flight. The pose no longer flickers on and off.
+- No fall damage while you have Avex. If you get Tired or inhibited mid-flight, the flight cuts out and you slow-fall until you land.
+
+Intangibility and Avex now work together on their own. Whichever flight you are in, creative style or superman, carries straight through solid blocks, and Avex keeps you flying after Intangibility's 5 second grace period. Intangibility's "W pushes you where you look" movement still works when you do not have Avex.
+
+Removed: the Float (hover) and Intangifly abilities and their entries on the radial menu's Movement page, which now holds only Teleport. Worlds where either was switched on load fine; the effects are simply gone.
+
+Fixed: Avex could crash a dedicated server.
+
+The README and /ll modhelp describe the new flight.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
