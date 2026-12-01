@@ -1,7 +1,18 @@
 # Lorien Legacies Reborn - rewrite plan
 
-**Status: DRAFT (1 Dec 2026).** The inventory below is complete; the "Your call" column is empty until the
-user says what changes. Nothing is rewritten until a system's row is decided; the decisions below are settled.
+**Status: DOCUMENTATION PHASE - NO CODE YET (the user, 1 Dec 2026).** The user will describe the rewrite's
+specifics over many prompts and many days. Until the user says everything is documented and coding can
+start, the only work is writing those specifics into this file: no code, no branch, no build changes.
+
+**Where the user's specifics go:**
+- A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
+  long, a subsection under "Specifics, system by system", with the row pointing there).
+- Something new the old mod never had: "New features" below.
+- Anything still undecided: "Open questions" below. Never guess an answer into the plan; ask.
+- Write it in the user's terms, dated, without inventing detail the user did not give.
+
+The inventory below is complete; every "Your call" cell is empty until the user says what changes. The
+decisions table is settled except where it says open.
 
 The mod is rewritten in place: same name, project, GitHub repository, mod id `lorienlegacies` and mod
 pages. What is redone: the code, the descriptions, the images and the files. "Reborn" is only this plan's
@@ -30,8 +41,8 @@ name, not the mod's. The old code stays reachable through the git tag `pre-rebor
 | Version | `1.0.0` for the first Reborn release, set only when that release is cut |
 | Status effects | **None anywhere in the mod**, not even Tired or Stamina. Every legacy, switch, timer, stress and inhibition is the player's own saved data (see "Player data" below) |
 | Mappings | Mojang's names (see "Proposed shape" below) |
-| Where the work lives | Branch `reborn` until it has what the user wants, then merged into `main`; `main` keeps the old, working mod meanwhile |
-| How legacies are shown on screen | The radial menu is the display: holding R shows only your legacies, switched-on abilities lit, timers as countdowns on their entries, stress in the middle. Open: where timers show while the menu is closed (proposal: a small countdown beside the hotbar, only while a timer runs, nothing when idle) |
+| Where the work lives | This plan lives on `main` (documentation only). When coding starts, the code goes on a new branch `reborn` until it has what the user wants, then is merged into `main`; `main` keeps the old, working mod meanwhile |
+| How legacies are shown on screen | The radial menu is the display: holding R shows only your legacies, switched-on abilities lit, timers (cooldowns, stamina, Tired) as countdowns on their entries, stress in the middle. Still open: where timers show while the menu is closed (see "Open questions") |
 
 ## Player data (replaces every status effect)
 
@@ -43,9 +54,10 @@ saved).
 - **One record per player**, held on the player (a mixin field; each port swaps in its loader's own
   attachment), saved inside the player's own save data under one key, `lorienlegacies`.
 - **Saved by name, never by number or position:** each legacy, ability and timer is saved under its own
-  string id (`"avex"`, `"pondus.intangibility"`). Loading ignores ids the code no longer knows and gives
-  defaults for new ones, so a dev world keeps working across builds. A format number in the record allows
-  a one-off upgrade if the shape ever has to change.
+  string id (`"avex"`, `"pondus.intangibility"`). Ids the running build does not know are **kept as they
+  are and do nothing** (not dropped), so a build that temporarily lacks a legacy does not erase it from a
+  dev world, and it works again when the legacy is back. New ids start at their defaults. A format number
+  in the record allows a one-off upgrade if the shape ever has to change.
 - **Copied on death and on dimension change** (vanilla makes a new player object for both), so nothing is
   lost on respawn or through a portal.
 - **Timers count game ticks while you are online** and are saved with their remaining time, so a
@@ -86,6 +98,23 @@ Proposals, not decisions - each is the user's to veto.
   cannot run side by side, so `src/main` is rebuilt from an empty skeleton, system by system; the old code
   stays readable at the `pre-reborn` tag for comparing behaviour. Until the rewrite catches up, the
   development build has fewer features than the old one.
+
+## Specifics, system by system
+
+The user's detailed descriptions of how each system should work in the rewrite, as they come in. Empty
+so far.
+
+## New features
+
+Things the old mod never had. Empty so far.
+
+## Open questions
+
+| # | Question | Notes |
+|---|---|---|
+| 1 | Where do timers (cooldowns, stamina, Tired, countdowns) show while the radial menu is closed? | The user asked this on 1 Dec 2026 after choosing the radial menu as the display. Proposal: a small countdown beside the hotbar, only while a timer runs, nothing on screen when idle. Not decided |
+| 2 | Vanilla effects that legacies grant today (Night Vision for Noxen, Speed for Accelix, Fire Resistance for Lumen, ...): does the legacy do the thing itself, with no effect at all? | "No effects anywhere" suggests yes; confirm per legacy |
+| 3 | Is stress still shown, and where? | Today it is on the action bar every tick |
 
 ## Inventory of the current mod (as of `be88d2f`)
 
