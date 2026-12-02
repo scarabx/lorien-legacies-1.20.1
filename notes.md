@@ -86,11 +86,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_02_09_58 - changes in f42080e..d0610fe
+26_12_02_13_11 - changes in d0610fe..d92599f
 
 Internal and documentation changes only; no gameplay changes.
 
-A rule for the whole rewrite is written down: everything rebuilt keeps working and feeling as it did, with only the code behind it made clean; any change in how something works is listed for playtesting.
+The rewrite plan is brought up to date: where the rewrite stands, the first piece as built, which old bugs are fixed, and what is left to do. The main branch now points to the rewrite's plan as well.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
