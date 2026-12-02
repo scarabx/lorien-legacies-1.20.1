@@ -5,6 +5,10 @@ it here, codes it on the branch `reborn`, runs focused automated tests, and repo
 what the tests found. The user play-tests and gives the next piece. What the user has not described yet
 keeps the old mod's behaviour (rebuilt on the new system) until they say otherwise.
 
+**Where it stands (2 Dec 2026):** piece 1 (legacies as player data, the stamina bar, the radial menu) is
+built, tested and playtested. Piece 2 (the radial menu's look, sound and icons) is next: described, not
+started. Then whatever the user picks from "Order of work" at the bottom.
+
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
   long, a subsection under "Specifics, system by system", with the row pointing there).
@@ -62,17 +66,18 @@ saved).
   in the record allows a one-off upgrade if the shape ever has to change.
 - **Copied on death and on dimension change** (vanilla makes a new player object for both), so nothing is
   lost on respawn or through a portal.
-- **Timers count game ticks while you are online** and are saved with their remaining time, so a
-  cooldown is not skipped by logging out.
+- **Stamina is saved with the player** and only drains or comes back while the player is online, so
+  logging out neither refills nor drains it. (Cooldown timers were planned here; piece 1 replaced every
+  cooldown with stamina.)
 - **The server owns it; the client gets a copy** (one sync packet, sent on join, respawn, dimension change
   and whenever it changes), which the radial menu and the on-screen display read.
-- Vanilla effects a legacy *grants* (Night Vision for Noxen, Speed for Accelix, ...) are a separate question
-  per legacy: either the legacy does the thing itself (no effect at all) or grants the vanilla effect and
-  removes only what it granted. "No effects anywhere" points to the first.
+- Vanilla effects a legacy used to *grant* (Night Vision for Noxen, Speed for Accelix, ...): the legacy does
+  the thing itself, with no effect at all (open question 2, answered; built in piece 1).
 
-## Proposed shape of the new code
+## How the new code is built
 
-Proposals, not decisions - each is the user's to veto.
+Proposed before coding and all in place since piece 1 (the user vetoed none); each is still the user's to
+change.
 
 - **Mojang's names, not Yarn** (decided). Minecraft's code ships with scrambled names, and mods read it through a
   dictionary. This project uses Fabric's dictionary, Yarn (`PlayerEntity`, `ServerPlayerEntity`,
@@ -82,14 +87,15 @@ Proposals, not decisions - each is the user's to veto.
   (`loom.officialMojangMappings()`), the code reads the same in all three and a port only changes what
   the game itself changed. Every line is being rewritten anyway, so it costs nothing now. It changes no
   gameplay.
-- **One list of abilities drives everything.** Each legacy declares its abilities (passive, switch,
-  left-click, right-click, one-shot) and which ones cancel each other. The radial menu, the packets, the
-  cancel rules and the help text are all built from that list. One "switch ability <id>" packet and one
-  "use" packet replace the ~27 packet ids. The radial menu shows only abilities you actually have.
-- **One gate.** "Can this player use legacies now" (not Tired, not inhibited, alive) is checked in one
-  place, not copied into every ability.
+- **One list of abilities drives everything** (`legacy/Ability.java`). Each legacy declares its abilities
+  (passive, switch, left-click, right-click, one-shot); the radial menu, the packets and the cancel rules
+  are built from that list (the help text will be too, when it is rebuilt). Two packets, Choose and Click,
+  replace the old ~27 packet ids. The radial menu shows only abilities you actually have.
+- **One gate** (`Legacies.canUse`): alive, not a spectator, not exhausted. Inhibition joins it when the
+  inhibitors are rebuilt.
 - **Client code only on the client.** Nothing client-side in the common initializer or common mixins (Avex
-  crashed a dedicated server this way until Dec 2026; the wrist-wrapped dagger still does it).
+  crashed a dedicated server this way until Dec 2026; the old mod's wrist-wrapped dagger on `main` still
+  does it).
 - **Game logic in plain classes, a thin version layer** (registration, packets, item data, rendering) -
   the only part a port has to touch.
 - **Proper damage sources** (the player's attack, or the mod's own damage types) instead of `generic()`,
@@ -179,7 +185,7 @@ ring).
   menu (it never existed); Ximic shows its diamond and does nothing, as before. For testing, an operator
   gives legacies with `/ll legacy add <player> <legacy|all>` and sets stamina with `/ll stamina`.
 
-### Piece 2, planned for tomorrow, 2 Dec 2026 (the user, 1 Dec 2026): the radial menu's look, sound and icons
+### Piece 2, next, planned for 2 Dec 2026 (the user, 1 Dec 2026): the radial menu's look, sound and icons
 
 Not started. The user is not sure of every detail yet; settle the rest with the user before building.
 
@@ -204,10 +210,11 @@ Things the old mod never had. Empty so far.
 |---|---|---|
 | 1 | ~~Where do stamina and cooldowns show?~~ | Answered 1 Dec 2026: cooldowns are gone; stamina is a blue bar (see "Specifics": Stamina) |
 | 2 | ~~Vanilla effects that legacies grant today?~~ | Answered by "no effects anywhere": each legacy does the thing itself (Noxen brightens the view, Accelix speeds you up, ...) with no status effect, on you or on mobs |
-| 3 | Is stress still shown, and where? | Today it is on the action bar every tick |
+| 3 | Is stress still shown, and where? | The old mod showed it on the action bar every tick; the `reborn` build has no stress yet (question 5) |
 | 4 | ~~How does the new stamina and cooldown system work?~~ | Answered 1 Dec 2026, see "Specifics": Stamina |
 | 5 | Stress, bestowal, the Legacy Cooldown after a bestowal, Telekinesis for everyone on join | Not part of piece 1; until the user describes them, legacies are given with the op command `/ll legacy` |
 | 6 | Items, inheritance items, inhibitors, chimaera | Not part of piece 1; not in the `reborn` build until the user describes them |
+| 7 | Active Legacy Inhibition gave Blindness, Weakness and Slowness VII as real effects: rebuild those without effects (as piece 1 did for Speed and Night Vision), or drop them? | Raised 2 Dec 2026, for when the inhibitors are rebuilt. Being inhibited itself will be player data in the one gate |
 
 ## Inventory of the current mod (as of `be88d2f`)
 
@@ -339,44 +346,54 @@ All 51 go (decided): the rewrite registers no status effects.
 
 ## Bugs and oddities found while reading
 
-The rewrite drops these unless the user wants one kept.
+The rewrite drops these unless the user wants one kept. Status as of 2 Dec 2026 in brackets.
 
-- Choosing TCT on the radial menu crashes the client (the page has 6 names and 5 packets).
+- Choosing TCT on the radial menu crashes the client (the page has 6 names and 5 packets). [Gone in
+  piece 1: TCT is not on the new menu.]
 - `LorienLegaciesMod` (common) registers a client tick for the wrist-wrapped dagger: a dedicated server
-  cannot load it.
+  cannot load it. [Waits for the items piece; the `reborn` build has no client code in common code.]
 - Abilities strip your own potions: Pondus removes Strength every tick while Skin is off; Accelix removes
   Speed and Dolphin's Grace when you stop sprinting; Submari removes Water Breathing out of water; Novis,
   Noxen, Regeneras and Active Legacy Inhibition remove Invisibility, Night Vision, Regeneration, Blindness,
-  Weakness and Slowness whatever gave them.
+  Weakness and Slowness whatever gave them. [Fixed in piece 1 for the legacies; inhibition waits.]
 - A Totem of Undying (and `/effect clear`) removes every legacy, since legacies are status effects.
-- The milk ban runs only on the client, so it is not enforced on a server.
+  [Fixed in piece 1.]
+- The milk ban runs only on the client, so it is not enforced on a server. [Not needed any more: milk
+  cannot touch legacies that are not effects.]
 - Novis, Noxen and Regeneras share one static tick counter across all players, so their "every 5 ticks"
-  throttle is effectively random with more than one of them.
+  throttle is effectively random with more than one of them. [Fixed in piece 1.]
 - Telekinesis Move turns gravity off for the moved mob and never turns it back on: it floats for ever.
-- Push and Pull hit everything within 6 blocks, not the target you look at (as the README says).
-- Human Fireball deals 20 damage every tick to everything within 1 block.
+  [Fixed in piece 1.]
+- Push and Pull hit everything within 6 blocks, not the target you look at (as the README says). [Kept
+  as the old mod did it ("clean code, same result"); the user's call.]
+- Human Fireball deals 20 damage every tick to everything within 1 block. [Kept; vanilla's hit cooldown
+  limits it in practice.]
 - Deflect is faked by adding Pondus and Skin with amplifier 99 for one second, which the stamina effects
-  then have to special-case.
-- Every ability damage uses `generic()`: no kill credit, no armor or enchantment logic.
-- Stress is added before a hit is known to land (also for cancelled hits).
-- Static per-player maps are never cleared on logout.
-- The action bar is rewritten every tick, hiding vanilla's own action-bar messages.
+  then have to special-case. [Fixed in piece 1: a one-second state of its own.]
+- Every ability damage uses `generic()`: no kill credit, no armor or enchantment logic. [Fixed in piece 1.]
+- Stress is added before a hit is known to land (also for cancelled hits). [Waits for bestowal.]
+- Static per-player maps are never cleared on logout. [Waits for bestowal; piece 1 keeps everything on
+  the player or in maps that forget unloaded entities.]
+- The action bar is rewritten every tick, hiding vanilla's own action-bar messages. [Gone in the
+  `reborn` build; how stress shows is open question 3.]
 - The README and help pages disagree with the code in several places (33% vs 50%, Shift vs the mouse
   wheel, Noxen's conditions, Ximic's page 6, Pondus 10 s/5 s vs 60 s/30 s, the X Ray Stone's cooldown).
+  [Waits for the descriptions piece. The README on `reborn` still describes the old mod.]
 - In the autotest harness, the Tired check (Tired cuts Avex flight mid-air) fails for unexplained
-  reasons while the user's manual test passed - to look at again in the rewrite.
+  reasons while the user's manual test passed - to look at again in the rewrite. [Solved in piece 1: the
+  client could miss the cut because the server's "not flying" packet arrived first; the rebuilt check
+  (exhaustion) passes.]
 
-## Order of work (proposed)
+## Order of work
 
-Each step ends with its own autotest scenario passing (or the user's test list), a commit, push and backup.
+Each piece ends with its own autotest scenarios passing (or the user's test list), a commit, push and
+backup. The user picks the order of what is left.
 
-1. **Skeleton:** the mappings, the player data record (save, sync, death, portals), the ability list,
-   packets, the gate, the radial menu built from the list, the on-screen display once decided, the autotest
-   harness in the new names.
-2. **Bestowal:** stress, the bestowal rules, Stamina/Tired, inhibition.
-3. **Legacies**, one per step, in the order the user picks (Avex and Pondus first is natural: their
-   design is fresh and already has a scenario).
-4. **Inheritance items and inhibitor items.**
-5. **Chimaera.**
-6. **Blocks, loot, recipes, help text, README.**
-7. **Release** on 1.20.1, then the 26.3 port, then the NeoForge 1.21.1 port.
+1. **Done (piece 1, 1 Dec 2026):** the mappings, the player data, the ability list, packets, the gate,
+   every legacy rebuilt, the stamina bar and the radial menu, the autotest harness in the new names.
+2. **Next (piece 2):** the radial menu's look, sound and icons (see "Specifics").
+3. **Left, in the order the user picks:** stress and bestowal (with Telekinesis for everyone on joining);
+   inhibitors; inheritance items and the other items; chimaera; blocks, loot and recipes; the help
+   command, the README and the store descriptions; any change the user wants to a single legacy.
+4. **Then:** release on 1.20.1 (version 1.0.0), merge `reborn` into `main`, then the 26.3 port, then the
+   NeoForge 1.21.1 port.
