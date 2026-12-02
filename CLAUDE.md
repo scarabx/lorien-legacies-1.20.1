@@ -59,11 +59,17 @@ The commit that only records a backup's changelog never triggers another backup.
 
 **The whole mod is being rewritten ("Reborn") on the branch `reborn`; `main` keeps the old mod.**
 `REBORN_PLAN.md` holds the plan, the settled decisions, a full inventory of the old mod and the user's
-specifics. Read it before any work on this mod. **How the work goes (the user, 1 Dec 2026):** the user
+specifics. Read it before any work on this mod. The current copy is the one on `reborn` (`git show
+reborn:REBORN_PLAN.md` from any branch); the copy on `main` stopped being updated on 1 Dec 2026. **How the work goes (the user, 1 Dec 2026):** the user
 describes one piece at a time; Claude writes it into `REBORN_PLAN.md`, codes it on `reborn`, runs focused
 automated tests for it, then reports what was built and what the tests found. The user play-tests and
 gives the next piece. Nothing the user has not described is redesigned on Claude's own initiative: the old
 behaviour is kept until the user says otherwise. Fixes to the old mod on `main` only if the user asks.
+**Standing rule for every piece: clean code, same result** (the user, 1-2 Dec 2026). Whatever is rebuilt -
+abilities, legacies, items, inhibitors, chimaera, bestowal, everything under the hood - keeps what the player
+experiences (what it does, how it feels, its numbers); only the code behind it is rewritten clean, simple
+and robust. A different result only where the user asks for it or to fix a plain bug, and every such
+difference is listed in `REBORN_PLAN.md` for the user to check in playtesting.
 
 **notes.md is gotchas only, with exactly one exception.** Read it at the start of a chat and
 after a context clear, before doing anything else - it holds gotchas and hard-won constraints,
