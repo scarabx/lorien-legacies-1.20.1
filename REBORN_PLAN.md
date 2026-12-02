@@ -40,6 +40,7 @@ name, not the mod's. The old code stays reachable through the git tag `pre-rebor
 | Old worlds | Not a concern: no conversion code. Ids may change or go; the release changelog says old worlds are not supported |
 | Rewrite base | 1.20.1 |
 | Version | `1.0.0` for the first Reborn release, set only when that release is cut |
+| Clean code, same result | **Standing rule for every piece** (the user, 1-2 Dec 2026): whatever is rebuilt keeps what the player experiences (what it does, how it feels, its numbers); only the code behind it is rewritten clean and simple. A different result only where the user asks or to fix a plain bug, each listed under its piece for playtesting |
 | Status effects | **None anywhere in the mod**, not even Tired or Stamina. Every legacy, switch, timer, stress and inhibition is the player's own saved data (see "Player data" below) |
 | Mappings | Mojang's names (see "Proposed shape" below) |
 | Where the work lives | Branch `reborn` (from 1 Dec 2026) until it has what the user wants, then merged into `main`; `main` keeps the old, working mod meanwhile |
