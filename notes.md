@@ -86,11 +86,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_01_18_28 - changes in 5298ba9..f42080e
+26_12_02_09_58 - changes in f42080e..d0610fe
 
 Internal and documentation changes only; no gameplay changes.
 
-Planned next: a more organic radial menu that feels like tapping into your own mind rather than a machine, a humming sound when you choose, and new hand-drawn icons.
+A rule for the whole rewrite is written down: everything rebuilt keeps working and feeling as it did, with only the code behind it made clean; any change in how something works is listed for playtesting.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
