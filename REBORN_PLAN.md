@@ -313,6 +313,7 @@ Things the old mod never had. Empty so far.
 | 7 | Active Legacy Inhibition gave Blindness, Weakness and Slowness VII as real effects: rebuild those without effects (as piece 1 did for Speed and Night Vision), or drop them? | Raised 2 Dec 2026, for when the inhibitors are rebuilt. Being inhibited itself will be player data in the one gate |
 | 9 | ~~Stamina in the radial menu's centre: a plain number, or a shrinking progress circle or bar?~~ | Answered 3 Dec 2026: the number, no circles, looking cool (see piece 2) |
 | 8 | ~~May Claude install `vorbis-tools` (Homebrew) so the menu's hum is made from scratch?~~ | Answered 3 Dec 2026: "make from scratch the hum sound" (piece 3) |
+| 10 | The legacy cap without Ximic: 3 or 5 legacies? | Raised 3 Dec 2026: the user said "you can only have 3. Or I think it's 5". The old mod stops situational bestowal at 5 (stress bestowal had no cap); 5 stays until the user says. For when bestowal is rebuilt (question 5) |
 
 ## Inventory of the current mod (as of `be88d2f`)
 
@@ -324,7 +325,7 @@ Things the old mod never had. Empty so far.
 | Bestowal by stress | At 100 stress: 50% chance (README says 33%) of a weighted random legacy from Accelix 4, Noxen 6, Novis 1, Sturma 1, Teletras 1, Kinetic Detonation 1. Then a 5 min Legacy Cooldown. Rolling a legacy you have is a wasted roll | |
 | Bestowal by situation | Lumen: on fire at 4 HP or less, 10%. Glacen: freezing at 4 HP or less, 10%. Submari: underwater at 4 HP or less, 10%. Pondus: suffocating in a wall at 4 HP or less, 10%. Regeneras: 4 HP or less, 1%. Avex: falling to your death, 10%. Accelix: 500 blocks of sprinting, 10%. Each try says "You felt a surge of power... but nothing happened" on a miss | |
 | Ximic chance | After a situational bestowal, if you have exactly 3 legacies: 1% chance of Ximic | |
-| Legacy cap | Situational bestowal stops at 5 legacies unless you have Ximic | |
+| Legacy cap | Situational bestowal stops at 5 legacies unless you have Ximic | The user, 3 Dec 2026: "you can only have 3. Or I think it's 5. And then if you want more, you need to have Ximic." A cap on how many legacies you can have; past it only with Ximic. The number is open question 10; 5 (the old number) stays until answered |
 | Telekinesis for everyone | Every player gets Telekinesis on joining | |
 | Chimaera Essence on bestowal | Every new legacy also gives a splash potion of Chimaera Essence | |
 | Stamina / Tired | When hit at 5 HP or less: 5 s Tired (no legacies), then 10 s Stamina, looping while at 5 HP or less | |
@@ -364,7 +365,7 @@ Things the old mod never had. Empty so far.
 | Telekinesis: Move | While on: the nearest mob or item within 6 blocks floats in front of you and follows your look | |
 | Telekinesis: Deflect | Right-click: 1 s of Impenetrable Skin, then 5 s cooldown | |
 | Teletras | Right-click teleports you onto the block you look at, within 10 blocks | |
-| Ximic | Meant to let you pick any legacy (radial page 6). Page and packets are commented out: today it does nothing but lift the 5-legacy cap | |
+| Ximic | Meant to let you pick any legacy (radial page 6). Page and packets are commented out: today it does nothing but lift the 5-legacy cap | The user, 3 Dec 2026: "Ximic doesn't have an ability, it's passive. It just enables you to learn more, to learn all legacies." So Ximic has no ability of its own and no page to pick legacies from: having it lifts the legacy cap (see "Legacy cap" under bestowal), so you can go on gaining legacies, up to all of them |
 | Tactile Consciousness Transfer (TCT) | In the README, the help pages and the radial menu, but there is no code behind it; choosing it on the radial menu crashes the game | |
 
 Switch rules today: Fireball, Iceball and Lightning cancel each other (left-click). Push, Pull, Deflect,
