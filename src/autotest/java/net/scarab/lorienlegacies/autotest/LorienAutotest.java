@@ -46,6 +46,8 @@ public class LorienAutotest implements ClientModInitializer {
             "data", DataScenario::build,
             "stamina", StaminaScenario::build,
             "radial", RadialScenario::build,
+            "centre", CentreScenario::build,
+            "art", ArtScenario::build,
             "flight", FlightScenario::build,
             "abilities", AbilitiesScenario::build);
 

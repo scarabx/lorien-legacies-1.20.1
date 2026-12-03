@@ -7,8 +7,9 @@ keeps the old mod's behaviour (rebuilt on the new system) until they say otherwi
 
 **Where it stands (3 Dec 2026):** piece 1 (legacies as player data, the stamina bar, the radial menu) is
 built, tested and playtested. Piece 2 (an organic radial menu: icons only, a ripple in and out, a hum,
-icons drawn from scratch) is built and tested, waiting for the user's playtest. Then whatever the user
-picks from "Order of work" at the bottom.
+icons drawn from scratch) is built and tested. Piece 3 (the stamina number styled like the experience
+level, a hum made from scratch, every icon repainted realistic and flowing) is built and tested, waiting
+for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -235,8 +236,9 @@ Described on 1 Dec, settled and built on 3 Dec 2026 (below).
 - *Opening and closing:* the inner circle appears at once and the ripple reaches the outer circle 90 ms
   later, each icon swelling out with a slight overshoot (about 0.2 s in all). Letting go of R frees the
   controls at once while the icons fade back into the centre, outer circle first (about 0.15 s).
-- *Centre:* your stamina as a number, or the icon you point at, larger; no disc around it.
-- *Icons:* all 32 drawn from scratch by `tools/gen_icons.py` (each passive shares its legacy's): soft
+- *Centre:* your stamina as a number (styled like the experience level, in blue: see the user's answer
+  below), or the icon you point at, larger; no disc around it.
+- *Icons:* all 32 drawn from scratch by `tools/gen_icons.py` (repainted in piece 3 by `tools/gen_icons.swift`; each passive shares its legacy's): soft
   gradients lit from the top left, a gentle bevel and a dark outline of their own. Minecraft's item
   textures are no longer used on the menu.
 - *Sound:* choosing hums, a little lower when it switches something off. **For now it is Minecraft's own
@@ -254,7 +256,45 @@ that changes the experience bar changes the stamina bar too. The bar Claude had 
 
 The user also asked whether stamina in the menu's centre should stay a plain number (as built) or become
 a shrinking progress circle or bar. Claude's advice: keep the number, since a progress ring would bring
-back a circle line, and the blue bar already shows stamina while the menu is open. Open question 9.
+back a circle line, and the blue bar already shows stamina while the menu is open.
+
+**The user's answer, 3 Dec 2026 (question 9):** keep the stamina number, but it must look cool - "maybe
+same number style as before the no borders change", so just a number, with no outline circles around it.
+Built the same day: the number keeps its place and its small "STAMINA" label underneath, and is now drawn
+the way the game draws your experience level above the experience bar - bold digits with a dark outline -
+in the same blue the stamina bar is (the level number's green turned blue the same way), a size larger.
+The dark outline keeps it readable on any sky or ground without a disc behind it. Red while exhausted.
+
+**The user, 3 Dec 2026, piece 3 (icons and hum):**
+- "make from scratch the hum sound": answers open question 8 - the menu's hum is synthesized from scratch
+  (`tools/gen_sounds.py`), so Claude installs `vorbis-tools` (Homebrew) to encode it to Ogg Vorbis, and
+  Minecraft's Respawn Anchor sound is no longer used.
+- Having seen the icons in a screenshot: "completely redo the icons they look terrible make them high
+  quality from scratch realistic sleek style visually impressive to look at especially the flame the
+  flame/fire should have 'fingers'". Every icon is redrawn from scratch: realistic, sleek, high quality,
+  impressive to look at; the flame (and all fire) with tongues of flame reaching up like fingers. Still
+  drawn by Claude's own generator, no Minecraft textures; still icons only, no frames (piece 2).
+- The user, after a first clean vector redraw: "All icons should be redone. It should look more realistic,
+  more cool, more visually impressive, more everything." "Fingers" means the fire's shape - irregular,
+  fiery, going up - not hand fingers. None of them "such sharp, perfect": "more flowy and natural". So the
+  icons are painted pixel by pixel with natural noise (as game effects are): real flickering fire, billowing
+  clouds and smoke, frosted cracked ice, swirling energy, rough stone, textured feathers, all lit softly;
+  edges irregular and flowing instead of crisp vector shapes. A soft dark edge stays for readability.
+
+**Built 3 Dec 2026 (piece 3):**
+- The hum: synthesized by `tools/gen_sounds.py` (a soft low tone with a breathy rise and fall), encoded
+  with `oggenc`; played at 0.25 volume so it is about as loud as the old Respawn Anchor sound was.
+- The icons: all 32 pictures repainted by `tools/gen_icons.swift` (the old Python generator is gone).
+  Painted pixel by pixel at 512 px and shrunk to 128: fire from a turbulence shader with irregular tongues
+  rising (Lumen, Fireball, Flaming Hands, Human Fireball, the explosion), billowing lit clouds (Sturma,
+  Weather), frosted cracked ice and crystals (Glacen and its four), rough stone (Pondus, the telekinesis
+  rocks, Kinetic charge), swirling energy (Teletras, Teleport, Push, Pull), a feathered wing (Avex), a
+  glowing cat's eye (Noxen), a glossy heart (Regeneras), bubbles (Submari), a glass prism splitting light
+  (Ximic), a golden streak (Accelix), dissolving figures (Novis, Invisibility).
+- **For the user to check in playtesting:** what each icon shows is the same as before; only the look
+  changed. Whether they read well at menu size, and which (if any) still look too sharp or too busy.
+- Tests: `art` (every icon 128 by 128 with a clear border and a picture on it; the hum decodes as Ogg
+  Vorbis) and `centre` (the number's colour, outline and red when exhausted), plus `radial` again.
 
 ## New features
 
@@ -271,8 +311,8 @@ Things the old mod never had. Empty so far.
 | 5 | Stress, bestowal, the Legacy Cooldown after a bestowal, Telekinesis for everyone on join | Not part of piece 1; until the user describes them, legacies are given with the op command `/ll legacy` |
 | 6 | Items, inheritance items, inhibitors, chimaera | Not part of piece 1; not in the `reborn` build until the user describes them |
 | 7 | Active Legacy Inhibition gave Blindness, Weakness and Slowness VII as real effects: rebuild those without effects (as piece 1 did for Speed and Night Vision), or drop them? | Raised 2 Dec 2026, for when the inhibitors are rebuilt. Being inhibited itself will be player data in the one gate |
-| 9 | Stamina in the radial menu's centre: a plain number (as built), or a shrinking progress circle or bar? | Raised by the user 3 Dec 2026; Claude advises the number |
-| 8 | May Claude install `vorbis-tools` (Homebrew) so the menu's hum is made from scratch instead of Minecraft's Respawn Anchor sound? | Raised 3 Dec 2026, piece 2. A download, so it waits for the user's yes |
+| 9 | ~~Stamina in the radial menu's centre: a plain number, or a shrinking progress circle or bar?~~ | Answered 3 Dec 2026: the number, no circles, looking cool (see piece 2) |
+| 8 | ~~May Claude install `vorbis-tools` (Homebrew) so the menu's hum is made from scratch?~~ | Answered 3 Dec 2026: "make from scratch the hum sound" (piece 3) |
 
 ## Inventory of the current mod (as of `be88d2f`)
 

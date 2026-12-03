@@ -71,9 +71,15 @@ public final class StaminaBarTexture implements SimpleSynchronousResourceReloadL
         if (a == 0) {
             return abgr;
         }
-        float r = (abgr & 255) / 255.0F;
-        float g = ((abgr >> 8) & 255) / 255.0F;
-        float b = ((abgr >> 16) & 255) / 255.0F;
+        int rgb = blue(((abgr & 255) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 255));
+        return (a << 24) | ((rgb & 255) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 255);
+    }
+
+    /** A colour (0xRRGGBB) of the experience bar's, turned to the stamina bar's blue. */
+    public static int blue(int rgb) {
+        float r = ((rgb >> 16) & 255) / 255.0F;
+        float g = ((rgb >> 8) & 255) / 255.0F;
+        float b = (rgb & 255) / 255.0F;
         float max = Math.max(r, Math.max(g, b));
         float min = Math.min(r, Math.min(g, b));
         float delta = max - min;
@@ -88,10 +94,6 @@ public final class StaminaBarTexture implements SimpleSynchronousResourceReloadL
             hue = ((r - g) / delta + 4.0F) / 6.0F;
         }
         float saturation = max == 0.0F ? 0.0F : delta / max;
-        int rgb = Mth.hsvToRgb(Mth.positiveModulo(hue + HUE_SHIFT, 1.0F), saturation, max);
-        int nr = (rgb >> 16) & 255;
-        int ng = (rgb >> 8) & 255;
-        int nb = rgb & 255;
-        return (a << 24) | (nb << 16) | (ng << 8) | nr;
+        return Mth.hsvToRgb(Mth.positiveModulo(hue + HUE_SHIFT, 1.0F), saturation, max) & 0xFFFFFF;
     }
 }

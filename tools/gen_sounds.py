@@ -4,8 +4,9 @@
 Run from the project folder:  python3 tools/gen_sounds.py
 Synthesizes a WAV, then encodes it to Ogg Vorbis (the only format Minecraft plays) with oggenc from
 vorbis-tools (Homebrew: brew install vorbis-tools). macOS's own afconvert can read Ogg Vorbis but not
-write it. Writes src/main/resources/assets/lorienlegacies/sounds/menu/choose.ogg; then point
-"menu.choose" in assets/lorienlegacies/sounds.json at "lorienlegacies:menu/choose".
+write it. Writes src/main/resources/assets/lorienlegacies/sounds/menu/choose.ogg, which "menu.choose" in
+assets/lorienlegacies/sounds.json plays. The hum is normalised loud; sounds.json plays it at volume 0.25,
+about as loud as the Respawn Anchor stand-in it replaced (which was played at 0.35).
 """
 import math
 import os

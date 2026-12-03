@@ -68,8 +68,21 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 ## Radial menu and its art
 
 - **A GUI texture drawn with smoothing (`setFilter(true, ...)`) wraps at its edges**: anything touching
-  one edge of the image bleeds in as a thin line at the opposite edge. `tools/gen_icons.py` keeps every
-  icon inside a 5% clear border for that reason (Flaming Hands' forearm showed a line above its flame).
+  one edge of the image bleeds in as a thin line at the opposite edge. `tools/gen_icons.swift` keeps every
+  icon inside a 5% clear border for that reason (Flaming Hands' forearm showed a line above its flame),
+  and fades glow out before its 512 px canvas's edge (`softenBorder`), or glows and rays end in a hard cut.
+- **The icons are painted, not drawn: `tools/gen_icons.swift`** (`swiftc -O tools/gen_icons.swift -o
+  build/gen_icons && build/gen_icons [names]`; names also write 512 px copies to `build/icons_big/`).
+  Core Graphics only makes masks; every pixel is worked out in floats (noise, a height map lit from the
+  top left, a fire shader). Swift because pure Python per-pixel work at 512 px is far too slow;
+  Core Graphics alone gave the "sharp, perfect" vector look the user rejected.
+- **Noise in a height map makes a soft thing look like crumbly rock.** Clouds first took their height
+  from the same noise as their wispy edge and came out as stone; their height is now a soft maximum of
+  ball-shaped puffs (each with smaller billows on top), and noise only touches the edge and the colour.
+- **The faint end of a colour ramp spreads wide**: a fire or trail ramp whose lowest stop is a dark colour
+  with some alpha paints a dirty haze over the whole area the noise reaches (the speed icon showed a
+  dark square). Keep the faint stops bright, limit the noise to near the shape, and subtract a little
+  from exponential glows so they end inside the picture.
 - **`RadialMenu.isOpen()` is input, `isVisible()` is drawing.** The menu stops taking the mouse the moment
   R is let go, but keeps drawing while it fades back into the centre; the crosshair, the mouse hook and
   the click rules all ask `isOpen`.
@@ -79,12 +92,14 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   (so both ports) split it into the sprites `hud/experience_bar_background` and `_progress`, read from the
   GUI atlas instead. `NativeImage.getPixelRGBA` returns ABGR (red in the lowest byte) despite its name.
 - **macOS's `afconvert` reads Ogg Vorbis but cannot write it** (every variant fails with 'fmt?'), and
-  Minecraft plays nothing but Ogg Vorbis. A sound made from scratch needs `oggenc` (vorbis-tools); until
-  then `sounds.json` may point an event at a vanilla sound file (nothing copied into the mod).
+  Minecraft plays nothing but Ogg Vorbis. A sound made from scratch needs `oggenc` (vorbis-tools, installed
+  with Homebrew on 3 Dec 2026 with the user's OK). A synthesized hum is far louder than a click at the same
+  peak (sustained energy): compare loudness against a vanilla sound decoded with `afconvert` before
+  choosing the `sounds.json` volume.
 
 ## Autotest (`src/autotest`)
 
-- **Scenarios: `data`, `stamina`, `radial`, `flight`, `abilities`** (`./gradlew runAutotest
+- **Scenarios: `data`, `stamina`, `radial`, `centre`, `flight`, `abilities`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the

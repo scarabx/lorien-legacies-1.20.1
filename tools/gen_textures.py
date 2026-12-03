@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the radial menu's glow, haze and pointer. (The menu's icons are tools/gen_icons.py; the
+"""Draws the radial menu's glow, haze and pointer. (The menu's icons are tools/gen_icons.swift; the
 stamina bar is made in game from the game's own experience bar, StaminaBarTexture.)
 
 Run from the project folder:  python3 tools/gen_textures.py

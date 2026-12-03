@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.scarab.lorienlegacies.LorienLegacies;
+import net.scarab.lorienlegacies.client.StaminaBarTexture;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
@@ -48,6 +49,10 @@ public final class RadialMenu {
 
     private static final float TAU = (float) (Math.PI * 2.0);
     static final float CENTRE_RADIUS = 22.0F;
+    /** The stamina number: the experience level's green (as the game draws it) turned blue like the bar. */
+    public static final int NUMBER_BLUE = StaminaBarTexture.blue(0x80FF20);
+    static final int EXHAUSTED_RED = 0xFF6060;
+    static final float NUMBER_SCALE = 1.5F;
     /** How big the icons are drawn on the inner and the outer circle. */
     public static final float INNER_SIZE = 24.0F;
     public static final float OUTER_SIZE = 28.0F;
@@ -393,7 +398,10 @@ public final class RadialMenu {
         sprite(g, entry.icon(), 128, x, y, size, mix(0xFFFFFF, bright), shown);
     }
 
-    /** The middle: what the pointer is on, larger; otherwise your stamina. No frame around it. */
+    /**
+     * The middle: what the pointer is on, larger; otherwise your stamina, drawn the way the game draws
+     * your experience level (dark-outlined digits, in the stamina bar's blue). No frame around it.
+     */
     private static void drawCentre(GuiGraphics g, Font font, LegacyData data, float whole) {
         if (hovered != null && open) {
             sprite(g, hovered.icon(), 128, 0, 0, CENTRE_RADIUS * 1.6F, 0xFFFFFF, whole);
@@ -402,12 +410,27 @@ public final class RadialMenu {
         PoseStack pose = g.pose();
         pose.pushPose();
         pose.translate(0.0F, 0.0F, 400.0F);
-        int color = data.exhausted() ? 0xFF6060 : 0xBFE0FF;
-        g.drawCenteredString(font, String.valueOf(Math.round(data.stamina())), 0, -6, alphaColor(color, whole));
+        pose.pushPose();
+        pose.translate(0.0F, -8.0F, 0.0F);
+        pose.scale(NUMBER_SCALE, NUMBER_SCALE, 1.0F);
+        outlined(g, font, String.valueOf(Math.round(data.stamina())), data.exhausted() ? EXHAUSTED_RED : NUMBER_BLUE, whole);
+        pose.popPose();
+        pose.translate(0.0F, 6.0F, 0.0F);
         pose.scale(0.5F, 0.5F, 1.0F);
-        g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.stamina"), 0, 8, alphaColor(0x8090A8, whole));
+        g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.stamina"), 0, 0, alphaColor(0x8090A8, whole));
         pose.popPose();
         RenderSystem.enableBlend();
+    }
+
+    /** Text centred on x 0, the way the game draws your experience level: a dark outline round it, no shadow. */
+    private static void outlined(GuiGraphics g, Font font, String text, int rgb, float alpha) {
+        int x = -font.width(text) / 2;
+        int outline = alphaColor(0x000000, alpha);
+        g.drawString(font, text, x + 1, 0, outline, false);
+        g.drawString(font, text, x - 1, 0, outline, false);
+        g.drawString(font, text, x, 1, outline, false);
+        g.drawString(font, text, x, -1, outline, false);
+        g.drawString(font, text, x, 0, alphaColor(rgb, alpha), false);
     }
 
     /** Above the menu: what the pointer is on, whether it is on, what it does. */

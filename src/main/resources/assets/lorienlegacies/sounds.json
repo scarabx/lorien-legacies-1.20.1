@@ -2,7 +2,7 @@
   "menu.choose": {
     "subtitle": "subtitles.lorienlegacies.menu.choose",
     "sounds": [
-      {"name": "minecraft:block/respawn_anchor/charge1", "pitch": 1.45, "volume": 0.35}
+      {"name": "lorienlegacies:menu/choose", "volume": 0.25}
     ]
   }
 }
