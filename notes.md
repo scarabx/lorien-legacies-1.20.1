@@ -103,17 +103,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_03_15_21 - changes in a5b64ed..6c96b5e
+26_12_03_15_25 - changes in 6c96b5e..8ac97cd
 
-The radial menu has a new, organic look.
-
-- Only the icons remain, arranged in a circle: no frames, rings or lines. Each legacy's abilities sit together, with space between one legacy and the next.
-- What you point at grows a little and glows softly in its legacy's colour; abilities that are switched on glow and slowly pulse.
-- The menu opens like a ripple from the centre outward and fades back into the centre when you let go of R. It is quick and never holds you up: you can choose while it is still opening, and you can look around again the moment you let go.
-- Choosing makes a soft hum instead of a click, a little lower when you switch something off.
-- Every icon on the menu is new, drawn for the mod.
-
-The controls are unchanged: hold R, steer with the mouse, let go to choose, left-click to choose several.
+The stamina bar is now exactly the experience bar, just blue: the game's own experience bar recoloured, made from your game files each time the game loads its resources. A resource pack that changes the experience bar changes the stamina bar too.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
