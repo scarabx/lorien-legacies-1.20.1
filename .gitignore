@@ -60,3 +60,6 @@ usernamecache.json
 hs_err_pid*
 replay_pid*
 .attach_pid*
+
+# icon contact sheet made by tools/gen_icons.py (regenerated, not part of the mod)
+tools/icons_preview.png

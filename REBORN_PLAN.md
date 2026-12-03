@@ -5,9 +5,10 @@ it here, codes it on the branch `reborn`, runs focused automated tests, and repo
 what the tests found. The user play-tests and gives the next piece. What the user has not described yet
 keeps the old mod's behaviour (rebuilt on the new system) until they say otherwise.
 
-**Where it stands (2 Dec 2026):** piece 1 (legacies as player data, the stamina bar, the radial menu) is
-built, tested and playtested. Piece 2 (the radial menu's look, sound and icons) is next: described, not
-started. Then whatever the user picks from "Order of work" at the bottom.
+**Where it stands (3 Dec 2026):** piece 1 (legacies as player data, the stamina bar, the radial menu) is
+built, tested and playtested. Piece 2 (an organic radial menu: icons only, a ripple in and out, a hum,
+icons drawn from scratch) is built and tested, waiting for the user's playtest. Then whatever the user
+picks from "Order of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -185,9 +186,9 @@ ring).
   menu (it never existed); Ximic shows its diamond and does nothing, as before. For testing, an operator
   gives legacies with `/ll legacy add <player> <legacy|all>` and sets stamina with `/ll stamina`.
 
-### Piece 2, next (the user, 1 and 3 Dec 2026): the radial menu's look, sound and icons
+### Piece 2 (the user, 1 and 3 Dec 2026): the radial menu's look, sound and icons
 
-Not started. The user is not sure of every detail yet; settle the rest with the user before building.
+Described on 1 Dec, settled and built on 3 Dec 2026 (below).
 
 - **Organic, not technological.** The menu as built in piece 1 looks like a cybernetic implant's menu,
   not biological superpowers. Legacies are instinct: controlled by your brain, as walking is. Opening
@@ -209,6 +210,41 @@ Not started. The user is not sure of every detail yet; settle the rest with the 
      together, a wider gap to the next legacy) now that the dotted arcs go.
   4. The hand-drawn icons are designed for this frameless look, since they carry the whole menu.
   - Option to keep a hint of the old diamonds: make the glow around a chosen icon diamond-shaped.
+- **The user's answers and go-ahead, 3 Dec 2026:**
+  - Keep the glow/highlight around icons that are chosen (and the one pointed at).
+  - The icons keep an outline of their own (drawn into the icon), just no extra circle or frame around
+    them; they are clear to see and solid.
+  - The controls stay exactly as settled in piece 1 (hold R to open, let go to choose and close,
+    left-click to choose several, let go in the middle for nothing).
+  - It fades in and out. The user asked which way; Claude's answer, built: it opens from the centre
+    outward (a thought spreading out of your mind) and closes from the outside back to the centre, fast
+    (about 0.2 s in, less out), and it never holds up the controls (you can choose while it opens, and
+    the camera is free the moment R is let go).
+  - Suggestion 2 (a haze behind the icons) was not answered: Claude keeps only a very faint one, since
+    outlined solid icons stay readable without it. Suggestion 3 (grouping by spacing) and 4 (icons drawn
+    for this look) are built. The glow is soft and round rather than diamond-shaped (organic); easy to
+    change.
+
+**Built in piece 2 (3 Dec 2026).**
+- *Look:* only the icons, in a circle; no frames, rings, lines, light wedge or centre disc. A very faint
+  haze behind the whole menu, with no edge. What you point at grows a little and glows softly in its
+  legacy's colour; what is switched on glows and slowly pulses. While exhausted every icon is dimmed. The
+  icons breathe very slightly (they drift less than a pixel), so the circle never looks frozen.
+- *Groups:* each legacy's abilities sit together, with half a slot of space before the next legacy; the
+  dotted arcs are gone.
+- *Opening and closing:* the inner circle appears at once and the ripple reaches the outer circle 90 ms
+  later, each icon swelling out with a slight overshoot (about 0.2 s in all). Letting go of R frees the
+  controls at once while the icons fade back into the centre, outer circle first (about 0.15 s).
+- *Centre:* your stamina as a number, or the icon you point at, larger; no disc around it.
+- *Icons:* all 32 drawn from scratch by `tools/gen_icons.py` (each passive shares its legacy's): soft
+  gradients lit from the top left, a gentle bevel and a dark outline of their own. Minecraft's item
+  textures are no longer used on the menu.
+- *Sound:* choosing hums, a little lower when it switches something off. **For now it is Minecraft's own
+  Respawn Anchor charging hum, softened and raised** (`sounds.json`): this Mac can read Ogg Vorbis but not
+  write it, so the from-scratch hum (`tools/gen_sounds.py`, already written) needs an encoder,
+  `vorbis-tools` from Homebrew. Waiting for the user's OK to install it (open question 8).
+- *Tests:* the `radial` scenario checks every icon and the hum exist, that letting go frees the controls
+  while the menu fades, and that no two icons on a circle touch; screenshots include one mid-ripple.
 
 ## New features
 
@@ -225,6 +261,7 @@ Things the old mod never had. Empty so far.
 | 5 | Stress, bestowal, the Legacy Cooldown after a bestowal, Telekinesis for everyone on join | Not part of piece 1; until the user describes them, legacies are given with the op command `/ll legacy` |
 | 6 | Items, inheritance items, inhibitors, chimaera | Not part of piece 1; not in the `reborn` build until the user describes them |
 | 7 | Active Legacy Inhibition gave Blindness, Weakness and Slowness VII as real effects: rebuild those without effects (as piece 1 did for Speed and Night Vision), or drop them? | Raised 2 Dec 2026, for when the inhibitors are rebuilt. Being inhibited itself will be player data in the one gate |
+| 8 | May Claude install `vorbis-tools` (Homebrew) so the menu's hum is made from scratch instead of Minecraft's Respawn Anchor sound? | Raised 3 Dec 2026, piece 2. A download, so it waits for the user's yes |
 
 ## Inventory of the current mod (as of `be88d2f`)
 
@@ -401,7 +438,8 @@ backup. The user picks the order of what is left.
 
 1. **Done (piece 1, 1 Dec 2026):** the mappings, the player data, the ability list, packets, the gate,
    every legacy rebuilt, the stamina bar and the radial menu, the autotest harness in the new names.
-2. **Next (piece 2):** the radial menu's look, sound and icons (see "Specifics").
+2. **Built, waiting for playtest (piece 2, 3 Dec 2026):** the radial menu's look, sound and icons (see
+   "Specifics").
 3. **Left, in the order the user picks:** stress and bestowal (with Telekinesis for everyone on joining);
    inhibitors; inheritance items and the other items; chimaera; blocks, loot and recipes; the help
    command, the README and the store descriptions; any change the user wants to a single legacy.

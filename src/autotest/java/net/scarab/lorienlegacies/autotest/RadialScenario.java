@@ -7,6 +7,7 @@ import net.minecraft.world.phys.AABB;
 import net.scarab.lorienlegacies.ability.Lumen;
 import net.scarab.lorienlegacies.client.LorienLegaciesClient;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
+import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
@@ -20,8 +21,9 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 /**
  * The radial menu: holding the key opens it, the mouse steers its pointer (and not the camera),
  * letting go chooses, a left click chooses and stays open, every legacy fits on one screen without
- * diamonds touching, and a chosen left-click ability fires on a left click only while the menu is shut.
- * Screenshots: radial_hover, radial_all, radial_exhausted.
+ * icons touching, it fades in and out without holding up the controls, every icon and the choose hum
+ * exist, and a chosen left-click ability fires on a left click only while the menu is shut.
+ * Screenshots: radial_opening (mid-ripple), radial_hover, radial_all, radial_exhausted.
  */
 final class RadialScenario {
     private RadialScenario() {
@@ -33,7 +35,8 @@ final class RadialScenario {
     }
 
     private static RadialMenu.Entry legacyEntry(Minecraft mc, Legacy legacy) {
-        return RadialMenu.layout(Legacies.data(mc.player)).innerByLegacy().get(legacy);
+        return RadialMenu.layout(Legacies.data(mc.player)).groups().stream()
+                .filter(group -> group.legacy() == legacy).findFirst().orElseThrow().inner();
     }
 
     static void build() {
@@ -46,17 +49,33 @@ final class RadialScenario {
         }));
         waitUntil("radial: legacies on the client", 200, mc -> Legacies.data(mc.player).has(Legacy.STURMA));
 
+        // --- every icon is drawn, and the hum is there
+        step("radial: icons and sound", 0, mc -> {
+            for (Legacy legacy : Legacy.values()) {
+                check("icon for " + legacy.id, mc.getResourceManager().getResource(legacy.icon()).isPresent());
+            }
+            for (Ability ability : Ability.values()) {
+                check("icon for " + ability.id, mc.getResourceManager().getResource(ability.icon()).isPresent());
+            }
+            check("the choose hum is a registered sound", mc.getSoundManager().getSoundEvent(ModContent.MENU_CHOOSE.getLocation()) != null);
+        });
+
         // --- hold the key, point, let go
         step("radial: hold the key", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(true));
-        step("radial: open", 2, mc -> {
+        step("radial: mid-ripple", 1, mc -> screenshot(mc, "radial_opening"));
+        step("radial: open", 1, mc -> {
             check("menu opens while the key is held", RadialMenu.isOpen());
             RadialMenu.pointAt(entry(mc, Ability.LUMEN_FIREBALL));
             check("pointer on Fireball", RadialMenu.hovered() != null && RadialMenu.hovered().ability() == Ability.LUMEN_FIREBALL);
         });
         step("radial: look", 12, mc -> screenshot(mc, "radial_hover"));
         step("radial: let go", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
+        step("radial: letting go frees the controls at once", 0, mc -> {
+            check("menu stops taking input the moment the key is let go", !RadialMenu.isOpen());
+            check("...while it fades back into the centre", RadialMenu.isVisible());
+        });
         step("radial: chosen", 5, mc -> {
-            check("menu closes when the key is let go", !RadialMenu.isOpen());
+            check("menu has faded out", !RadialMenu.isVisible());
             server(mc, (level, player) -> check("letting go chose Fireball", Legacies.data(player).isOn(Ability.LUMEN_FIREBALL)));
         });
 
@@ -103,7 +122,7 @@ final class RadialScenario {
         step("radial: press attack", 1, mc -> mc.options.keyAttack.setDown(true));
         step("radial: release attack", 1, mc -> mc.options.keyAttack.setDown(false));
         step("radial: shut the menu on a label", 3, mc -> {
-            RadialMenu.pointAt(legacyEntry(mc, Legacy.LUMEN)); // Lumen has no passive: choosing it does nothing
+            RadialMenu.pointAt(legacyEntry(mc, Legacy.LUMEN)); // Lumen's own icon has no passive: choosing it does nothing
             LorienLegaciesClient.RADIAL_MENU.setDown(false);
         });
         step("radial: no fireball from the open menu", 5, mc -> server(mc, (level, player) ->
@@ -129,15 +148,23 @@ final class RadialScenario {
             RadialMenu.Layout layout = RadialMenu.layout(Legacies.data(mc.player));
             int abilities = (int) java.util.Arrays.stream(Ability.values()).count();
             check("every ability has a diamond (" + layout.entries().size() + ")", layout.entries().stream().filter(e -> e.ability() != null).count() == abilities);
-            double closest = Double.MAX_VALUE;
+            // the closest pair on each circle, against that circle's icon size plus a little room
+            double closestInner = Double.MAX_VALUE;
+            double closestOuter = Double.MAX_VALUE;
             for (RadialMenu.Entry a : layout.entries()) {
                 for (RadialMenu.Entry b : layout.entries()) {
                     if (a != b && a.inner() == b.inner()) {
-                        closest = Math.min(closest, Math.hypot(a.x() - b.x(), a.y() - b.y()));
+                        double gap = Math.hypot(a.x() - b.x(), a.y() - b.y());
+                        if (a.inner()) {
+                            closestInner = Math.min(closestInner, gap);
+                        } else {
+                            closestOuter = Math.min(closestOuter, gap);
+                        }
                     }
                 }
             }
-            check("no two diamonds touch (closest " + fmt(closest) + ")", closest >= 30.0);
+            check("no two inner icons touch (closest " + fmt(closestInner) + ")", closestInner >= RadialMenu.INNER_SIZE + 2.0);
+            check("no two outer icons touch (closest " + fmt(closestOuter) + ")", closestOuter >= RadialMenu.OUTER_SIZE + 2.0);
             RadialMenu.pointAt(entry(mc, Ability.PONDUS_INTANGIBILITY));
         });
         step("radial: everything, pointing", 10, mc -> screenshot(mc, "radial_all"));

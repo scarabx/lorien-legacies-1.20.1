@@ -90,5 +90,6 @@
   "menu.lorienlegacies.state.choose_left": "Choose for left click",
   "menu.lorienlegacies.state.right": "On right click",
   "menu.lorienlegacies.state.choose_right": "Choose for right click",
-  "menu.lorienlegacies.state.use": "Use now"
+  "menu.lorienlegacies.state.use": "Use now",
+  "subtitles.lorienlegacies.menu.choose": "Legacy chosen"
 }

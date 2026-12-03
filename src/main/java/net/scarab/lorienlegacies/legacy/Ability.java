@@ -1,8 +1,8 @@
 package net.scarab.lorienlegacies.legacy;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
+import net.minecraft.resources.ResourceLocation;
+import net.scarab.lorienlegacies.LorienLegacies;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -11,37 +11,37 @@ import org.jetbrains.annotations.Nullable;
  */
 public enum Ability {
     // Passives: the legacy's own diamond on the inner ring, switched on when the legacy is gained
-    ACCELIX_SPEED("accelix.speed", Legacy.ACCELIX, Kind.PASSIVE, Items.SUGAR),
-    AVEX_FLIGHT("avex.flight", Legacy.AVEX, Kind.PASSIVE, Items.FEATHER),
-    NOXEN_SIGHT("noxen.sight", Legacy.NOXEN, Kind.PASSIVE, Items.GOLDEN_CARROT),
-    REGENERAS_HEALING("regeneras.healing", Legacy.REGENERAS, Kind.PASSIVE, Items.GHAST_TEAR),
-    SUBMARI_BREATHING("submari.breathing", Legacy.SUBMARI, Kind.PASSIVE, Items.NAUTILUS_SHELL),
+    ACCELIX_SPEED("accelix.speed", Legacy.ACCELIX, Kind.PASSIVE),
+    AVEX_FLIGHT("avex.flight", Legacy.AVEX, Kind.PASSIVE),
+    NOXEN_SIGHT("noxen.sight", Legacy.NOXEN, Kind.PASSIVE),
+    REGENERAS_HEALING("regeneras.healing", Legacy.REGENERAS, Kind.PASSIVE),
+    SUBMARI_BREATHING("submari.breathing", Legacy.SUBMARI, Kind.PASSIVE),
 
-    GLACEN_ICEBALL("glacen.iceball", Legacy.GLACEN, Kind.LEFT_CLICK, Items.SNOWBALL),
-    GLACEN_ICICLES("glacen.icicles", Legacy.GLACEN, Kind.SWITCH, Items.POINTED_DRIPSTONE),
-    GLACEN_ICE_HANDS("glacen.ice_hands", Legacy.GLACEN, Kind.SWITCH, Items.POWDER_SNOW_BUCKET),
-    GLACEN_FREEZE_WATER("glacen.freeze_water", Legacy.GLACEN, Kind.SWITCH, Items.ICE),
+    GLACEN_ICEBALL("glacen.iceball", Legacy.GLACEN, Kind.LEFT_CLICK),
+    GLACEN_ICICLES("glacen.icicles", Legacy.GLACEN, Kind.SWITCH),
+    GLACEN_ICE_HANDS("glacen.ice_hands", Legacy.GLACEN, Kind.SWITCH),
+    GLACEN_FREEZE_WATER("glacen.freeze_water", Legacy.GLACEN, Kind.SWITCH),
 
-    KINETIC_CHARGE("kinetic_detonation.charge", Legacy.KINETIC_DETONATION, Kind.SWITCH, Items.GUNPOWDER),
+    KINETIC_CHARGE("kinetic_detonation.charge", Legacy.KINETIC_DETONATION, Kind.SWITCH),
 
-    LUMEN_FIREBALL("lumen.fireball", Legacy.LUMEN, Kind.LEFT_CLICK, Items.FIRE_CHARGE),
-    LUMEN_FLAMING_HANDS("lumen.flaming_hands", Legacy.LUMEN, Kind.SWITCH, Items.BLAZE_ROD),
-    LUMEN_HUMAN_FIREBALL("lumen.human_fireball", Legacy.LUMEN, Kind.SWITCH, Items.MAGMA_CREAM),
+    LUMEN_FIREBALL("lumen.fireball", Legacy.LUMEN, Kind.LEFT_CLICK),
+    LUMEN_FLAMING_HANDS("lumen.flaming_hands", Legacy.LUMEN, Kind.SWITCH),
+    LUMEN_HUMAN_FIREBALL("lumen.human_fireball", Legacy.LUMEN, Kind.SWITCH),
 
-    NOVIS_INVISIBILITY("novis.invisibility", Legacy.NOVIS, Kind.SWITCH, Items.GLASS),
+    NOVIS_INVISIBILITY("novis.invisibility", Legacy.NOVIS, Kind.SWITCH),
 
-    PONDUS_SKIN("pondus.impenetrable_skin", Legacy.PONDUS, Kind.SWITCH, Items.NETHERITE_CHESTPLATE),
-    PONDUS_INTANGIBILITY("pondus.intangibility", Legacy.PONDUS, Kind.SWITCH, Items.PHANTOM_MEMBRANE),
+    PONDUS_SKIN("pondus.impenetrable_skin", Legacy.PONDUS, Kind.SWITCH),
+    PONDUS_INTANGIBILITY("pondus.intangibility", Legacy.PONDUS, Kind.SWITCH),
 
-    STURMA_LIGHTNING("sturma.lightning", Legacy.STURMA, Kind.LEFT_CLICK, Items.TRIDENT),
-    STURMA_WEATHER("sturma.weather", Legacy.STURMA, Kind.ONE_SHOT, Items.WATER_BUCKET),
+    STURMA_LIGHTNING("sturma.lightning", Legacy.STURMA, Kind.LEFT_CLICK),
+    STURMA_WEATHER("sturma.weather", Legacy.STURMA, Kind.ONE_SHOT),
 
-    TELEKINESIS_PUSH("telekinesis.push", Legacy.TELEKINESIS, Kind.RIGHT_CLICK, Items.PISTON),
-    TELEKINESIS_PULL("telekinesis.pull", Legacy.TELEKINESIS, Kind.RIGHT_CLICK, Items.STICKY_PISTON),
-    TELEKINESIS_MOVE("telekinesis.move", Legacy.TELEKINESIS, Kind.SWITCH, Items.LEAD),
-    TELEKINESIS_DEFLECT("telekinesis.deflect", Legacy.TELEKINESIS, Kind.RIGHT_CLICK, Items.SHIELD),
+    TELEKINESIS_PUSH("telekinesis.push", Legacy.TELEKINESIS, Kind.RIGHT_CLICK),
+    TELEKINESIS_PULL("telekinesis.pull", Legacy.TELEKINESIS, Kind.RIGHT_CLICK),
+    TELEKINESIS_MOVE("telekinesis.move", Legacy.TELEKINESIS, Kind.SWITCH),
+    TELEKINESIS_DEFLECT("telekinesis.deflect", Legacy.TELEKINESIS, Kind.RIGHT_CLICK),
 
-    TELETRAS_TELEPORT("teletras.teleport", Legacy.TELETRAS, Kind.RIGHT_CLICK, Items.ENDER_PEARL);
+    TELETRAS_TELEPORT("teletras.teleport", Legacy.TELETRAS, Kind.RIGHT_CLICK);
 
     public enum Kind {
         /** Always working unless switched off; sits on the legacy's own diamond. Starts switched on. */
@@ -59,13 +59,16 @@ public enum Ability {
     public final String id;
     public final Legacy legacy;
     public final Kind kind;
-    public final Item icon;
 
-    Ability(String id, Legacy legacy, Kind kind, Item icon) {
+    Ability(String id, Legacy legacy, Kind kind) {
         this.id = id;
         this.legacy = legacy;
         this.kind = kind;
-        this.icon = icon;
+    }
+
+    /** Its picture on the radial menu (drawn by tools/gen_icons.py; a passive's is its legacy's). */
+    public ResourceLocation icon() {
+        return new ResourceLocation(LorienLegacies.MOD_ID, "textures/gui/icons/" + id + ".png");
     }
 
     public boolean isPassive() {

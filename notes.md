@@ -65,6 +65,18 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   saved registry in AUTHORITATIVE mode, so a missing entry is only a warning and the saved effect
   (stored by raw id in 1.20.1) loads as nothing.
 
+## Radial menu and its art
+
+- **A GUI texture drawn with smoothing (`setFilter(true, ...)`) wraps at its edges**: anything touching
+  one edge of the image bleeds in as a thin line at the opposite edge. `tools/gen_icons.py` keeps every
+  icon inside a 5% clear border for that reason (Flaming Hands' forearm showed a line above its flame).
+- **`RadialMenu.isOpen()` is input, `isVisible()` is drawing.** The menu stops taking the mouse the moment
+  R is let go, but keeps drawing while it fades back into the centre; the crosshair, the mouse hook and
+  the click rules all ask `isOpen`.
+- **macOS's `afconvert` reads Ogg Vorbis but cannot write it** (every variant fails with 'fmt?'), and
+  Minecraft plays nothing but Ogg Vorbis. A sound made from scratch needs `oggenc` (vorbis-tools); until
+  then `sounds.json` may point an event at a vanilla sound file (nothing copied into the mod).
+
 ## Autotest (`src/autotest`)
 
 - **Scenarios: `data`, `stamina`, `radial`, `flight`, `abilities`** (`./gradlew runAutotest

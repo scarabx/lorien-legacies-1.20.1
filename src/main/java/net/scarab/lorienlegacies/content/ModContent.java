@@ -4,13 +4,14 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.scarab.lorienlegacies.LorienLegacies;
 
-/** The items and entities the legacies need. Registered when this class loads (LorienLegacies.onInitialize). */
+/** The items, entities and sounds the legacies need. Registered when this class loads (LorienLegacies.onInitialize). */
 public final class ModContent {
     /** Only the flying iceball shows it; not obtainable. */
     public static final Item ICEBALL = item("iceball", new Item(new Item.Properties()));
@@ -25,6 +26,11 @@ public final class ModContent {
     public static final EntityType<Icicles> ICICLES = entity("icicles",
             FabricEntityTypeBuilder.<Icicles>create(MobCategory.MISC, Icicles::new)
                     .dimensions(EntityDimensions.fixed(0.5F, 0.8F)).build());
+
+    /** The hum when something is chosen on the radial menu (assets/lorienlegacies/sounds.json). */
+    public static final SoundEvent MENU_CHOOSE = Registry.register(BuiltInRegistries.SOUND_EVENT,
+            new ResourceLocation(LorienLegacies.MOD_ID, "menu.choose"),
+            SoundEvent.createVariableRangeEvent(new ResourceLocation(LorienLegacies.MOD_ID, "menu.choose")));
 
     private ModContent() {
     }

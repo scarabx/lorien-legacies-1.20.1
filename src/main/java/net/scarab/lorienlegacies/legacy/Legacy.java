@@ -1,8 +1,8 @@
 package net.scarab.lorienlegacies.legacy;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
+import net.minecraft.resources.ResourceLocation;
+import net.scarab.lorienlegacies.LorienLegacies;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -14,31 +14,34 @@ import java.util.List;
  * players have it; the order here is the order around the radial menu.
  */
 public enum Legacy {
-    ACCELIX("accelix", 0xFFD447, Items.SUGAR),
-    AVEX("avex", 0x9FDCFF, Items.FEATHER),
-    GLACEN("glacen", 0x7FD4FF, Items.BLUE_ICE),
-    KINETIC_DETONATION("kinetic_detonation", 0xFF6A3D, Items.TNT),
-    LUMEN("lumen", 0xFF9A2E, Items.BLAZE_POWDER),
-    NOVIS("novis", 0xDCE8F2, Items.FERMENTED_SPIDER_EYE),
-    NOXEN("noxen", 0x7BE37A, Items.GOLDEN_CARROT),
-    PONDUS("pondus", 0xA98BFF, Items.OBSIDIAN),
-    REGENERAS("regeneras", 0xFF7FA8, Items.GHAST_TEAR),
-    STURMA("sturma", 0xF4EE7C, Items.LIGHTNING_ROD),
-    SUBMARI("submari", 0x3FB2E0, Items.NAUTILUS_SHELL),
-    TELEKINESIS("telekinesis", 0xC77BE8, Items.ENDER_EYE),
-    TELETRAS("teletras", 0x9B5CF0, Items.CHORUS_FRUIT),
-    XIMIC("ximic", 0xFFFFFF, Items.NETHER_STAR);
+    ACCELIX("accelix", 0xFFD447),
+    AVEX("avex", 0x9FDCFF),
+    GLACEN("glacen", 0x7FD4FF),
+    KINETIC_DETONATION("kinetic_detonation", 0xFF6A3D),
+    LUMEN("lumen", 0xFF9A2E),
+    NOVIS("novis", 0xDCE8F2),
+    NOXEN("noxen", 0x7BE37A),
+    PONDUS("pondus", 0xA98BFF),
+    REGENERAS("regeneras", 0xFF7FA8),
+    STURMA("sturma", 0xF4EE7C),
+    SUBMARI("submari", 0x3FB2E0),
+    TELEKINESIS("telekinesis", 0xC77BE8),
+    TELETRAS("teletras", 0x9B5CF0),
+    XIMIC("ximic", 0xFFFFFF);
 
     public final String id;
     /** The legacy's colour on the radial menu (RGB). */
     public final int color;
-    public final Item icon;
     private List<Ability> abilities;
 
-    Legacy(String id, int color, Item icon) {
+    Legacy(String id, int color) {
         this.id = id;
         this.color = color;
-        this.icon = icon;
+    }
+
+    /** Its picture on the radial menu (drawn by tools/gen_icons.py). */
+    public ResourceLocation icon() {
+        return new ResourceLocation(LorienLegacies.MOD_ID, "textures/gui/icons/" + id + ".png");
     }
 
     public Component displayName() {
