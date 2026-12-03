@@ -86,11 +86,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_02_13_11 - changes in d0610fe..d92599f
+26_12_03_15_04 - changes in d92599f..a5b64ed
 
 Internal and documentation changes only; no gameplay changes.
 
-The rewrite plan is brought up to date: where the rewrite stands, the first piece as built, which old bugs are fixed, and what is left to do. The main branch now points to the rewrite's plan as well.
+Planned for the radial menu: an organic look with only the icons arranged in a circle, without outlines or circle lines.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
