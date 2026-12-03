@@ -118,9 +118,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_03_15_25 - changes in 6c96b5e..8ac97cd
+26_12_03_19_15 - changes in 8ac97cd..4c81fa9
 
-The stamina bar is now exactly the experience bar, just blue: the game's own experience bar recoloured, made from your game files each time the game loads its resources. A resource pack that changes the experience bar changes the stamina bar too.
+Every icon in the radial menu has been repainted from scratch: realistic, flowing and natural instead of clean vector shapes. Fire is real flickering fire whose irregular tongues reach up (Lumen, Fireball, Flaming Hands, Human Fireball, the explosion). Clouds billow (Sturma, Weather), ice is frosted and cracked (Glacen and its four abilities), stone is rough, energy swirls, and the wing is feathered. Every icon is softly lit, with a soft dark edge so it reads on any background.
+
+The menu's hum is made from scratch instead of using Minecraft's Respawn Anchor sound, and it is about as loud as the old sound was.
+
+With the pointer on nothing, the menu's centre shows your stamina as a number drawn like the experience level: bold digits with a dark outline, in the stamina bar's blue, a size larger, and red while exhausted. There is no circle round it.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
