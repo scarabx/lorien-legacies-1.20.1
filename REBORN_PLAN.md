@@ -185,7 +185,7 @@ ring).
   menu (it never existed); Ximic shows its diamond and does nothing, as before. For testing, an operator
   gives legacies with `/ll legacy add <player> <legacy|all>` and sets stamina with `/ll stamina`.
 
-### Piece 2, next, planned for 2 Dec 2026 (the user, 1 Dec 2026): the radial menu's look, sound and icons
+### Piece 2, next (the user, 1 and 3 Dec 2026): the radial menu's look, sound and icons
 
 Not started. The user is not sure of every detail yet; settle the rest with the user before building.
 
@@ -197,8 +197,18 @@ Not started. The user is not sure of every detail yet; settle the rest with the 
 - **Sound:** choosing on the menu makes more of a hum than a click.
 - **Icons made from scratch:** the icons inside the diamonds are drawn new by Claude, high quality,
   realistic and cool (2D, not 3D), instead of Minecraft's item textures.
-- **Unchanged unless the user says otherwise:** the diamond buttons, the layout (each legacy's own
-  direction, abilities beside it, everything on one screen) and the controls settled in piece 1.
+- **Unchanged unless the user says otherwise:** the layout (each legacy's own direction, abilities
+  beside it, everything on one screen) and the controls settled in piece 1.
+- **The user's decision, 3 Dec 2026: icons only.** Keep the circular layout, but show only the icons
+  arranged in a circle: no outlines around the icons (so no diamond buttons any more), no circle lines.
+- **Claude's suggestions to go with it, waiting for the user's answer (3 Dec 2026):**
+  1. What the pointer is on and what is switched on: a soft glow around the icon in its legacy's
+     colour, swelling under the pointer and slowly pulsing while on (instead of a lit frame).
+  2. Readable over bright sky or snow: a very soft dark haze behind the icons, with no edge or ring.
+  3. Which abilities belong to which legacy: told by spacing (a legacy's abilities a little closer
+     together, a wider gap to the next legacy) now that the dotted arcs go.
+  4. The hand-drawn icons are designed for this frameless look, since they carry the whole menu.
+  - Option to keep a hint of the old diamonds: make the glow around a chosen icon diamond-shaped.
 
 ## New features
 
