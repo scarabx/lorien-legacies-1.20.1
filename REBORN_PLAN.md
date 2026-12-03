@@ -136,7 +136,7 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
 **Built in piece 1 (1 Dec 2026), Claude's starting choices for playtesting.** All stamina numbers are in
 `stamina/StaminaRules.java`, one line each.
 
-- *Stamina bar:* 100 points. Shown as the blue experience-style bar above the armor and air rows (space
+- *Stamina bar:* 100 points. Shown as the experience bar turned blue (since 3 Dec 2026, see piece 2) above the armor and air rows (space
   for those rows is always kept, so it never jumps); it appears as soon as stamina drops below full and
   fades out 2 seconds after it is full again; the held item's name moves up above it while it shows.
   While exhausted the bar dims and pulses. Not shown in creative, where legacies cost nothing.
@@ -246,6 +246,16 @@ Described on 1 Dec, settled and built on 3 Dec 2026 (below).
 - *Tests:* the `radial` scenario checks every icon and the hum exist, that letting go frees the controls
   while the menu fades, and that no two icons on a circle touch; screenshots include one mid-ripple.
 
+**The user, 3 Dec 2026, after piece 2:** the stamina bar is to be blue instead of the ice blue it was,
+and look exactly like the vanilla experience bar, just blue. Built the same day: the bar is now the
+game's own experience bar, turned blue (its hue turned 125 degrees), made in game from the player's own
+game files each time resources load. Nothing of Mojang's art is copied into the mod, and a resource pack
+that changes the experience bar changes the stamina bar too. The bar Claude had drawn is gone.
+
+The user also asked whether stamina in the menu's centre should stay a plain number (as built) or become
+a shrinking progress circle or bar. Claude's advice: keep the number, since a progress ring would bring
+back a circle line, and the blue bar already shows stamina while the menu is open. Open question 9.
+
 ## New features
 
 Things the old mod never had. Empty so far.
@@ -261,6 +271,7 @@ Things the old mod never had. Empty so far.
 | 5 | Stress, bestowal, the Legacy Cooldown after a bestowal, Telekinesis for everyone on join | Not part of piece 1; until the user describes them, legacies are given with the op command `/ll legacy` |
 | 6 | Items, inheritance items, inhibitors, chimaera | Not part of piece 1; not in the `reborn` build until the user describes them |
 | 7 | Active Legacy Inhibition gave Blindness, Weakness and Slowness VII as real effects: rebuild those without effects (as piece 1 did for Speed and Night Vision), or drop them? | Raised 2 Dec 2026, for when the inhibitors are rebuilt. Being inhibited itself will be player data in the one gate |
+| 9 | Stamina in the radial menu's centre: a plain number (as built), or a shrinking progress circle or bar? | Raised by the user 3 Dec 2026; Claude advises the number |
 | 8 | May Claude install `vorbis-tools` (Homebrew) so the menu's hum is made from scratch instead of Minecraft's Respawn Anchor sound? | Raised 3 Dec 2026, piece 2. A download, so it waits for the user's yes |
 
 ## Inventory of the current mod (as of `be88d2f`)

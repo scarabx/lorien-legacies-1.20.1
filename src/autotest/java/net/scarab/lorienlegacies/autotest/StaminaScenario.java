@@ -1,9 +1,13 @@
 package net.scarab.lorienlegacies.autotest;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.scarab.lorienlegacies.client.StaminaBarTexture;
 import net.scarab.lorienlegacies.client.StaminaHud;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
@@ -32,6 +36,19 @@ final class StaminaScenario {
             player.getInventory().clearContent();
             player.getInventory().selected = 0;
         }));
+        step("stamina: the bar is the experience bar, blue", 0, mc -> {
+            AbstractTexture texture = mc.getTextureManager().getTexture(StaminaBarTexture.ID, null);
+            check("bar made in game from the experience bar", texture instanceof DynamicTexture);
+            if (texture instanceof DynamicTexture dynamic && dynamic.getPixels() != null) {
+                NativeImage pixels = dynamic.getPixels();
+                int full = pixels.getPixelRGBA(25, 7); // the full bar's middle row (ABGR)
+                int r = full & 255;
+                int g = (full >> 8) & 255;
+                int b = (full >> 16) & 255;
+                check("the full bar is blue (r " + r + " g " + g + " b " + b + ")", b > g && b > r);
+                check("rounded ends kept, as on the experience bar", ((pixels.getPixelRGBA(0, 5) >>> 24) & 255) == 0);
+            }
+        });
         waitUntil("stamina: Pondus on the client, bar hidden while full", 200, mc ->
                 Legacies.data(mc.player).has(Legacy.PONDUS) && StaminaHud.visibility() == 0.0F);
         step("stamina: nothing drains while nothing is on", 40, mc -> {

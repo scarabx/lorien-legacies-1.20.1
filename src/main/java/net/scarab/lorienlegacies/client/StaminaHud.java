@@ -4,24 +4,21 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.scarab.lorienlegacies.LorienLegacies;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.stamina.StaminaRules;
 
 /**
- * The stamina bar: the experience bar's shape, in blue, just above the armor and hunger rows. It
- * appears the moment a legacy uses stamina and fades out a little after the bar is full again. While
- * exhausted the blue dims and pulses.
+ * The stamina bar: the experience bar exactly, turned blue (StaminaBarTexture), just above the armor and
+ * hunger rows. It appears the moment a legacy uses stamina and fades out a little after the bar is full
+ * again. While exhausted the blue dims and pulses.
  */
 public final class StaminaHud {
-    private static final ResourceLocation TEXTURE = new ResourceLocation(LorienLegacies.MOD_ID, "textures/gui/stamina_bar.png");
-    private static final int WIDTH = 182;
-    private static final int HEIGHT = 5;
+    private static final int WIDTH = StaminaBarTexture.WIDTH;
+    private static final int HEIGHT = StaminaBarTexture.HEIGHT;
     /** Ticks the full bar stays on screen, then ticks it takes to fade out. */
     private static final int HOLD_TICKS = 40;
     private static final int FADE_TICKS = 10;
@@ -63,12 +60,12 @@ public final class StaminaHud {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, visibility);
-        g.blit(TEXTURE, x, y, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT * 2);
+        g.blit(StaminaBarTexture.ID, x, y, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT * 2);
         if (data.exhausted()) {
             float pulse = 0.55F + 0.25F * Mth.sin(Util.getMillis() / 180.0F);
             RenderSystem.setShaderColor(0.55F, 0.6F, 0.75F, visibility * pulse);
         }
-        g.blit(TEXTURE, x, y, 0, HEIGHT, filled, HEIGHT, WIDTH, HEIGHT * 2);
+        g.blit(StaminaBarTexture.ID, x, y, 0, HEIGHT, filled, HEIGHT, WIDTH, HEIGHT * 2);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
     }

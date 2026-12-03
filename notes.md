@@ -73,6 +73,11 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **`RadialMenu.isOpen()` is input, `isVisible()` is drawing.** The menu stops taking the mouse the moment
   R is let go, but keeps drawing while it fades back into the centre; the crosshair, the mouse hook and
   the click rules all ask `isOpen`.
+- **The stamina bar is the game's own experience bar, recoloured at every resource reload**
+  (`StaminaBarTexture`, a DynamicTexture): copying Mojang's pixels into the mod's files was avoided on
+  purpose. In 1.20.1 the bar lives in `textures/gui/icons.png` (y 64 empty, y 69 full); 1.20.2 and later
+  (so both ports) split it into the sprites `hud/experience_bar_background` and `_progress`, read from the
+  GUI atlas instead. `NativeImage.getPixelRGBA` returns ABGR (red in the lowest byte) despite its name.
 - **macOS's `afconvert` reads Ogg Vorbis but cannot write it** (every variant fails with 'fmt?'), and
   Minecraft plays nothing but Ogg Vorbis. A sound made from scratch needs `oggenc` (vorbis-tools); until
   then `sounds.json` may point an event at a vanilla sound file (nothing copied into the mod).

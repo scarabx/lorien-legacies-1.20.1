@@ -7,8 +7,10 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.server.packs.PackType;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -24,6 +26,7 @@ public class LorienLegaciesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyBindingHelper.registerKeyBinding(RADIAL_MENU);
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new StaminaBarTexture());
 
         ClientPlayNetworking.registerGlobalReceiver(Packets.Sync.TYPE, (packet, player, sender) ->
                 Legacies.data(player).load(packet.data()));
