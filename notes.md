@@ -119,9 +119,17 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_09_21 - changes in cb4b081..ca2ea4c
+26_12_04_09_42 - changes in ca2ea4c..9bd38f7
 
-No change to the mod itself. The project's notes now say that the clean line-icon style is the current choice for the radial menu's icons only, not a rule for the rest of the mod's art, and that it can change.
+The radial menu shows only abilities now, never a legacy's own icon. The two circles and every icon's place stay as they were: the passive legacies (Accelix, Avex, Noxen, Regeneras, Submari) on the inner circle, every other ability on the outer circle. Ximic, which has no ability, keeps its icon.
+
+A legacy with a single ability (Accelix, Avex, Noxen, Regeneras, Submari, Novis, Kinetic Detonation, Teletras) shows the legacy's picture and name: Novis is the player all in dashes, Kinetic Detonation the burst, Teletras the spiral.
+
+The name above the menu says which legacy an ability belongs to: "Lumen: Fireball", "Glacen: Ice Hands".
+
+Accelix's icon is now three speed lines with an arrowhead pointing right, instead of a ball.
+
+Tested with the radial and art autotests: 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
