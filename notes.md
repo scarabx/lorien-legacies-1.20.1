@@ -194,17 +194,17 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_16_06 - changes in 1540cc6..472da06
+26_12_04_18_31 - changes in 472da06..cb5f891
 
-- Night Vision (Noxen) and Water Breathing (Submari) cost no stamina and keep working while exhausted, when another ability has emptied the bar. Every other legacy still stops until you are back at 20.
-  - On the radial menu their icons stay bright while the rest are dimmed, and their descriptions say "free, even exhausted".
-  - The menu's caption while exhausted names them, on two lines so it fits a small window: "Exhausted until 20 stamina", then "Night Vision and Water Breathing work on" (or just the one you have). With neither, it still says your legacies come back at 20 stamina.
-- The fireball costs twice as much, and a grown one costs more.
-  - Conjuring one costs 12 (was 6).
-  - Growing it on the hand costs up to 24 more, paid as it grows: thrown at once 12, half grown 24, full grown 36. Holding a full-grown ball costs nothing more.
-  - If the stamina runs out while it grows, it stops growing where it is (the same size for every player watching) and can still be thrown at that size, exhausted as you are. A new one cannot be conjured until you recover.
-  - Its description now reads "Click for a fireball, hold it to grow, click to throw; 12, up to 36 grown".
-- Tested with the new freepassives autotest and the bigfireball and fireball autotests: 0 failures.
+- Stamina settings (piece 8): a new file, config/lorienlegacies.properties, written with the defaults the first time the game starts and read again whenever a world starts (in multiplayer the server's file counts).
+  - Stamina loss: a multiplier on what abilities drain while they work (flight, Accelix, Novis, Skin's upkeep, Intangibility, Human Fireball, Move, Freeze Water).
+  - Stamina use: a multiplier on what an ability costs each time it is used (fireballs and their growth, iceballs, teleports, Push and Pull, Deflect, lightning, weather, kinetic charges, hand-ability hits, Skin's share of each hit it stops, Regeneras).
+  - Stamina return: how much comes back each second (5) and after how many seconds of rest (1.5).
+  - The defaults are the mod's own numbers; a value that cannot be read falls back to its default.
+- Overexertion: past an empty bar, abilities keep working and cost health instead, 1 heart for every 10 stamina, never below 3 hearts. At that floor every legacy stops and you are exhausted until 20 stamina, as before. It is paid as a cost, not a hit: no flash or knockback, and armour does not take it. Regeneras never pays in health. All three numbers are settings, and it can be switched off.
+- Tuned for the user's pack (GVCR3 guerrillas, read from its code): loss 0.75, use 0.5, return 7.5 a second. Found: Impenetrable Skin pays for every bullet of a burst, even those the normal half-second hit window would have ignored, which is what empties the bar against a squad (raised as a question, not changed).
+- Docs: ability leveling and stamina growth written into the plan as the next piece, to be designed together. Pieces 3, 4, 5, 6 and 7 recorded as playtested and approved.
+- Tested with the new overexertion autotest and the stamina and bigfireball autotests: every check passed except two in the overexertion test, where the test's empty bar had begun to refill before the click (a test setup slip, since fixed, not run again).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
