@@ -10,7 +10,8 @@ built, tested and playtested. Piece 2 (an organic radial menu: icons only, a rip
 icons drawn from scratch) is built and tested. Piece 3 (the stamina number styled like the experience
 level, a hum made from scratch, every icon redrawn) is built and tested; on 4 Dec 2026 the user turned the
 painted icons down as too extravagant, and every icon is now a clean coloured line icon (piece 3,
-"Built 4 Dec 2026"), waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
+"Built 4 Dec 2026"), waiting for the user's playtest. Piece 4 (ability icons only, no legacy icons; the
+layout unchanged) is built and tested, waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -322,7 +323,7 @@ radial menu's icons only, not a rule for the mod's other art.
 - People are drawn as the game's blocky player (head, body, arms, legs): Novis (in dashes), Invisibility
   (whole on the left, dashes on the right), Intangibility (in front of a brick wall, the bricks showing
   through), Teleport (stepping out of a portal), Human Fireball.
-- The rest: Accelix a ball with speed lines; Avex a raised wing; Glacen three ice crystals; Iceball a
+- The rest: Accelix a ball with speed lines (an arrowhead since piece 4); Avex a raised wing; Glacen three ice crystals; Iceball a
   snowflake in a ball; Icicles three spikes; Ice Hands a hand with a snowflake; Freeze Water a curling
   wave and a snowflake; Kinetic Detonation a burst within a burst; Charge a cracked stone with sparks;
   Noxen a cat's eye; Pondus a cracked boulder on bending ground; Impenetrable Skin a shield of six-sided
@@ -332,6 +333,53 @@ radial menu's icons only, not a rule for the mod's other art.
 - **For the user to check in playtesting:** whether this is the clear, cool button look meant, and which
   icons (if any) still need changing. Claude's own reading of "a human player icon" is the game's blocky
   player.
+
+### Piece 4 (the user, 4 Dec 2026): ability icons only, no legacy icons
+
+**The user's words, condensed.** "There is a legacy and the ability icon. Don't show the legacy icon, just
+the ability icon, but keep everything else the same." Keep the concentric circles (they are what fits
+everything in), and keep the pointed-at symbol showing in the middle. A legacy with one ability, where
+legacy and ability are the same thing, keeps one icon, named after the legacy ("noxen has one ability
+icon called noxen"; Accelix, Noxen, Novis). Novis is turned around: its one icon shows the legacy's
+picture (the player all in dashes), not Invisibility's (half whole, half dashes); Kinetic Detonation and
+Teletras likewise show the legacy's picture. Lumen (several abilities) has no Lumen icon, just its
+abilities. The layout is NOT changed by any of this: which circle an icon is on stays as it was.
+(Claude misread this twice the same day - first as one single circle, then as moving the one-ability
+legacies to the inner circle; neither shipped.)
+
+**Built 4 Dec 2026:**
+- The inner circle no longer shows the legacy icons of Glacen, Kinetic Detonation, Lumen, Novis, Pondus,
+  Sturma, Telekinesis and Teletras. Everything on the menu is an ability, in the same place as before:
+  the passive legacies' one icon (Accelix, Avex, Noxen, Regeneras, Submari) on the inner circle, every
+  other ability on the outer circle. Ximic, which has no ability, keeps its one icon on the inner circle
+  (choosing it does nothing, as before).
+- A legacy with one ability (Accelix, Avex, Noxen, Regeneras, Submari, Novis, Kinetic Detonation,
+  Teletras): its icon shows the legacy's picture, and the legacy's name is shown above the menu when
+  pointed at. Legacies with several abilities show each ability's own picture and name.
+- Unchanged: the circles and every icon's place and size, each legacy's direction and the gaps, the
+  symbol in the middle when pointing, the ripple, the glow, the controls.
+- **The user, 4 Dec 2026, next:** the name shown above the menu is where, and how, it shows which
+  legacy an ability belongs to: "the legacy name, colon, and the ability name". Built: "Lumen: Fireball",
+  "Glacen: Ice Hands"; a legacy with one ability stays just the legacy's name ("Noxen"), as asked above.
+  And Accelix: "stripes with an arrow", not with a circle - only the arrow's head, no stem, "a triangle
+  with its sharp side pointing to the right". Built: the ball is now an outlined triangle pointing right,
+  the three speed lines behind it (Accelix and its Superspeed share the picture).
+- **Different from before, to check in playtesting:**
+  - The eight legacy icons above are gone, and with them the caption with the legacy's name and
+    description; pointing there (inside a legacy's abilities) now points at nothing, which also chose
+    nothing before.
+  - Names above the menu: "Legacy: Ability" for legacies with several abilities ("Lumen: Fireball", was
+    "Fireball"); Accelix, Avex, Noxen, Regeneras, Submari, Novis, Kinetic Detonation and Teletras instead
+    of Superspeed, Flight, Night Sight, Regeneration, Water Breathing, Invisibility, Charge and Teleport.
+    The line under the name (on or off, what it does) is unchanged.
+  - Accelix's picture: an arrowhead with speed lines instead of a ball with speed lines.
+  - Novis, Kinetic Detonation and Teletras show the legacy's picture (the dashed player, the burst, the
+    spiral) instead of Invisibility's, Charge's and Teleport's, which are no longer used (the files stay).
+- Tests: the `radial` scenario checks that every ability has exactly one icon and no legacy has an icon
+  of its own (Ximic aside), that the one-ability legacies show the legacy's picture and name and the rest
+  "Legacy: Ability" (checked on "Lumen: Fireball"), what
+  pointing in each direction lands on, and that choosing Novis turns invisibility on; `art` checks the
+  new Accelix picture. Screenshots: radial_all and radial_one_ability (pointing at Novis).
 
 ## New features
 

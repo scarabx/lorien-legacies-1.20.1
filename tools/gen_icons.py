@@ -363,10 +363,9 @@ def lumen(i):
 
 
 def accelix(i):
-    # a ball of light racing right, speed lines streaming behind it
-    i.circle(0.68, 0.5, 0.17, GOLD)
-    i.line(ring(0.68, 0.5, 0.09, a0=200, a1=260, n=12), GOLD, THIN)
-    for y, x0, x1 in ((0.34, 0.2, 0.5), (0.5, 0.1, 0.46), (0.66, 0.2, 0.5)):
+    # an arrowhead racing right (a triangle, no stem), speed lines streaming behind it
+    i.line([(0.55, 0.27), (0.9, 0.5), (0.55, 0.73)], GOLD, closed=True)
+    for y, x0, x1 in ((0.34, 0.2, 0.47), (0.5, 0.1, 0.47), (0.66, 0.2, 0.47)):
         i.line([(x0, y), (x1, y)], GOLD)
 
 

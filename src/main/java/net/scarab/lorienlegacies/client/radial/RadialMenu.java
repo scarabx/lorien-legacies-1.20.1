@@ -34,8 +34,10 @@ import java.util.Map;
  * it open). It closes only when R is let go.
  *
  * <p>Organic, not technological (REBORN_PLAN.md, piece 2): only the icons, in a circle, with no frames
- * or lines around them. Each legacy owns a direction: its own icon on the inner circle, its abilities on
- * the outer circle in the same direction, and the gaps between legacies tell the groups apart. What you
+ * or lines around them. Each legacy owns a direction: a passive on the inner circle, the other abilities
+ * on the outer circle in the same direction, and the gaps between legacies tell the groups apart. Only
+ * abilities are shown, never a legacy's own icon (piece 4); a legacy with one ability shows it with the
+ * legacy's picture and name, and Ximic, with no ability, shows its own icon. What you
  * point at, and what is switched on, glows softly in the legacy's colour. It opens like a ripple from
  * the centre outward and closes back into the centre, quickly, and never holds up the controls: you can
  * choose while it opens, and the camera is free the moment R is let go. Choosing hums.
@@ -92,7 +94,7 @@ public final class RadialMenu {
 
     // ===================================================================== layout
 
-    /** One icon: a legacy (inner circle, its passive if it has one) or one of its abilities (outer circle). */
+    /** One icon: a passive (inner circle), another ability (outer circle) or a legacy with no ability (inner). */
     public record Entry(Legacy legacy, @Nullable Ability ability, boolean inner, float angle, float radius) {
         public float x() {
             return Mth.cos(angle) * radius;
@@ -102,8 +104,22 @@ public final class RadialMenu {
             return Mth.sin(angle) * radius;
         }
 
+        /** A legacy with one ability is that ability: it is shown with the legacy's picture and name. */
+        private boolean asLegacy() {
+            return ability == null || legacy.abilities().size() == 1;
+        }
+
         public ResourceLocation icon() {
-            return ability != null ? ability.icon() : legacy.icon();
+            return asLegacy() ? legacy.icon() : ability.icon();
+        }
+
+        /**
+         * The name above the menu while this is pointed at, which also says whose it is: "Lumen:
+         * Fireball"; a legacy with one ability is just the legacy's name.
+         */
+        public Component name() {
+            return asLegacy() ? legacy.displayName()
+                    : Component.translatable("menu.lorienlegacies.name", legacy.displayName(), ability.displayName());
         }
 
         String key() {
@@ -111,13 +127,16 @@ public final class RadialMenu {
         }
     }
 
-    /** One legacy's share of the circle: from {@code start}, {@code span} ability slots wide. */
-    public record Group(Legacy legacy, float start, int span, Entry inner, List<Entry> outer) {
+    /**
+     * One legacy's share of the circle: from {@code start}, {@code span} ability slots wide; its passive
+     * (or, with no ability, itself) on the inner circle, its other abilities on the outer one.
+     */
+    public record Group(Legacy legacy, float start, int span, @Nullable Entry inner, List<Entry> outer) {
     }
 
     /**
      * Every icon for this player. The circle is cut into ability slots plus a gap after each legacy;
-     * each legacy's own icon sits in the middle of its slots. The circles grow just enough that
+     * an inner icon sits in the middle of its legacy's slots. The circles grow just enough that
      * neighbours never touch.
      */
     public record Layout(List<Entry> entries, List<Group> groups, float innerRadius, float outerRadius,
@@ -149,8 +168,12 @@ public final class RadialMenu {
         for (Legacy legacy : owned) {
             List<Ability> abilities = outerAbilities(legacy);
             int span = span(legacy);
-            Entry own = new Entry(legacy, passive(legacy), true, start + (at + span / 2.0F) * slotAngle, inner);
-            entries.add(own);
+            Ability passive = passive(legacy);
+            Entry own = null;
+            if (passive != null || legacy.abilities().isEmpty()) {
+                own = new Entry(legacy, passive, true, start + (at + span / 2.0F) * slotAngle, inner);
+                entries.add(own);
+            }
             List<Entry> outerEntries = new ArrayList<>();
             for (int i = 0; i < abilities.size(); i++) {
                 Entry entry = new Entry(legacy, abilities.get(i), false, start + (at + i + 0.5F) * slotAngle, outer);
@@ -178,7 +201,8 @@ public final class RadialMenu {
 
     /**
      * The icon under the pointer: the direction picks the legacy and the slot (a gap belongs half to
-     * each neighbour), the distance picks the circle. A legacy with no abilities answers on both circles.
+     * each neighbour), the distance picks the circle. A legacy with nothing on the outer circle answers
+     * on both; where a legacy has nothing on the inner circle, the inner half points at nothing.
      */
     @Nullable
     public static Entry pick(Layout layout, double x, double y) {
@@ -448,8 +472,7 @@ public final class RadialMenu {
             g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.hint"), x, y, alphaColor(0x9AA4B8, whole));
         } else {
             Ability ability = hovered.ability();
-            Component name = ability != null ? ability.displayName() : hovered.legacy().displayName();
-            g.drawCenteredString(font, name.copy().withStyle(ChatFormatting.BOLD), x, y, alphaColor(hovered.legacy().color, whole));
+            g.drawCenteredString(font, hovered.name().copy().withStyle(ChatFormatting.BOLD), x, y, alphaColor(hovered.legacy().color, whole));
             Component detail = ability == null
                     ? Component.translatable("legacy.lorienlegacies." + hovered.legacy().id + ".desc")
                     : Component.translatable("menu.lorienlegacies.state." + state(data, ability)).append(" · ").append(ability.description());

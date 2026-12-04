@@ -20,10 +20,12 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 
 /**
  * The radial menu: holding the key opens it, the mouse steers its pointer (and not the camera),
- * letting go chooses, a left click chooses and stays open, every legacy fits on one screen without
- * icons touching, it fades in and out without holding up the controls, every icon and the choose hum
- * exist, and a chosen left-click ability fires on a left click only while the menu is shut.
- * Screenshots: radial_opening (mid-ripple), radial_hover, radial_all, radial_exhausted.
+ * letting go chooses, a left click chooses and stays open, only abilities are shown and never a legacy's
+ * own icon (a legacy with one ability shows it with the legacy's picture and name), every legacy fits on
+ * one screen without icons touching, it fades in and out without holding up the controls, every icon and
+ * the choose hum exist, and a chosen left-click ability fires on a left click only while the menu is
+ * shut. Screenshots: radial_opening (mid-ripple), radial_hover, radial_all, radial_one_ability (Novis),
+ * radial_exhausted.
  */
 final class RadialScenario {
     private RadialScenario() {
@@ -31,19 +33,52 @@ final class RadialScenario {
 
     private static RadialMenu.Entry entry(Minecraft mc, Ability ability) {
         return RadialMenu.layout(Legacies.data(mc.player)).entries().stream()
-                .filter(e -> e.ability() == ability && e.inner() == ability.isPassive()).findFirst().orElseThrow();
+                .filter(e -> e.ability() == ability).findFirst().orElseThrow();
     }
 
-    private static RadialMenu.Entry legacyEntry(Minecraft mc, Legacy legacy) {
-        return RadialMenu.layout(Legacies.data(mc.player)).groups().stream()
-                .filter(group -> group.legacy() == legacy).findFirst().orElseThrow().inner();
+    /**
+     * Piece 4, abilities only: every ability of the player's legacies has exactly one icon, in the same
+     * place as before (a passive on the inner circle, the rest on the outer), and no legacy has an icon
+     * of its own except Ximic, which has no ability. A legacy with one ability shows the legacy's picture
+     * and name, the rest their own. Pointing: an inner icon answers on both circles, an outer icon on
+     * the outer circle, and inside a legacy with no inner icon nothing answers.
+     */
+    private static void checkAbilitiesOnly(RadialMenu.Layout layout, LegacyData data, String who) {
+        boolean once = true;
+        for (Ability ability : Ability.values()) {
+            List<RadialMenu.Entry> icons = layout.entries().stream().filter(e -> e.ability() == ability).toList();
+            once &= icons.size() == (data.has(ability.legacy) ? 1 : 0)
+                    && icons.stream().allMatch(e -> e.inner() == ability.isPassive());
+        }
+        check(who + ": every ability has exactly one icon, passives inside, the rest outside", once);
+        List<RadialMenu.Entry> legacyIcons = layout.entries().stream().filter(e -> e.ability() == null).toList();
+        check(who + ": no legacy icon but Ximic's (" + legacyIcons.size() + ")", legacyIcons.size() == (data.has(Legacy.XIMIC) ? 1 : 0)
+                && legacyIcons.stream().allMatch(e -> e.legacy() == Legacy.XIMIC));
+        boolean looks = true;
+        for (RadialMenu.Entry e : layout.entries()) {
+            boolean asLegacy = e.ability() == null || e.legacy().abilities().size() == 1;
+            looks &= e.icon().equals(asLegacy ? e.legacy().icon() : e.ability().icon())
+                    && e.name().getString().equals(asLegacy ? e.legacy().displayName().getString()
+                    : e.legacy().displayName().getString() + ": " + e.ability().displayName().getString());
+        }
+        check(who + ": one-ability legacies show the legacy's picture and name, the rest their own picture and \"Legacy: Ability\"", looks);
+        boolean picks = true;
+        for (RadialMenu.Group group : layout.groups()) {
+            float middle = layout.startAngle() + (group.start() + group.span() / 2.0F) * layout.slotAngle();
+            RadialMenu.Entry inside = RadialMenu.pick(layout, Math.cos(middle) * layout.innerRadius(), Math.sin(middle) * layout.innerRadius());
+            picks &= inside == group.inner();
+        }
+        for (RadialMenu.Entry e : layout.entries()) {
+            picks &= RadialMenu.pick(layout, Math.cos(e.angle()) * layout.outerRadius(), Math.sin(e.angle()) * layout.outerRadius()) == e;
+        }
+        check(who + ": pointing lands on the right icon, and on nothing inside a legacy with no inner icon", picks);
     }
 
     static void build() {
         step("radial: set up", 5, mc -> server(mc, (level, player) -> {
             buildRange(level, player, 12);
             LegacyData data = Legacies.data(player);
-            for (Legacy legacy : List.of(Legacy.AVEX, Legacy.LUMEN, Legacy.PONDUS, Legacy.TELEKINESIS, Legacy.STURMA)) {
+            for (Legacy legacy : List.of(Legacy.AVEX, Legacy.LUMEN, Legacy.NOVIS, Legacy.PONDUS, Legacy.TELEKINESIS, Legacy.STURMA)) {
                 data.add(legacy);
             }
         }));
@@ -65,8 +100,11 @@ final class RadialScenario {
         step("radial: mid-ripple", 1, mc -> screenshot(mc, "radial_opening"));
         step("radial: open", 1, mc -> {
             check("menu opens while the key is held", RadialMenu.isOpen());
+            checkAbilitiesOnly(RadialMenu.layout(Legacies.data(mc.player)), Legacies.data(mc.player), "six legacies");
             RadialMenu.pointAt(entry(mc, Ability.LUMEN_FIREBALL));
             check("pointer on Fireball", RadialMenu.hovered() != null && RadialMenu.hovered().ability() == Ability.LUMEN_FIREBALL);
+            check("its name above the menu is \"Lumen: Fireball\" (" + RadialMenu.hovered().name().getString() + ")",
+                    RadialMenu.hovered().name().getString().equals("Lumen: Fireball"));
         });
         step("radial: look", 12, mc -> screenshot(mc, "radial_hover"));
         step("radial: let go", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
@@ -114,6 +152,20 @@ final class RadialScenario {
             data.setOn(Ability.PONDUS_INTANGIBILITY, false);
         }));
 
+        // --- a one-ability legacy's icon uses its ability: Novis's turns invisibility on
+        step("radial: open for Novis", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(true));
+        step("radial: point at Novis", 2, mc -> {
+            RadialMenu.Entry novis = entry(mc, Ability.NOVIS_INVISIBILITY);
+            check("Novis is one icon on the outer circle, with the legacy's picture and name", !novis.inner()
+                    && novis.icon().equals(Legacy.NOVIS.icon()) && novis.name().getString().equals("Novis"));
+            RadialMenu.pointAt(novis);
+        });
+        step("radial: let go on Novis", 1, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
+        step("radial: invisible", 5, mc -> server(mc, (level, player) -> {
+            check("choosing Novis's icon turned invisibility on", Legacies.data(player).isOn(Ability.NOVIS_INVISIBILITY));
+            Legacies.data(player).setOn(Ability.NOVIS_INVISIBILITY, false);
+        }));
+
         // --- a click ability fires only while the menu is shut
         step("radial: attack with the menu open", 2, mc -> {
             LorienLegaciesClient.RADIAL_MENU.setDown(true);
@@ -121,8 +173,8 @@ final class RadialScenario {
         });
         step("radial: press attack", 1, mc -> mc.options.keyAttack.setDown(true));
         step("radial: release attack", 1, mc -> mc.options.keyAttack.setDown(false));
-        step("radial: shut the menu on a label", 3, mc -> {
-            RadialMenu.pointAt(legacyEntry(mc, Legacy.LUMEN)); // Lumen's own icon has no passive: choosing it does nothing
+        step("radial: shut the menu on nothing", 3, mc -> {
+            check("the pointer starts in the middle, on nothing", RadialMenu.hovered() == null);
             LorienLegaciesClient.RADIAL_MENU.setDown(false);
         });
         step("radial: no fireball from the open menu", 5, mc -> server(mc, (level, player) ->
@@ -146,8 +198,7 @@ final class RadialScenario {
         step("radial: open with everything", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(true));
         step("radial: everything fits", 12, mc -> {
             RadialMenu.Layout layout = RadialMenu.layout(Legacies.data(mc.player));
-            int abilities = (int) java.util.Arrays.stream(Ability.values()).count();
-            check("every ability has a diamond (" + layout.entries().size() + ")", layout.entries().stream().filter(e -> e.ability() != null).count() == abilities);
+            checkAbilitiesOnly(layout, Legacies.data(mc.player), "every legacy");
             // the closest pair on each circle, against that circle's icon size plus a little room
             double closestInner = Double.MAX_VALUE;
             double closestOuter = Double.MAX_VALUE;
@@ -168,12 +219,14 @@ final class RadialScenario {
             RadialMenu.pointAt(entry(mc, Ability.PONDUS_INTANGIBILITY));
         });
         step("radial: everything, pointing", 10, mc -> screenshot(mc, "radial_all"));
+        step("radial: point at Novis", 0, mc -> RadialMenu.pointAt(entry(mc, Ability.NOVIS_INVISIBILITY)));
+        step("radial: one-ability screenshot", 10, mc -> screenshot(mc, "radial_one_ability"));
         step("radial: exhausted look", 2, mc -> server(mc, (level, player) -> {
             Legacies.data(player).setStamina(0.0F);
             Legacies.data(player).setExhausted(true);
         }));
         step("radial: exhausted screenshot", 10, mc -> {
-            RadialMenu.pointAt(legacyEntry(mc, Legacy.GLACEN));
+            RadialMenu.pointAt(entry(mc, Ability.GLACEN_ICEBALL));
             screenshot(mc, "radial_exhausted");
         });
         step("radial: close", 2, mc -> {

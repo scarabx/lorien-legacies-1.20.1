@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * player's data switches on. The id is saved with the player, so it must never change.
  */
 public enum Ability {
-    // Passives: the legacy's own diamond on the inner ring, switched on when the legacy is gained
+    // Passives: switched on when the legacy is gained; on the menu's inner circle, with the legacy's picture and name
     ACCELIX_SPEED("accelix.speed", Legacy.ACCELIX, Kind.PASSIVE),
     AVEX_FLIGHT("avex.flight", Legacy.AVEX, Kind.PASSIVE),
     NOXEN_SIGHT("noxen.sight", Legacy.NOXEN, Kind.PASSIVE),
