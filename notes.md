@@ -162,12 +162,14 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_12_37 - changes in 1c72104..eadaa96
+26_12_04_14_15 - changes in eadaa96..eeaa863
 
-- The radial menu now hums when it opens, and when it closes without choosing anything (a touch lower). Letting go of R on an icon hums once, not twice. Every hum is a little louder (volume 0.35, was 0.25).
-- Novis (invisibility) drains stamina slowly while standing still (0.16/s, was 0.4/s). Moving costs what it did before.
-- Submari's water breathing costs no stamina any more. Noxen's night vision was already free. Regeneras and Accelix are unchanged.
-- Tested with the new hum and drain autotests (0 failures).
+- Lumen's fireball is redone from scratch (piece 5); the vanilla fireball is gone.
+  - A click conjures it: fire grows from the wrist over the hand, tongues licking up and around it, then draws together into a ball that pops off and hovers just above the hand (0.6 s in all). A second click throws it: the hand rises and comes back towards you, then drives forward until it is level, and the ball leaves with a whoosh. A click while it is still forming throws it the moment it hovers.
+  - The fireball is the mod's own: it leaves from the ball on your hand, flies at a steady 30 blocks a second towards the crosshair with a fiery, smoky wake and its own roar, bursts on or near a mob, burns out after 5 seconds and fizzles in water. It no longer sets blocks on fire.
+  - It kills every mob outright, fire-resistant ones included, except the Warden, the Wither and the Ender Dragon (18 damage, as before). Burned mobs keep their shape, char black with glowing cracks, then burst into an ash cloud that falls; their loot drops when the ash goes, cooked. Iron golems melt from the top down into a molten puddle that cools, hardens and fades; their iron drops.
+  - All flames, smoke, ash, molten iron and sounds are made from scratch (tools/gen_fire.py, tools/gen_sounds.py, two shaders of the mod's own). The cast costs the stamina a fireball cost before; exhausted, a click does nothing.
+- Tested with the new fireball autotest and the radial menu's autotest (whose click check now looks for the conjure): 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
