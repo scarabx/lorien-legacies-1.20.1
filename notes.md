@@ -119,9 +119,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_09_58 - changes in a0f2994..dd18fdd
+26_12_04_10_02 - changes in dd18fdd..b4d197a
 
-No change to the mod itself. The plan now writes down the possible ways the radial menu could make room for more icons later (keep shrinking to fit, or use the inner circle for its own icons), as an open question; nothing of it is built.
+Teleport's icon on the radial menu is its own picture again, the player stepping out of a portal, instead of Teletras's spiral.
+
+Intangibility's icon is now a purple player drawn in broken lines, like Invisibility's, with no brick wall behind it.
+
+Tested with the radial and art autotests: 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
