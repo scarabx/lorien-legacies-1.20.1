@@ -178,13 +178,17 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_15_37 - changes in 2305d3c..1540cc6
+26_12_04_16_06 - changes in 1540cc6..472da06
 
-- The fire on the hand and the fireball are redrawn as flowing flame (piece 7).
-  - The conjure: fire starts small at the wrist and spreads over the whole hand as one continuous covering of flowing flame, its top rising in broad flames that merge together, then draws together into the ball. No separate tongues sticking out of the sides any more.
-  - The ball: one flame, round underneath and at the sides, rising into a single soft tip that sways and flickers, the fire inside it streaming upward around a white-hot heart. No tongues around it. The same on the hand, in third person and in flight, where its flame leans back from the way it flies. A grown ball is the same flame, bigger.
-  - Both are new 16-frame looping flames painted from scratch (tools/gen_fire.py) at twice the old resolution; the fire sheet is now 1024 pixels.
-- Tested with the new handfire autotest (every tick of the conjure, the hover, third person, the flight) and the bigfireball autotest: 0 failures.
+- Night Vision (Noxen) and Water Breathing (Submari) cost no stamina and keep working while exhausted, when another ability has emptied the bar. Every other legacy still stops until you are back at 20.
+  - On the radial menu their icons stay bright while the rest are dimmed, and their descriptions say "free, even exhausted".
+  - The menu's caption while exhausted names them, on two lines so it fits a small window: "Exhausted until 20 stamina", then "Night Vision and Water Breathing work on" (or just the one you have). With neither, it still says your legacies come back at 20 stamina.
+- The fireball costs twice as much, and a grown one costs more.
+  - Conjuring one costs 12 (was 6).
+  - Growing it on the hand costs up to 24 more, paid as it grows: thrown at once 12, half grown 24, full grown 36. Holding a full-grown ball costs nothing more.
+  - If the stamina runs out while it grows, it stops growing where it is (the same size for every player watching) and can still be thrown at that size, exhausted as you are. A new one cannot be conjured until you recover.
+  - Its description now reads "Click for a fireball, hold it to grow, click to throw; 12, up to 36 grown".
+- Tested with the new freepassives autotest and the bigfireball and fireball autotests: 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
