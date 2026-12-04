@@ -328,9 +328,10 @@ radial menu's icons only, not a rule for the mod's other art.
   wave and a snowflake; Kinetic Detonation a burst within a burst; Charge a cracked stone with sparks;
   Noxen a cat's eye; Pondus a cracked boulder on bending ground; Impenetrable Skin a shield of six-sided
   plates; Regeneras a heart with a plus; Sturma a cloud with a bolt; Lightning a bolt; Weather sun, cloud
-  and rain; Submari bubbles; Telekinesis a stone in a ring of force; Push, Pull, Move and Deflect force
+  and rain; Submari bubbles (a fish breathing out bubbles since piece 4); Telekinesis a stone in a ring of force; Push, Pull, Move and Deflect force
   waves, arrows and a stone (since piece 4 Push is Pull with the arrow turned round, and Move a stone
-  with four arrows); Teletras a spiral; Ximic a prism splitting light.
+  with four arrows); Teletras a spiral; Ximic a prism splitting light (an infinity sign in the
+  legacies' colours since piece 4).
 - **For the user to check in playtesting:** whether this is the clear, cool button look meant, and which
   icons (if any) still need changing. Claude's own reading of "a human player icon" is the game's blocky
   player.
@@ -384,6 +385,16 @@ legacies to the inner circle; neither shipped.)
   Then Move: "not a object with a portal arrow under but an object with four arrows on all sides and no
   portal thingy". Built: the stone in the middle with a purple arrow pointing out from each of its four
   sides; the ring and the arrow under it are gone.
+  Then Ximic: the user did not like the prism ("not clear enough") and could not think of a symbol for
+  all-power mimicry; asked whether a rainbow would be too childish. Claude advised against a rainbow arch
+  (it reads as weather, beside Sturma's Weather) and suggested an infinity sign in the legacies' colours,
+  for "no limit" (Ximic lifts the legacy cap) and "every legacy". The user: "i forgot about infinity that
+  is perfect". Built: an infinity sign drawn as one line whose colour flows round it through the icons'
+  own legacy colours: Kinetic Detonation's red-orange, Lumen's orange, Accelix's gold, Noxen's green,
+  Glacen's ice blue, Submari's blue, Teletras's purple, Regeneras's pink, and back.
+  Then Water Breathing: "a simple fish icon with bubbles coming out of its front". Built: Submari's
+  picture, which Water Breathing shares, is a simple fish facing right (body, forked tail, an eye) with
+  two bubbles rising from its mouth, in Submari's aqua.
 - **Different from before, to check in playtesting:**
   - The eight legacy icons above are gone, and with them the caption with the legacy's name and
     description; pointing there (inside a legacy's abilities) now points at nothing, which also chose
@@ -399,6 +410,8 @@ legacies to the inner circle; neither shipped.)
   - Push's picture: Pull's with the arrow pointing at the stone, instead of waves rolling out at a stone.
   - Move's picture: a stone with four arrows out from its sides, instead of a stone lifted by an arrow
     over a ring.
+  - Ximic's picture: an infinity sign in the legacies' colours, instead of a prism splitting light.
+  - Water Breathing's (and Submari's) picture: a fish breathing out bubbles, instead of three bubbles.
   - Novis and Kinetic Detonation show the legacy's picture (the dashed player, the burst) instead of
     Invisibility's and Charge's (their own drawings stay in the tool, unused). Teleport keeps its own.
 - Tests: the `radial` scenario checks that every ability has exactly one icon and no legacy has an icon

@@ -130,7 +130,28 @@ class Icon:
     def line(self, pts, colour, w=LINE, closed=False, hide=False, new=False):
         if closed and hide:
             self.hide(pts)
-        d = self._layer(colour, new)
+        self._stroke(self._layer(colour, new), pts, w, closed)
+
+    def flowing_line(self, pts, colours, w=LINE):
+        """A closed line in a layer of its own whose colour flows along it through `colours` and back
+        to the first: one stroke, so one dark edge, with no seams between the colours."""
+        paint = Image.new("RGB", (K, K), colours[0])
+        mask = Image.new("L", (K, K), 0)
+        self.layers.append((paint, mask))
+        pd = ImageDraw.Draw(paint)
+        stops = list(colours) + [colours[0]]
+        ring_pts = pts + [pts[0]]
+        n = len(ring_pts) - 1
+        for k in range(n):
+            t = k / n * (len(stops) - 1)
+            j = min(int(t), len(stops) - 2)
+            c = tuple(round(a + (b - a) * (t - j)) for a, b in zip(stops[j], stops[j + 1]))
+            (x0, y0), (x1, y1) = ring_pts[k], ring_pts[k + 1]
+            pd.line([(x0 * K, y0 * K), (x1 * K, y1 * K)], fill=c, width=round(w * K) + 8)
+        self._stroke(ImageDraw.Draw(mask), pts, w, closed=True)
+
+    @staticmethod
+    def _stroke(d, pts, w, closed):
         px = [(x * K, y * K) for x, y in pts]
         if closed:
             px = px + px[:2]
@@ -175,7 +196,8 @@ def render(icon):
         dark = Image.new("RGBA", (K, K), EDGE + (0,))
         dark.putalpha(edge.point(lambda v: v * 85 // 100))
         out = Image.alpha_composite(out, dark)
-        ink = Image.new("RGBA", (K, K), colour + (0,))
+        # a layer's colour is one colour, or a picture of colours (flowing_line)
+        ink = colour.convert("RGBA") if isinstance(colour, Image.Image) else Image.new("RGBA", (K, K), colour + (0,))
         ink.putalpha(m)
         out = Image.alpha_composite(out, ink)
     return out
@@ -468,9 +490,17 @@ def sturma(i):
 
 
 def submari(i):
-    for cx, cy, r in ((0.38, 0.62, 0.24), (0.7, 0.34, 0.15), (0.34, 0.2, 0.09)):
-        i.circle(cx, cy, r, BUBBLE, hide=True)
-        i.line(ring(cx, cy, r * 0.62, a0=200, a1=250, n=10), BUBBLE, THIN)
+    # a simple fish breathing out bubbles from its front (the user, 4 Dec 2026; Water Breathing shares it)
+    fish = bez((0.3, 0.0), [((0.22, -0.17), (0.02, -0.19), (-0.1, 0.0)),     # over its back to the tail
+                            ((-0.1, 0.0), (-0.29, -0.14), (-0.29, -0.14)),    # the tail's top fin
+                            ((-0.29, -0.14), (-0.29, 0.14), (-0.29, 0.14)),
+                            ((-0.29, 0.14), (-0.1, 0.0), (-0.1, 0.0)),        # the tail's bottom fin
+                            ((0.02, 0.19), (0.22, 0.17), (0.3, 0.0))])        # under its belly to the mouth
+    fish = place(fish, 0.43, 0.61, 1.12)
+    i.line(fish, BUBBLE, closed=True)
+    i.dot(0.65, 0.56, 0.034, BUBBLE)
+    for cx, cy, r in ((0.86, 0.44, 0.04), (0.84, 0.26, 0.06)):    # rising from its mouth
+        i.circle(cx, cy, r, BUBBLE, THIN * 1.4)
 
 
 def telekinesis(i):
@@ -494,14 +524,15 @@ def teletras(i):
 
 
 def ximic(i):
-    # a prism: one white beam in, the colours fanning out
-    tri = [(0.42, 0.18), (0.68, 0.74), (0.16, 0.74)]
-    i.line([(0.04, 0.6), (0.3, 0.5)], WHITE, THIN)
-    for k, c in enumerate((0xFF4A4A, 0xFFA23A, 0xFFE84A, 0x52E07A, 0x4A8CFF, 0xA25AF0)):
-        y = 0.4 + 0.07 * k
-        i.line([(0.52, 0.47), (0.96, y)], rgb(c), THIN * 0.8, new=True)
-    i.line(tri, WHITE, closed=True, hide=True, new=True)
-    i.line([(0.3, 0.5), (0.52, 0.47)], WHITE, THIN)
+    # infinity: no limit to the legacies (Ximic lifts the cap), drawn through the legacies' own colours
+    # (the user, 4 Dec 2026): Kinetic Detonation, Lumen, Accelix, Noxen, Glacen, Submari, Teletras, Regeneras
+    n = 480
+    pts = []
+    for k in range(n):
+        t = 2 * math.pi * k / n
+        d = 1 + math.sin(t) ** 2
+        pts.append((0.5 + 0.4 * math.cos(t) / d, 0.5 + 0.62 * math.sin(t) * math.cos(t) / d))
+    i.flowing_line(pts, [BLAST, FIRE, GOLD, EYE, ICE, WATER, PORTAL, HEART])
 
 
 # --------------------------------------------------------------------------- the abilities

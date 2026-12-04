@@ -79,6 +79,9 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   other art (items, blocks, entities, particles, store pages), and the user may change it.
 - **Pillow's `joint="curve"` leaves pinholes** in thick lines, which showed as dark specks through the
   dark edge. `Icon.line` draws a disc at every point instead (round joins and ends).
+- **A line whose colour changes along it is one `flowing_line`, never several coloured pieces** (Ximic's
+  infinity): every layer gets its own dark edge, so pieces in separate layers would each lay a dark seam
+  over the end of the one before.
 - **A dash's round ends eat into its gap**: gaps shorter than the line's width close up into a
   notched solid line (Novis's dashes did). Keep gaps wider than the line.
 - **Shapes that overlap are outlined as one** (`Icon.outline`: the band along every shape's edge minus
