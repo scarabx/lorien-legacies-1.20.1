@@ -152,7 +152,7 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   health would be a free heal loop at the floor.
 - Impenetrable Skin blocks at `Player.hurt` HEAD, before vanilla's half-second hit window, so it pays for
   every bullet of a burst, even those the window would have ignored (GVCR3 squads: 6-12 stamina a second).
-  Raised with the user, not changed.
+  Not changed yet: the user wants it fixed later ("The Skin fix", REBORN_PLAN.md "Order of work").
 - GVCLib bullets (`EntityBBase`) override `onHit`, call `super.onHit` and then hurt the target themselves:
   our `Projectile.onHit` bounce mixin cancels only the super call, so against Skin they bounce AND still
   hit (Skin then blocks the hit and pays for it).

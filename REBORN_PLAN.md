@@ -772,8 +772,9 @@ the technical truck's machine gun 3 a bullet. Their bullets are projectiles that
 GVCR3 leaves vanilla's half-second hit window on. **Found:** Impenetrable Skin stops a hit before that
 window is checked, so it pays 0.5 per damage point of every bullet, even the ones the window would have
 ignored: a squad's bursts cost it about 6 to 12 stamina a second, a full bar in 10 to 15 s. That is the
-main reason a fight against guerrillas empties the bar (asked of the user: should Skin pay only for hits
-that would land?). The pack's file (in the Prism instance's `config` folder): loss 0.75, use 0.5, return
+main reason a fight against guerrillas empties the bar. Asked whether Skin should pay only for hits that
+would land, the user said (4 Dec 2026): "we can change/fix skin later just make sure it is planned and
+documented". Planned: "The Skin fix" under "Order of work". The pack's file (in the Prism instance's `config` folder): loss 0.75, use 0.5, return
 7.5 a second after 1.5 s, overexertion on at 10 a heart down to 3 hearts. Skin under a squad's fire then
 lasts about 15 to 28 s on the bar and 10 to 19 s more overexerting; a fireball costs 6 (up to 18 grown);
 flight costs a quarter less; an empty bar refills in about 13 s.
@@ -1006,8 +1007,18 @@ backup. The user picks the order of what is left.
 2. **Built, waiting for playtest (piece 2, 3 Dec 2026):** the radial menu's look, sound and icons (see
    "Specifics").
 3. **Left, in the order the user picks:** ability leveling and stamina growth, together (see "New
-   features"); stress and bestowal (with Telekinesis for everyone on joining);
+   features"); the Skin fix (below); stress and bestowal (with Telekinesis for everyone on joining);
    inhibitors; inheritance items and the other items; chimaera; blocks, loot and recipes; the help
    command, the README and the store descriptions; any change the user wants to a single legacy.
+   - **The Skin fix (the user, 4 Dec 2026: "we can change/fix skin later just make sure it is planned and
+     documented").** Impenetrable Skin stops a hit at the start of `Player.hurt`, before vanilla's
+     half-second hit window is checked, so it pays 0.5 stamina per damage point of every hit, even the
+     ones the window would have ignored (a burst of bullets all charge, though at most one would have
+     hurt). The fix: Skin pays only for what would have landed, as if the window applied to it: after a
+     hit it pays for, further hits in the next half second cost only what they exceed the last one by
+     (vanilla's rule for a bigger hit inside the window). Against GVCR3 squads that caps Skin at about 6
+     stamina a second at the default use cost, instead of 6 to 12. A difference to list for playtesting;
+     the pack's tuned settings (piece 8) may then be eased. Found and measured in piece 8; code:
+     `Pondus.blocksDamage`, called from `PlayerMixin` (hurt, HEAD).
 4. **Then:** release on 1.20.1 (version 1.0.0), merge `reborn` into `main`, then the 26.3 port, then the
    NeoForge 1.21.1 port.
