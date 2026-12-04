@@ -606,21 +606,27 @@ def weather(i):
 
 
 def push(i):
-    # force rolling out of a hand: waves and a stone flung away
-    i.circle(0.16, 0.5, 0.06, FORCE)
-    for r in (0.16, 0.27, 0.38):
-        i.line(ring(0.16, 0.5, r, a0=-40, a1=40, n=16), FORCE)
-    rock(i, 0.8, 0.5, 0.11, STONE, seed=1, cracks=False, w=THIN)
+    # Pull's picture with the arrow turned round, out towards the stone (the user, 4 Dec 2026)
+    force_arrow(i, towards_stone=True)
 
 
 def pull(i):
     # force drawing a stone in: waves closing on a point, an arrow towards it
+    force_arrow(i, towards_stone=False)
+
+
+def force_arrow(i, towards_stone):
+    """A point of force, two waves, a stone, and an arrow between them: Push and Pull."""
     i.circle(0.16, 0.5, 0.06, FORCE)
     for r in (0.2, 0.3):
         i.line(ring(0.42 + r, 0.5, r, a0=140, a1=220, n=16), FORCE)
     rock(i, 0.82, 0.5, 0.11, STONE, seed=4, cracks=False, w=THIN)
-    i.line([(0.66, 0.5), (0.36, 0.5)], FORCE, THIN, new=True)
-    i.line([(0.44, 0.42), (0.35, 0.5), (0.44, 0.58)], FORCE, THIN)
+    if towards_stone:
+        i.line([(0.36, 0.5), (0.66, 0.5)], FORCE, THIN, new=True)
+        i.line([(0.58, 0.42), (0.67, 0.5), (0.58, 0.58)], FORCE, THIN)
+    else:
+        i.line([(0.66, 0.5), (0.36, 0.5)], FORCE, THIN, new=True)
+        i.line([(0.44, 0.42), (0.35, 0.5), (0.44, 0.58)], FORCE, THIN)
 
 
 def move(i):

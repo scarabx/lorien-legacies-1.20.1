@@ -329,7 +329,7 @@ radial menu's icons only, not a rule for the mod's other art.
   Noxen a cat's eye; Pondus a cracked boulder on bending ground; Impenetrable Skin a shield of six-sided
   plates; Regeneras a heart with a plus; Sturma a cloud with a bolt; Lightning a bolt; Weather sun, cloud
   and rain; Submari bubbles; Telekinesis a stone in a ring of force; Push, Pull, Move and Deflect force
-  waves, arrows and a stone; Teletras a spiral; Ximic a prism splitting light.
+  waves, arrows and a stone (since piece 4 Push is Pull with the arrow turned round); Teletras a spiral; Ximic a prism splitting light.
 - **For the user to check in playtesting:** whether this is the clear, cool button look meant, and which
   icons (if any) still need changing. Claude's own reading of "a human player icon" is the game's blocky
   player.
@@ -377,6 +377,9 @@ legacies to the inner circle; neither shipped.)
   behind the player body ... keep it purple, but make it have broken lines ... a purple player that has
   broken lines like invisibility." Built: the brick wall is gone; Intangibility is the whole player in
   dashes, the same drawing as Invisibility's picture on the menu (Novis's), in Pondus's purple.
+  Then Telekinesis's Push: "not wireless symbol pointing away but same as pull just the arrow pointing in
+  opposite direction as pull for push". Built: Push is Pull's picture (a point of force, two waves, an
+  arrow, a stone) with the arrow pointing out at the stone; Pull is unchanged.
 - **Different from before, to check in playtesting:**
   - The eight legacy icons above are gone, and with them the caption with the legacy's name and
     description; pointing there (inside a legacy's abilities) now points at nothing, which also chose
@@ -389,6 +392,7 @@ legacies to the inner circle; neither shipped.)
   - Accelix's picture: an arrowhead with speed lines instead of a ball with speed lines.
   - Intangibility's picture: a purple player in dashes instead of a purple player in front of a brick
     wall. It is the same shape as Invisibility's (pale blue), told apart by colour.
+  - Push's picture: Pull's with the arrow pointing at the stone, instead of waves rolling out at a stone.
   - Novis and Kinetic Detonation show the legacy's picture (the dashed player, the burst) instead of
     Invisibility's and Charge's (their own drawings stay in the tool, unused). Teleport keeps its own.
 - Tests: the `radial` scenario checks that every ability has exactly one icon and no legacy has an icon
