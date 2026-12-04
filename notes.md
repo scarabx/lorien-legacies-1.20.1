@@ -70,12 +70,13 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **A GUI texture drawn with smoothing (`setFilter(true, ...)`) wraps at its edges**: anything touching
   one edge of the image bleeds in as a thin line at the opposite edge. `tools/gen_icons.py` keeps every
   icon inside a clear border for that reason (Flaming Hands' forearm showed a line above its flame).
-- **The icons are line icons, by the user's choice (4 Dec 2026), drawn like the Drones mod's remote
-  buttons**: `tools/gen_icons.py`, Pillow vector shapes drawn four times larger, then shrunk. Outlines
-  only, coloured by what they show, with a thin dark edge under every line for any background. Two
-  richer styles came first and were turned down as "too extravagant": soft shaded vector icons, and a
-  pixel-by-pixel painted set (a Swift noise and lighting painter, since removed). Do not bring back
-  shading, glow or texture.
+- **The radial menu's icons are line icons, by the user's choice (4 Dec 2026), drawn like the Drones
+  mod's remote buttons**: `tools/gen_icons.py`, Pillow vector shapes drawn four times larger, then shrunk.
+  Outlines only, coloured by what they show, with a thin dark edge under every line for any background.
+  Two richer styles came first and were turned down for these icons as "too extravagant": soft shaded
+  vector icons, and a pixel-by-pixel painted set (a Swift noise and lighting painter, since removed).
+  This is the user's current choice for the radial menu's icons only. It is not a rule for the mod's
+  other art (items, blocks, entities, particles, store pages), and the user may change it.
 - **Pillow's `joint="curve"` leaves pinholes** in thick lines, which showed as dark specks through the
   dark edge. `Icon.line` draws a disc at every point instead (round joins and ends).
 - **A dash's round ends eat into its gap**: gaps shorter than the line's width close up into a

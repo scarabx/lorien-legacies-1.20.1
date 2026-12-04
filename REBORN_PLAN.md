@@ -308,13 +308,14 @@ way of drawing) and makes these the same clear, cool way. So:
   engulfed in fire. Fireball: a ball-shaped flame, with the same tongues as the rest.
 - Every icon is redone this way, "cool and clear".
 
-**Built 4 Dec 2026:** all 32 icons redrawn by `tools/gen_icons.py` (Python and Pillow, as the Drones
+**Built 4 Dec 2026:** all 32 radial menu icons redrawn by `tools/gen_icons.py` (Python and Pillow, as the Drones
 remote's buttons are: vector shapes drawn four times larger and shrunk smoothly; the Swift painter is
 gone). Outlines only, about a sixteenth of the icon thick, each in its own colour: fire orange (inner
 flames amber), ice pale blue, water blue, Accelix gold, Avex white, Kinetic Detonation red-orange, Novis
 pale blue, Noxen green, Pondus violet, Regeneras pink-red, Sturma grey cloud and yellow bolt, Submari aqua,
 Telekinesis violet force with grey stone, Teletras purple, Ximic white with a rainbow. A thin dark edge
-lies under every line so it reads over sky and ground; no frames (piece 2 stands).
+lies under every line so it reads over sky and ground; no frames (piece 2 stands). This style is for the
+radial menu's icons only, not a rule for the mod's other art.
 - Fire: Lumen is a flame with three tongues reaching up and an inner flame. Fireball is a round ball of
   fire whose top breaks into three tongues, with an inner flame. Flaming Hands is a hand inside a tall
   flame, the tongues rising past its fingers. Human Fireball is a player inside the ball of fire.
