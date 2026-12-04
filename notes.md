@@ -119,11 +119,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_09_12 - changes in 26a16c0..cb4b081
+26_12_04_09_21 - changes in cb4b081..ca2ea4c
 
-Every icon in the radial menu is redrawn as a clean line icon, in the same way as the buttons on the Drones mod's remote: outlines only, no fills, each in the colour of what it shows (fire orange, ice pale blue, Noxen green, and so on), with a thin dark edge so it reads over sky and ground. The painted icons from the last update are gone.
-
-The fire icons have tongues of fire reaching up. Lumen is a flame. Fireball is a round ball of fire. Flaming Hands is a hand inside the flames. Human Fireball is a player inside a ball of fire. People are drawn as the game's blocky player.
+No change to the mod itself. The project's notes now say that the clean line-icon style is the current choice for the radial menu's icons only, not a rule for the rest of the mod's art, and that it can change.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
