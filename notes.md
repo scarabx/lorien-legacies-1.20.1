@@ -119,11 +119,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_09_53 - changes in b7ea535..a0f2994
+26_12_04_09_58 - changes in a0f2994..dd18fdd
 
-Noxen's ability is now called Night Vision (it was Night Sight), so the radial menu shows "Noxen: Night Vision". Only the shown name changed: worlds keep the ability as before.
-
-Tested with the radial autotest: 0 failures.
+No change to the mod itself. The plan now writes down the possible ways the radial menu could make room for more icons later (keep shrinking to fit, or use the inner circle for its own icons), as an open question; nothing of it is built.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
