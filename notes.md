@@ -122,10 +122,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_10_13 - changes in cfcf8b8..2436a39
+26_12_04_10_15 - changes in 2436a39..1c72104
 
-- Ximic's icon on the radial menu is now an infinity sign drawn in the colours of the other legacies.
-- Submari's icon and its Water Breathing ability's icon are now a fish breathing bubbles out of its mouth.
+- The fish on the Submari and Water Breathing icons now faces left, with bubbles rising from its mouth on the left.
 - Tested with the art autotest (0 failures).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
