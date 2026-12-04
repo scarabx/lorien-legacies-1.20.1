@@ -76,11 +76,11 @@ public final class Pondus {
             data.deflectTicks--;
         }
         if (Legacies.active(player, Ability.PONDUS_SKIN)) {
-            Stamina.spend(player, StaminaRules.SKIN_PER_TICK);
+            Stamina.drain(player, StaminaRules.SKIN_PER_TICK);
         }
         if (intangible(player)) {
             float factor = LegacyFlight.isInsideBlocks(player) ? StaminaRules.INTANGIBLE_IN_BLOCKS_FACTOR : 1.0F;
-            Stamina.spend(player, StaminaRules.INTANGIBLE_PER_TICK * factor);
+            Stamina.drain(player, StaminaRules.INTANGIBLE_PER_TICK * factor);
         }
         AttributeInstance attack = player.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attack != null) {

@@ -144,10 +144,26 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **1.20.1 has no `BlockTags.NON_FLAMMABLE_WOOD`** (only the item tag): `Scorch` tells burnable planks by
   `BlockState.ignitedByLava()` (crimson and warped planks have none).
 
+## Stamina settings and overexertion (piece 8) - `stamina/Stamina`, `stamina/StaminaSettings`
+
+- Overexertion pays with `setHealth`, never `hurt()`: a hurt would give the player half a second of
+  invulnerability per payment (flying while overexerting would make them immune to bullets), plus a flash,
+  knockback and armour taking it. Regeneras uses `spendForHealing` (never overexerts): healing paid in
+  health would be a free heal loop at the floor.
+- Impenetrable Skin blocks at `Player.hurt` HEAD, before vanilla's half-second hit window, so it pays for
+  every bullet of a burst, even those the window would have ignored (GVCR3 squads: 6-12 stamina a second).
+  Raised with the user, not changed.
+- GVCLib bullets (`EntityBBase`) override `onHit`, call `super.onHit` and then hurt the target themselves:
+  our `Projectile.onHit` bounce mixin cancels only the super call, so against Skin they bounce AND still
+  hit (Skin then blocks the hit and pays for it).
+- Tests: overexertion is on by default, so an empty bar no longer exhausts; a test of the empty-bar path
+  turns it off (`LorienAutotest.overexertion(false)`, `StaminaSettings.load()` after). A test that sets the
+  bar empty must also set `lastDrainTick` to now, or the bar starts coming back before the click.
+
 ## Autotest (`src/autotest`)
 
 - **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`, `fireball`,
-  `bigfireball`, `handfire`, `freepassives`** (`./gradlew runAutotest
+  `bigfireball`, `handfire`, `freepassives`, `overexertion`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the

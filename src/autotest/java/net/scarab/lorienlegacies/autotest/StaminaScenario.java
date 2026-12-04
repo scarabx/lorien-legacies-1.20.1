@@ -91,8 +91,9 @@ final class StaminaScenario {
                 check("regaining: stamina rising (" + fmt(serverStamina) + " to " + fmt(Legacies.data(player).stamina()) + ")",
                         Legacies.data(player).stamina() > serverStamina + 5.0F)));
 
-        // --- exhaustion
+        // --- exhaustion, at an empty bar (overexertion off: the overexertion scenario tests it)
         step("stamina: run out", 0, mc -> server(mc, (level, player) -> {
+            overexertion(false);
             LegacyData data = Legacies.data(player);
             data.setStamina(0.4F);
             data.setOn(Ability.PONDUS_SKIN, true);
@@ -111,6 +112,7 @@ final class StaminaScenario {
         step("stamina: recovered", 5, mc -> server(mc, (level, player) -> {
             check("recovered: legacies work again", Legacies.canUse(player));
             check("recovered: Skin stops hits again", !player.hurt(player.damageSources().generic(), 2.0F));
+            net.scarab.lorienlegacies.stamina.StaminaSettings.load();
             Legacies.data(player).setOn(Ability.PONDUS_SKIN, false);
             Legacies.data(player).setStamina(StaminaRules.MAX);
             player.setHealth(player.getMaxHealth());

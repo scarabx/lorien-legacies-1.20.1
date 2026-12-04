@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -17,6 +18,7 @@ import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.flight.LegacyFlight;
 import net.scarab.lorienlegacies.network.ServerNetwork;
+import net.scarab.lorienlegacies.stamina.StaminaSettings;
 
 /** Common start-up: content, packets, commands, and the events that keep a player's legacies with them. */
 public class LorienLegacies implements ModInitializer {
@@ -24,6 +26,9 @@ public class LorienLegacies implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // the stamina settings: read now, and again whenever a world starts (a pack maker may have changed them)
+        StaminaSettings.load();
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> StaminaSettings.load());
         ModContent.register();
         ServerNetwork.register();
         LegacyCommand.register();

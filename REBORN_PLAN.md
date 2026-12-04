@@ -8,14 +8,13 @@ keeps the old mod's behaviour (rebuilt on the new system) until they say otherwi
 **Where it stands (4 Dec 2026):** piece 1 (legacies as player data, the stamina bar, the radial menu) is
 built, tested and playtested. Piece 2 (an organic radial menu: icons only, a ripple in and out, a hum,
 icons drawn from scratch) is built and tested. Piece 3 (the stamina number styled like the experience
-level, a hum made from scratch, every icon redrawn) is built and tested; on 4 Dec 2026 the user turned the
-painted icons down as too extravagant, and every icon is now a clean coloured line icon (piece 3,
-"Built 4 Dec 2026"), waiting for the user's playtest. Piece 4 (ability icons only, no legacy icons; the
-layout unchanged) is built and tested, waiting for the user's playtest. Piece 5 (Lumen's fireball redone: a
-conjure, hover and throw animation, a new fireball, ash and molten deaths, all from scratch) is built
-and tested, waiting for the user's playtest. Piece 6 (a held fireball grows: shorter range, bigger
-blast, charred ground) is built and tested, waiting for the user's playtest. Piece 7 (the fire over
-the hand and the ball redrawn as flowing flame) is built and tested, waiting for the user's playtest. The
+level, a hum made from scratch, every icon redrawn as a clean coloured line icon) is built, tested and
+playtested: the user is happy with it (4 Dec 2026). Piece 4 (ability icons only, no legacy icons; the
+layout unchanged) is built, tested and playtested: the user is happy with it (4 Dec 2026). Pieces 5, 6 and 7 (Lumen's fireball
+redone, a held fireball grows, the fire on the hand and the ball redrawn as flowing flame) are built,
+tested and playtested: "I'm happy with how the fireballs work and look" (the user, 4 Dec 2026). Piece 8
+(stamina settings and overexertion) is built and tested, waiting for the user's playtest; ability leveling
+and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
 Stamina) are built and tested, waiting for the user's playtest. Then whatever the user picks from "Order
@@ -185,7 +184,8 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   (slowly at first, most midway): a ball thrown at once costs 12, a half-grown one 24, a full-grown one
   36. Holding a full-grown ball costs nothing more. If the stamina runs out while it grows, it stops
   growing where it is (you are exhausted) and can still be thrown at that size; a new one cannot be
-  conjured until you recover. Its description now reads "Click for a fireball, hold it to grow, click to
+  conjured until you recover. (Since piece 8, past an empty bar it grows on paid in health, and stops
+  at the overexertion floor.) Its description now reads "Click for a fireball, hold it to grow, click to
   throw; 12, up to 36 grown".
   - **Different from before, to check in playtesting:** the costs above; growing used to be free. A ball
     already on the hand is thrown even while exhausted (before, exhaustion blocked every click, so a ball
@@ -726,9 +726,91 @@ the fire spreads to the fingertips.
   from the side; the conjure reaches the hover on the server and throws nothing. The `bigfireball`
   scenario was run again for the grown ball in the new look: 0 failures in both.
 
+### Piece 8 (the user, 4 Dec 2026): stamina settings and overexertion
+
+**The user's words, condensed, every detail kept.**
+- Playtesting in their own modpack, with terrorist mobs (GVCR3: guerrillas with guns, armed vehicles),
+  stamina is sometimes enough, but with many abilities at once it runs out and they die very easily. In
+  the books, human conventional weapons had no effect on the Garde. Terrible, dangerous monsters will come
+  later, so more stamina everywhere would be overpowered against vanilla enemies.
+- "add config option to tune stamina loss/stamina return/stamina use and add overexertion". Asked: "does
+  that mean when reaching floor both legacy use and overexertion stops" - yes.
+- "tune this current specific pack so the stamina settings makes sense for it check the gvcr terrorist
+  mods code to see what would be best to tune stamina to".
+- Overexertion as Claude proposed it and the user took it: past zero you keep going and pay in health,
+  little health, never below a floor (about 3 hearts); at the floor every legacy stops and you are
+  exhausted as before.
+
+**Claude's choices (all for playtesting, all easy to change):**
+- A settings file, `config/lorienlegacies.properties`, written with its defaults and a comment on every
+  line the first time the game starts; read again whenever a world starts. Server side only: in
+  multiplayer the server's file counts. A value that cannot be read falls back to its default, with a
+  warning in the log. Settings (defaults = the old behaviour):
+  - `stamina.loss_multiplier` (1.0): "stamina loss", what abilities drain while they work (Avex flight,
+    Accelix, Novis, Impenetrable Skin's upkeep, Intangibility, Human Fireball, Move, Freeze Water's upkeep).
+  - `stamina.use_multiplier` (1.0): "stamina use", what an ability costs each time it is used (a fireball
+    and its growth, an iceball, a teleport, Push and Pull, Deflect, lightning, weather, a kinetic charge,
+    every hit of the hand abilities, Skin's share of each hit it stops, Freeze Water per block, Regeneras).
+  - `stamina.return_per_second` (5) and `stamina.return_delay_seconds` (1.5): "stamina return".
+  - `overexertion.enabled` (true), `overexertion.stamina_per_heart` (10: past zero, every 10 stamina an
+    ability would cost takes a heart instead), `overexertion.floor_hearts` (3).
+  The bar stays 100 (the maximum is for stamina growth, below). The costs written in the menu's
+  descriptions are the defaults; with a multiplier they are off by it.
+- Overexertion: what the bar cannot pay comes out of your health, as a cost (no hurt flash, knockback
+  or sound, armour and absorption hearts do not take it), never below the floor. The payment that
+  reaches the floor still goes through (as the last payment into an empty bar always has), and then you
+  are exhausted until 20 stamina, Night Vision and Water Breathing still working. Already at or under the
+  floor when the bar empties, you are exhausted at once. Regeneras never overexerts (it would heal you with
+  your own health): at an empty bar it exhausts you, as before. With `overexertion.enabled = false`
+  everything is as before. The stamina bar shows nothing new while you overexert; your hearts go down.
+
+**Tuned for the user's pack (GVCR3, read from its code, 4 Dec 2026):** a guerrilla has 20 health and an
+AK-47 (6 a bullet, bursts of 3 every 1.8 s, 30 blocks), an Uzi (4 a bullet, bursts of 3, 20 blocks) or an
+RPG-7 (40, capped at 20 against players by GVCR3's own setting); a veteran (40 health, from 20 minutes in)
+a PKM (8 a bullet, bursts of 10 every 3 s, 50 blocks), an anti-tank rifle, a flamethrower or a hammer;
+the technical truck's machine gun 3 a bullet. Their bullets are projectiles that hurt you directly, and
+GVCR3 leaves vanilla's half-second hit window on. **Found:** Impenetrable Skin stops a hit before that
+window is checked, so it pays 0.5 per damage point of every bullet, even the ones the window would have
+ignored: a squad's bursts cost it about 6 to 12 stamina a second, a full bar in 10 to 15 s. That is the
+main reason a fight against guerrillas empties the bar (asked of the user: should Skin pay only for hits
+that would land?). The pack's file (in the Prism instance's `config` folder): loss 0.75, use 0.5, return
+7.5 a second after 1.5 s, overexertion on at 10 a heart down to 3 hearts. Skin under a squad's fire then
+lasts about 15 to 28 s on the bar and 10 to 19 s more overexerting; a fireball costs 6 (up to 18 grown);
+flight costs a quarter less; an empty bar refills in about 13 s.
+
+- **Different from before, to check in playtesting:** past zero, abilities keep working and cost health
+  (1 heart per 10 stamina) down to 3 hearts, instead of stopping at once; only then are you exhausted.
+  The settings file is new; with its defaults everything else is as before. In the user's pack: the
+  tuned values above.
+- **Tests:** the new `overexertion` scenario: a missing settings file gives the defaults (the mod's own
+  numbers) and is written with every setting; a pack maker's values are read back; a value that cannot be
+  read, or is out of range, falls back to its default; the game wrote its own file. Use 0.5: a fireball
+  costs 6. Loss 2: Novis standing still drains twice as fast. Return 10 a second after 2 seconds: nothing
+  back after 1 second, then 10 a second. Overexertion: at an empty bar a fireball is still conjured, paid
+  in health, not exhausted, and its growth too, full grown; 3.5 hearts pay half a heart, stop at the
+  3-heart floor and exhaust you, the conjure still going through, nothing more paid after, the ball no
+  longer growing; under the floor nothing is paid and you are exhausted at once; Regeneras at an empty
+  bar exhausts you, never paying in health; with overexertion off an empty bar exhausts you as before.
+  The `stamina` and `bigfireball` scenarios were run again (their empty-bar checks with overexertion
+  off). One run, 4 Dec 2026: every check passed but two, the health after the conjure (17.8 for 17.6)
+  and after the growth (13.0 for 12.8): the test's empty bar had begun to come back (1 stamina) before
+  the click, so the fireball's 12 cost 11 in health, as the code should. The setup now holds the bar
+  empty; at the user's word ("leave tests i will test") it was not run again.
+
 ## New features
 
-Things the old mod never had. Empty so far.
+Things the old mod never had.
+
+- **Ability leveling and stamina growth (the user, 4 Dec 2026; planned, not built).** "I also want to add
+  growth, but I also want to add ability leveling where you need to get good at one ability before you
+  can get the next one. But I also want to add this that the more you use your powers, you get better
+  and your stamina lasts longer." The user asked whether stamina growth should wait for ability
+  leveling; Claude's advice, which the user then asked to be written here: build them together as one
+  piece, since both come from how much you use your powers (one practice count, balanced together);
+  growth built alone would have to be retuned when leveling comes. Open for the user to describe: what
+  "good at one ability" means and how it is measured, the order abilities unlock in (per legacy, or
+  across them), what a new player starts with, and what grows (the bar's size, its return, the costs).
+  The stamina settings (piece 8) stay as the pack maker's dial on top of it.
 
 ## Open questions
 
@@ -923,7 +1005,8 @@ backup. The user picks the order of what is left.
    every legacy rebuilt, the stamina bar and the radial menu, the autotest harness in the new names.
 2. **Built, waiting for playtest (piece 2, 3 Dec 2026):** the radial menu's look, sound and icons (see
    "Specifics").
-3. **Left, in the order the user picks:** stress and bestowal (with Telekinesis for everyone on joining);
+3. **Left, in the order the user picks:** ability leveling and stamina growth, together (see "New
+   features"); stress and bestowal (with Telekinesis for everyone on joining);
    inhibitors; inheritance items and the other items; chimaera; blocks, loot and recipes; the help
    command, the README and the store descriptions; any change the user wants to a single legacy.
 4. **Then:** release on 1.20.1 (version 1.0.0), merge `reborn` into `main`, then the 26.3 port, then the

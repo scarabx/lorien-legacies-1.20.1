@@ -26,7 +26,7 @@ public final class BodyLegacies {
     public static void tick(ServerPlayer player, LegacyData data) {
         novis(player, data);
         if (Legacies.active(player, Ability.REGENERAS_HEALING) && player.getHealth() < player.getMaxHealth()
-                && player.tickCount % REGENERAS_INTERVAL == 0 && Stamina.spend(player, StaminaRules.REGENERAS_PER_HEALTH)) {
+                && player.tickCount % REGENERAS_INTERVAL == 0 && Stamina.spendForHealing(player, StaminaRules.REGENERAS_PER_HEALTH)) {
             player.heal(1.0F);
         }
         // Submari's water breathing costs no stamina (LivingEntityMixin asks breathesUnderwater)
@@ -37,7 +37,7 @@ public final class BodyLegacies {
         float cost = data.speed > StaminaRules.NOVIS_MOVING_SPEED
                 ? StaminaRules.NOVIS_MOVING_PER_TICK + StaminaRules.NOVIS_PER_SPEED * (float) Math.min(data.speed, 1.0)
                 : StaminaRules.NOVIS_STILL_PER_TICK;
-        if (Legacies.active(player, Ability.NOVIS_INVISIBILITY) && Stamina.spend(player, cost)) {
+        if (Legacies.active(player, Ability.NOVIS_INVISIBILITY) && Stamina.drain(player, cost)) {
             player.setInvisible(true);
             data.novisApplied = true;
         } else if (data.novisApplied) {

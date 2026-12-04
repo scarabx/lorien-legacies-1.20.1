@@ -39,7 +39,7 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * nothing; a grown one burns a pig 4 blocks aside too and chars the ground round the burst: grass to
  * Charred Earth, stone to Scorched Stone, a log to a Charred Log (its direction kept), planks to Charred
  * Planks, while a flower and the short grass burn away. The growth is paid as it grows (the user, 4 Dec 2026):
- * 12 for the conjure, 36 in all full grown; on a short bar it stops growing when the stamina runs out, the
+ * 12 for the conjure, 36 in all full grown; on a short bar (overexertion off) it stops growing when the stamina runs out, the
  * same size on server and client, and that ball is still thrown, exhausted as you are. Screenshots go to
  * run-autotest/screenshots/bigfireball_*.
  */
@@ -266,8 +266,10 @@ final class BigFireballScenario {
         });
 
         // --- a short bar: 20 stamina pays the conjure (12) and a third of the growth; then it stops growing,
-        // the same size on both sides, and is thrown exhausted
+        // the same size on both sides, and is thrown exhausted (overexertion off: past an empty bar it would
+        // grow on, paid in health, which the overexertion scenario tests)
         step("bigfireball: a short bar", 2, mc -> server(mc, (level, player) -> {
+            overexertion(false);
             LegacyData data = Legacies.data(player);
             data.setExhausted(false);
             data.setStamina(StaminaRules.RECOVER_AT);
@@ -309,6 +311,7 @@ final class BigFireballScenario {
             server(mc, (level, player) -> {
                 LegacyData data = Legacies.data(player);
                 check("and the cast is done (" + serverCast(player).phase() + ")", !serverCast(player).active());
+                net.scarab.lorienlegacies.stamina.StaminaSettings.load();
                 data.setExhausted(false);
                 data.setStamina(StaminaRules.MAX);
             });

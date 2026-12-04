@@ -74,7 +74,7 @@ public final class Telekinesis {
         if (held == null || data.movedEntity == null || !data.movedEntity.equals(held.getUUID())) {
             release(player, data);
         }
-        if (held == null || !Stamina.spend(player, StaminaRules.MOVE_BASE_PER_TICK + StaminaRules.MOVE_PER_MASS_PER_TICK * Targeting.mass(held))) {
+        if (held == null || !Stamina.drain(player, StaminaRules.MOVE_BASE_PER_TICK + StaminaRules.MOVE_PER_MASS_PER_TICK * Targeting.mass(held))) {
             return;
         }
         Vec3 eye = player.getEyePosition();

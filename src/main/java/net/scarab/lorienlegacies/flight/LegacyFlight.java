@@ -140,7 +140,7 @@ public final class LegacyFlight {
                 player.onUpdateAbilities();
             }
             if (canAvex(player) && abilities.flying) {
-                Stamina.spend(player, StaminaRules.AVEX_BASE_PER_TICK + StaminaRules.AVEX_PER_SPEED * (float) data.speed);
+                Stamina.drain(player, StaminaRules.AVEX_BASE_PER_TICK + StaminaRules.AVEX_PER_SPEED * (float) data.speed);
             }
         }
     }

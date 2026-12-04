@@ -53,7 +53,7 @@ public final class Glacen {
 
     /** Freeze Water: the water under your feet and the water you look at turn to ice. */
     public static void tick(ServerPlayer player) {
-        if (!Legacies.active(player, Ability.GLACEN_FREEZE_WATER) || !Stamina.spend(player, StaminaRules.FREEZE_WATER_PER_TICK)) {
+        if (!Legacies.active(player, Ability.GLACEN_FREEZE_WATER) || !Stamina.drain(player, StaminaRules.FREEZE_WATER_PER_TICK)) {
             return;
         }
         freeze(player, player.blockPosition().below());

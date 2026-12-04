@@ -55,7 +55,8 @@ public class LorienAutotest implements ClientModInitializer {
             Map.entry("fireball", FireballScenario::build),
             Map.entry("bigfireball", BigFireballScenario::build),
             Map.entry("handfire", HandFireScenario::build),
-            Map.entry("freepassives", FreePassivesScenario::build));
+            Map.entry("freepassives", FreePassivesScenario::build),
+            Map.entry("overexertion", OverexertionScenario::build));
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());
@@ -266,6 +267,17 @@ public class LorienAutotest implements ClientModInitializer {
      * A flat, quiet test range high in the sky: day, clear, no mobs, the player in survival with full
      * health, no legacies and a full bar, standing on a stone pad at {@link #origin}.
      */
+    /**
+     * Overexertion on or off for a test of what an empty bar does without it (the settings as the game's
+     * file has them otherwise); StaminaSettings.load() puts the file's settings back.
+     */
+    static void overexertion(boolean on) {
+        net.scarab.lorienlegacies.stamina.StaminaSettings s = net.scarab.lorienlegacies.stamina.StaminaSettings.get();
+        net.scarab.lorienlegacies.stamina.StaminaSettings.set(new net.scarab.lorienlegacies.stamina.StaminaSettings(
+                s.lossMultiplier(), s.useMultiplier(), s.returnPerSecond(), s.returnDelaySeconds(), on,
+                s.staminaPerHeart(), s.floorHearts()));
+    }
+
     static void buildRange(ServerLevel level, ServerPlayer player, int length) {
         player.setGameMode(GameType.SURVIVAL);
         level.setDayTime(6000);

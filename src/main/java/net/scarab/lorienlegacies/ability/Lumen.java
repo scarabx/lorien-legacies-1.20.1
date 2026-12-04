@@ -174,7 +174,7 @@ public final class Lumen {
     /** Human Fireball: keeps you alight and sets fire to everything touching you. */
     public static void tick(ServerPlayer player, LegacyData data) {
         tickCast(player, data);
-        if (Legacies.active(player, Ability.LUMEN_HUMAN_FIREBALL) && Stamina.spend(player, StaminaRules.HUMAN_FIREBALL_PER_TICK)) {
+        if (Legacies.active(player, Ability.LUMEN_HUMAN_FIREBALL) && Stamina.drain(player, StaminaRules.HUMAN_FIREBALL_PER_TICK)) {
             if (!player.isOnFire()) {
                 player.setSecondsOnFire(100);
             }

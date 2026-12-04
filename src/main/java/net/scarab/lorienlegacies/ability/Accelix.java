@@ -37,7 +37,7 @@ public final class Accelix {
             }
         }
         if (running || swimBoost(player)) {
-            Stamina.spend(player, StaminaRules.ACCELIX_BASE_PER_TICK + StaminaRules.ACCELIX_PER_SPEED * (float) speed);
+            Stamina.drain(player, StaminaRules.ACCELIX_BASE_PER_TICK + StaminaRules.ACCELIX_PER_SPEED * (float) speed);
         }
     }
 
