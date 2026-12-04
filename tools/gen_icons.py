@@ -630,11 +630,13 @@ def force_arrow(i, towards_stone):
 
 
 def move(i):
-    # a stone lifted off the ground: an arrow up beneath it, the force ring it rests on
-    rock(i, 0.5, 0.3, 0.2, STONE, seed=6, cracks=False)
-    i.line([(0.5, 0.82), (0.5, 0.56)], FORCE, new=True)
-    i.line([(0.4, 0.65), (0.5, 0.54), (0.6, 0.65)], FORCE)
-    i.line(ring(0.5, 0.86, 0.3, 0.06), FORCE, THIN)
+    # a stone held by force, free to go any way: an arrow out from each of its sides (the user, 4 Dec 2026)
+    rock(i, 0.5, 0.5, 0.16, STONE, seed=6, cracks=False)
+    for k, (dx, dy) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
+        tip = (0.5 + dx * 0.41, 0.5 + dy * 0.41)
+        back = (tip[0] - dx * 0.09, tip[1] - dy * 0.09)
+        i.line([(0.5 + dx * 0.26, 0.5 + dy * 0.26), tip], FORCE, new=k == 0)
+        i.line([(back[0] - dy * 0.08, back[1] + dx * 0.08), tip, (back[0] + dy * 0.08, back[1] - dx * 0.08)], FORCE)
 
 
 def deflect(i):
