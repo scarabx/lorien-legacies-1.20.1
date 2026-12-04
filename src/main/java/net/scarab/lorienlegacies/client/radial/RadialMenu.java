@@ -36,8 +36,8 @@ import java.util.Map;
  * <p>Organic, not technological (REBORN_PLAN.md, piece 2): only the icons, in a circle, with no frames
  * or lines around them. Each legacy owns a direction: a passive on the inner circle, the other abilities
  * on the outer circle in the same direction, and the gaps between legacies tell the groups apart. Only
- * abilities are shown, never a legacy's own icon (piece 4); a legacy with one ability shows it with the
- * legacy's picture, and Ximic, with no ability, shows its own icon. What you
+ * abilities are shown, never a legacy's own icon (piece 4); Ximic, with no ability, shows its own icon.
+ * Some abilities' pictures are their legacy's (tools/gen_icons.py, SHARED). What you
  * point at, and what is switched on, glows softly in the legacy's colour. It opens like a ripple from
  * the centre outward and closes back into the centre, quickly, and never holds up the controls: you can
  * choose while it opens, and the camera is free the moment R is let go. Choosing hums.
@@ -104,13 +104,8 @@ public final class RadialMenu {
             return Mth.sin(angle) * radius;
         }
 
-        /** A legacy with one ability is that ability: it is shown with the legacy's picture. */
-        private boolean asLegacy() {
-            return ability == null || legacy.abilities().size() == 1;
-        }
-
         public ResourceLocation icon() {
-            return asLegacy() ? legacy.icon() : ability.icon();
+            return ability != null ? ability.icon() : legacy.icon();
         }
 
         /**

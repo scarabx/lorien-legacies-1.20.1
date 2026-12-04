@@ -55,7 +55,6 @@ BUBBLE = rgb(0x5CCBF5)
 FORCE = rgb(0xD088F2)
 STONE = rgb(0xC4BCCB)
 PORTAL = rgb(0xA66CFF)
-BRICK = rgb(0xA8A0B4)
 EDGE = (7, 9, 14)
 
 
@@ -406,10 +405,15 @@ def kinetic_detonation(i):
 
 def novis(i):
     # a player who is there and not there: drawn in dashes
+    dashed_player(i, GHOST)
+
+
+def dashed_player(i, colour):
+    """A whole player drawn in dashes, a thin line for the neck: Novis, and Intangibility in purple."""
     pts = player_path(0.5, 0.1, 0.8)
-    dashed(i, pts, GHOST, LINE, 0.06, 0.085)
+    dashed(i, pts, colour, LINE, 0.06, 0.085)
     u = 0.8 / 32
-    i.line([(0.5 - 4 * u, 0.1 + 8 * u), (0.5 + 4 * u, 0.1 + 8 * u)], GHOST, THIN)
+    i.line([(0.5 - 4 * u, 0.1 + 8 * u), (0.5 + 4 * u, 0.1 + 8 * u)], colour, THIN)
 
 
 def dashed(i, pts, colour, w, on, off, closed=True):
@@ -582,14 +586,8 @@ def impenetrable_skin(i):
 
 
 def intangibility(i):
-    # a player stepping straight through a brick wall
-    i.line(rounded(0.2, 0.22, 0.8, 0.82, 0.02), BRICK, THIN, closed=True)
-    for y in (0.37, 0.52, 0.67):
-        i.line([(0.2, y), (0.8, y)], BRICK, THIN * 0.8)
-    for row, y0 in enumerate((0.22, 0.37, 0.52, 0.67)):
-        for x in ((0.35, 0.65) if row % 2 == 0 else (0.5,)):
-            i.line([(x, y0), (x, y0 + 0.15)], BRICK, THIN * 0.8)
-    player(i, 0.5, 0.1, 0.8, HEAVY, hide=False)
+    # a player with nothing solid about them: in dashes like Novis, in Pondus's purple (the user, 4 Dec 2026)
+    dashed_player(i, HEAVY)
 
 
 def lightning(i):
@@ -665,9 +663,12 @@ ICONS = [
     ("telekinesis.deflect", deflect), ("teletras.teleport", teleport),
 ]
 
-# a passive ability shares its legacy's picture
-PASSIVES = {"accelix.speed": "accelix", "avex.flight": "avex", "noxen.sight": "noxen",
-            "regeneras.healing": "regeneras", "submari.breathing": "submari"}
+# abilities that show their legacy's picture: the passives, and by the user's choice (4 Dec 2026)
+# Novis's and Kinetic Detonation's one ability. Their own drawings above stay in ICONS but are not
+# written while they are listed here, so taking one out brings its own picture back.
+SHARED = {"accelix.speed": "accelix", "avex.flight": "avex", "noxen.sight": "noxen",
+          "regeneras.healing": "regeneras", "submari.breathing": "submari",
+          "novis.invisibility": "novis", "kinetic_detonation.charge": "kinetic_detonation"}
 
 
 def shrink(big):
@@ -684,16 +685,16 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     made = []
     for name, draw in ICONS:
-        if only and name not in only:
+        if (only and name not in only) or name in SHARED:
             continue
         icon = Icon()
         draw(icon)
         big = render(icon)
         img = shrink(big)
         img.save(os.path.join(OUT, name + ".png"))
-        for passive, legacy in PASSIVES.items():
+        for ability, legacy in SHARED.items():
             if legacy == name:
-                img.save(os.path.join(OUT, passive + ".png"))
+                img.save(os.path.join(OUT, ability + ".png"))
         if only:
             os.makedirs(BIG, exist_ok=True)
             big.save(os.path.join(BIG, name + ".png"))

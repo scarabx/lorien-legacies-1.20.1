@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
  * player's data switches on. The id is saved with the player, so it must never change.
  */
 public enum Ability {
-    // Passives: switched on when the legacy is gained; on the menu's inner circle, with the legacy's picture and name
+    // Passives: switched on when the legacy is gained; on the menu's inner circle, with the legacy's picture
     ACCELIX_SPEED("accelix.speed", Legacy.ACCELIX, Kind.PASSIVE),
     AVEX_FLIGHT("avex.flight", Legacy.AVEX, Kind.PASSIVE),
     NOXEN_SIGHT("noxen.sight", Legacy.NOXEN, Kind.PASSIVE),
@@ -66,7 +66,7 @@ public enum Ability {
         this.kind = kind;
     }
 
-    /** Its picture on the radial menu (drawn by tools/gen_icons.py; a passive's is its legacy's). */
+    /** Its picture on the radial menu (drawn by tools/gen_icons.py; some are their legacy's, see SHARED there). */
     public ResourceLocation icon() {
         return new ResourceLocation(LorienLegacies.MOD_ID, "textures/gui/icons/" + id + ".png");
     }

@@ -322,7 +322,7 @@ radial menu's icons only, not a rule for the mod's other art.
   flame, the tongues rising past its fingers. Human Fireball is a player inside the ball of fire.
 - People are drawn as the game's blocky player (head, body, arms, legs): Novis (in dashes), Invisibility
   (whole on the left, dashes on the right), Intangibility (in front of a brick wall, the bricks showing
-  through), Teleport (stepping out of a portal), Human Fireball.
+  through; since piece 4 a purple player in dashes, no wall), Teleport (stepping out of a portal), Human Fireball.
 - The rest: Accelix a ball with speed lines (an arrowhead since piece 4); Avex a raised wing; Glacen three ice crystals; Iceball a
   snowflake in a ball; Icicles three spikes; Ice Hands a hand with a snowflake; Freeze Water a curling
   wave and a snowflake; Kinetic Detonation a burst within a burst; Charge a cracked stone with sparks;
@@ -342,7 +342,7 @@ everything in), and keep the pointed-at symbol showing in the middle. A legacy w
 legacy and ability are the same thing, keeps one icon, named after the legacy ("noxen has one ability
 icon called noxen"; Accelix, Noxen, Novis). Novis is turned around: its one icon shows the legacy's
 picture (the player all in dashes), not Invisibility's (half whole, half dashes); Kinetic Detonation and
-Teletras likewise show the legacy's picture. Lumen (several abilities) has no Lumen icon, just its
+Teletras likewise show the legacy's picture (Teletras taken back the same day, see below). Lumen (several abilities) has no Lumen icon, just its
 abilities. The layout is NOT changed by any of this: which circle an icon is on stays as it was.
 (Claude misread this twice the same day - first as one single circle, then as moving the one-ability
 legacies to the inner circle; neither shipped.)
@@ -353,9 +353,12 @@ legacies to the inner circle; neither shipped.)
   the passive legacies' one icon (Accelix, Avex, Noxen, Regeneras, Submari) on the inner circle, every
   other ability on the outer circle. Ximic, which has no ability, keeps its one icon on the inner circle
   (choosing it does nothing, as before).
-- A legacy with one ability (Accelix, Avex, Noxen, Regeneras, Submari, Novis, Kinetic Detonation,
-  Teletras): its icon shows the legacy's picture. Legacies with several abilities show each ability's
-  own picture. The name above the menu: see "next" below.
+- A legacy with one ability (Accelix, Avex, Noxen, Regeneras, Submari, Novis, Kinetic Detonation):
+  its icon shows the legacy's picture. Teletras's Teleport shows its own picture again (the user's
+  change of mind, below). Legacies with several abilities show each ability's own picture. Which
+  abilities share their legacy's picture is set in `tools/gen_icons.py` (`SHARED`), which writes their
+  picture files as copies of the legacy's; the menu just shows each ability's own file. The name above
+  the menu: see "next" below.
 - Unchanged: the circles and every icon's place and size, each legacy's direction and the gaps, the
   symbol in the middle when pointing, the ripple, the glow, the controls.
 - **The user, 4 Dec 2026, next:** the name shown above the menu is where, and how, it shows which
@@ -367,6 +370,13 @@ legacies to the inner circle; neither shipped.)
   And Accelix: "stripes with an arrow", not with a circle - only the arrow's head, no stem, "a triangle
   with its sharp side pointing to the right". Built: the ball is now an outlined triangle pointing right,
   the three speed lines behind it (Accelix and its Superspeed share the picture).
+  Then: "I made a mistake when I said to turn around the teleport ability symbol with the Teletras
+  legacy logo, as it is more unclear. Actually revert that one back to the one with a player with a
+  portal behind it." Built: Teleport shows its own picture again (the player stepping out of a portal).
+  Then Pondus's Intangibility: "I don't like how it looks. Make it not have that weird square thing
+  behind the player body ... keep it purple, but make it have broken lines ... a purple player that has
+  broken lines like invisibility." Built: the brick wall is gone; Intangibility is the whole player in
+  dashes, the same drawing as Invisibility's picture on the menu (Novis's), in Pondus's purple.
 - **Different from before, to check in playtesting:**
   - The eight legacy icons above are gone, and with them the caption with the legacy's name and
     description; pointing there (inside a legacy's abilities) now points at nothing, which also chose
@@ -377,13 +387,15 @@ legacies to the inner circle; neither shipped.)
     and Noxen's description with it. Only the shown name: its saved id stays `noxen.sight`, so worlds
     keep it.
   - Accelix's picture: an arrowhead with speed lines instead of a ball with speed lines.
-  - Novis, Kinetic Detonation and Teletras show the legacy's picture (the dashed player, the burst, the
-    spiral) instead of Invisibility's, Charge's and Teleport's, which are no longer used (the files stay).
+  - Intangibility's picture: a purple player in dashes instead of a purple player in front of a brick
+    wall. It is the same shape as Invisibility's (pale blue), told apart by colour.
+  - Novis and Kinetic Detonation show the legacy's picture (the dashed player, the burst) instead of
+    Invisibility's and Charge's (their own drawings stay in the tool, unused). Teleport keeps its own.
 - Tests: the `radial` scenario checks that every ability has exactly one icon and no legacy has an icon
-  of its own (Ximic aside), that the one-ability legacies show the legacy's picture and every name reads
-  "Legacy: Ability" (checked on "Lumen: Fireball", "Accelix: Superspeed", "Novis: Invisibility"), what
-  pointing in each direction lands on, and that choosing Novis turns invisibility on; `art` checks the
-  new Accelix picture. Screenshots: radial_all and radial_one_ability (pointing at Novis).
+  of its own (Ximic aside), that every name reads "Legacy: Ability" (checked on "Lumen: Fireball",
+  "Accelix: Superspeed", "Noxen: Night Vision", "Novis: Invisibility"), what pointing in each direction
+  lands on, and that choosing Novis turns invisibility on; `art` checks the new Accelix picture and that
+  the passives, Invisibility and Charge show their legacy's picture while Teleport shows its own. Screenshots: radial_all and radial_one_ability (pointing at Novis).
 
 #### Possible options: room for more icons (open question 11, not built)
 
