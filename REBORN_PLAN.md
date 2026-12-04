@@ -5,11 +5,12 @@ it here, codes it on the branch `reborn`, runs focused automated tests, and repo
 what the tests found. The user play-tests and gives the next piece. What the user has not described yet
 keeps the old mod's behaviour (rebuilt on the new system) until they say otherwise.
 
-**Where it stands (3 Dec 2026):** piece 1 (legacies as player data, the stamina bar, the radial menu) is
+**Where it stands (4 Dec 2026):** piece 1 (legacies as player data, the stamina bar, the radial menu) is
 built, tested and playtested. Piece 2 (an organic radial menu: icons only, a ripple in and out, a hum,
 icons drawn from scratch) is built and tested. Piece 3 (the stamina number styled like the experience
-level, a hum made from scratch, every icon repainted realistic and flowing) is built and tested, waiting
-for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
+level, a hum made from scratch, every icon redrawn) is built and tested; on 4 Dec 2026 the user turned the
+painted icons down as too extravagant, and every icon is now a clean coloured line icon (piece 3,
+"Built 4 Dec 2026"), waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -238,7 +239,7 @@ Described on 1 Dec, settled and built on 3 Dec 2026 (below).
   controls at once while the icons fade back into the centre, outer circle first (about 0.15 s).
 - *Centre:* your stamina as a number (styled like the experience level, in blue: see the user's answer
   below), or the icon you point at, larger; no disc around it.
-- *Icons:* all 32 drawn from scratch by `tools/gen_icons.py` (repainted in piece 3 by `tools/gen_icons.swift`; each passive shares its legacy's): soft
+- *Icons:* all 32 drawn from scratch by `tools/gen_icons.py` (repainted in piece 3, then redrawn as line icons on 4 Dec 2026; each passive shares its legacy's): soft
   gradients lit from the top left, a gentle bevel and a dark outline of their own. Minecraft's item
   textures are no longer used on the menu.
 - *Sound:* choosing hums, a little lower when it switches something off. **For now it is Minecraft's own
@@ -284,7 +285,7 @@ The dark outline keeps it readable on any sky or ground without a disc behind it
 **Built 3 Dec 2026 (piece 3):**
 - The hum: synthesized by `tools/gen_sounds.py` (a soft low tone with a breathy rise and fall), encoded
   with `oggenc`; played at 0.25 volume so it is about as loud as the old Respawn Anchor sound was.
-- The icons: all 32 pictures repainted by `tools/gen_icons.swift` (the old Python generator is gone).
+- The icons: all 32 pictures repainted by a Swift painter (since replaced, see 4 Dec 2026 below).
   Painted pixel by pixel at 512 px and shrunk to 128: fire from a turbulence shader with irregular tongues
   rising (Lumen, Fireball, Flaming Hands, Human Fireball, the explosion), billowing lit clouds (Sturma,
   Weather), frosted cracked ice and crystals (Glacen and its four), rough stone (Pondus, the telekinesis
@@ -295,6 +296,41 @@ The dark outline keeps it readable on any sky or ground without a disc behind it
   changed. Whether they read well at menu size, and which (if any) still look too sharp or too busy.
 - Tests: `art` (every icon 128 by 128 with a clear border and a picture on it; the hum decodes as Ogg
   Vorbis) and `centre` (the number's colour, outline and red when exhausted), plus `radial` again.
+
+**The user, 4 Dec 2026, after seeing piece 3's painted icons:** they are "some of the best, but it's still
+not what I want. It is too extravagant." "Visually stunning" never meant moving, fancy or complicated: "I
+just mean very clear and look cool." The icons must be "accurate icons, button icons", in almost the same
+style as the buttons on the Drones mod's remote: Claude revisits how those were made (the tools and the
+way of drawing) and makes these the same clear, cool way. So:
+- **Outlines only, no solid fills**, each outline coloured by what it is - fire in orange outlines.
+- **Fire:** tongues of fire extending upward, in every fire icon. Lumen is a flame like that. Human
+  Fireball: a human player figure inside that fire ("the flame of tongues thing"). Flaming Hands: a hand
+  engulfed in fire. Fireball: a ball-shaped flame, with the same tongues as the rest.
+- Every icon is redone this way, "cool and clear".
+
+**Built 4 Dec 2026:** all 32 icons redrawn by `tools/gen_icons.py` (Python and Pillow, as the Drones
+remote's buttons are: vector shapes drawn four times larger and shrunk smoothly; the Swift painter is
+gone). Outlines only, about a sixteenth of the icon thick, each in its own colour: fire orange (inner
+flames amber), ice pale blue, water blue, Accelix gold, Avex white, Kinetic Detonation red-orange, Novis
+pale blue, Noxen green, Pondus violet, Regeneras pink-red, Sturma grey cloud and yellow bolt, Submari aqua,
+Telekinesis violet force with grey stone, Teletras purple, Ximic white with a rainbow. A thin dark edge
+lies under every line so it reads over sky and ground; no frames (piece 2 stands).
+- Fire: Lumen is a flame with three tongues reaching up and an inner flame. Fireball is a round ball of
+  fire whose top breaks into three tongues, with an inner flame. Flaming Hands is a hand inside a tall
+  flame, the tongues rising past its fingers. Human Fireball is a player inside the ball of fire.
+- People are drawn as the game's blocky player (head, body, arms, legs): Novis (in dashes), Invisibility
+  (whole on the left, dashes on the right), Intangibility (in front of a brick wall, the bricks showing
+  through), Teleport (stepping out of a portal), Human Fireball.
+- The rest: Accelix a ball with speed lines; Avex a raised wing; Glacen three ice crystals; Iceball a
+  snowflake in a ball; Icicles three spikes; Ice Hands a hand with a snowflake; Freeze Water a curling
+  wave and a snowflake; Kinetic Detonation a burst within a burst; Charge a cracked stone with sparks;
+  Noxen a cat's eye; Pondus a cracked boulder on bending ground; Impenetrable Skin a shield of six-sided
+  plates; Regeneras a heart with a plus; Sturma a cloud with a bolt; Lightning a bolt; Weather sun, cloud
+  and rain; Submari bubbles; Telekinesis a stone in a ring of force; Push, Pull, Move and Deflect force
+  waves, arrows and a stone; Teletras a spiral; Ximic a prism splitting light.
+- **For the user to check in playtesting:** whether this is the clear, cool button look meant, and which
+  icons (if any) still need changing. Claude's own reading of "a human player icon" is the game's blocky
+  player.
 
 ## New features
 

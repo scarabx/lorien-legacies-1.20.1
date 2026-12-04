@@ -68,21 +68,21 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 ## Radial menu and its art
 
 - **A GUI texture drawn with smoothing (`setFilter(true, ...)`) wraps at its edges**: anything touching
-  one edge of the image bleeds in as a thin line at the opposite edge. `tools/gen_icons.swift` keeps every
-  icon inside a 5% clear border for that reason (Flaming Hands' forearm showed a line above its flame),
-  and fades glow out before its 512 px canvas's edge (`softenBorder`), or glows and rays end in a hard cut.
-- **The icons are painted, not drawn: `tools/gen_icons.swift`** (`swiftc -O tools/gen_icons.swift -o
-  build/gen_icons && build/gen_icons [names]`; names also write 512 px copies to `build/icons_big/`).
-  Core Graphics only makes masks; every pixel is worked out in floats (noise, a height map lit from the
-  top left, a fire shader). Swift because pure Python per-pixel work at 512 px is far too slow;
-  Core Graphics alone gave the "sharp, perfect" vector look the user rejected.
-- **Noise in a height map makes a soft thing look like crumbly rock.** Clouds first took their height
-  from the same noise as their wispy edge and came out as stone; their height is now a soft maximum of
-  ball-shaped puffs (each with smaller billows on top), and noise only touches the edge and the colour.
-- **The faint end of a colour ramp spreads wide**: a fire or trail ramp whose lowest stop is a dark colour
-  with some alpha paints a dirty haze over the whole area the noise reaches (the speed icon showed a
-  dark square). Keep the faint stops bright, limit the noise to near the shape, and subtract a little
-  from exponential glows so they end inside the picture.
+  one edge of the image bleeds in as a thin line at the opposite edge. `tools/gen_icons.py` keeps every
+  icon inside a clear border for that reason (Flaming Hands' forearm showed a line above its flame).
+- **The icons are line icons, by the user's choice (4 Dec 2026), drawn like the Drones mod's remote
+  buttons**: `tools/gen_icons.py`, Pillow vector shapes drawn four times larger, then shrunk. Outlines
+  only, coloured by what they show, with a thin dark edge under every line for any background. Two
+  richer styles came first and were turned down as "too extravagant": soft shaded vector icons, and a
+  pixel-by-pixel painted set (a Swift noise and lighting painter, since removed). Do not bring back
+  shading, glow or texture.
+- **Pillow's `joint="curve"` leaves pinholes** in thick lines, which showed as dark specks through the
+  dark edge. `Icon.line` draws a disc at every point instead (round joins and ends).
+- **A dash's round ends eat into its gap**: gaps shorter than the line's width close up into a
+  notched solid line (Novis's dashes did). Keep gaps wider than the line.
+- **Shapes that overlap are outlined as one** (`Icon.outline`: the band along every shape's edge minus
+  each shape shrunk by half the line), so a hand or a cloud has no lines inside it. The shapes must
+  overlap by more than a line's width, or a seam shows.
 - **`RadialMenu.isOpen()` is input, `isVisible()` is drawing.** The menu stops taking the mouse the moment
   R is let go, but keeps drawing while it fades back into the centre; the crosshair, the mouse hook and
   the click rules all ask `isOpen`.
