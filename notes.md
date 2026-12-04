@@ -122,11 +122,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_10_07 - changes in 9f20eee..cfcf8b8
+26_12_04_10_13 - changes in cfcf8b8..2436a39
 
-Move's icon on the radial menu is now a stone with a purple arrow pointing out from each of its four sides, instead of a stone lifted by an arrow above a ring.
-
-Tested with the art autotest: 0 failures.
+- Ximic's icon on the radial menu is now an infinity sign drawn in the colours of the other legacies.
+- Submari's icon and its Water Breathing ability's icon are now a fish breathing bubbles out of its mouth.
+- Tested with the art autotest (0 failures).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
