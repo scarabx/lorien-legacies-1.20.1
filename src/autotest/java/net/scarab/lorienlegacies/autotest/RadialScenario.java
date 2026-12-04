@@ -21,11 +21,11 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 /**
  * The radial menu: holding the key opens it, the mouse steers its pointer (and not the camera),
  * letting go chooses, a left click chooses and stays open, only abilities are shown and never a legacy's
- * own icon (a legacy with one ability shows it with the legacy's picture and name), every legacy fits on
- * one screen without icons touching, it fades in and out without holding up the controls, every icon and
- * the choose hum exist, and a chosen left-click ability fires on a left click only while the menu is
- * shut. Screenshots: radial_opening (mid-ripple), radial_hover, radial_all, radial_one_ability (Novis),
- * radial_exhausted.
+ * own icon (a legacy with one ability shows it with the legacy's picture; names read "Legacy: Ability"),
+ * every legacy fits on one screen without icons touching, it fades in and out without holding up the
+ * controls, every icon and the choose hum exist, and a chosen left-click ability fires on a left click
+ * only while the menu is shut. Screenshots: radial_opening (mid-ripple), radial_hover, radial_all,
+ * radial_one_ability (Novis), radial_exhausted.
  */
 final class RadialScenario {
     private RadialScenario() {
@@ -39,8 +39,8 @@ final class RadialScenario {
     /**
      * Piece 4, abilities only: every ability of the player's legacies has exactly one icon, in the same
      * place as before (a passive on the inner circle, the rest on the outer), and no legacy has an icon
-     * of its own except Ximic, which has no ability. A legacy with one ability shows the legacy's picture
-     * and name, the rest their own. Pointing: an inner icon answers on both circles, an outer icon on
+     * of its own except Ximic, which has no ability. A legacy with one ability shows the legacy's picture,
+     * the rest their own; every ability is named "Legacy: Ability". Pointing: an inner icon answers on both circles, an outer icon on
      * the outer circle, and inside a legacy with no inner icon nothing answers.
      */
     private static void checkAbilitiesOnly(RadialMenu.Layout layout, LegacyData data, String who) {
@@ -58,10 +58,10 @@ final class RadialScenario {
         for (RadialMenu.Entry e : layout.entries()) {
             boolean asLegacy = e.ability() == null || e.legacy().abilities().size() == 1;
             looks &= e.icon().equals(asLegacy ? e.legacy().icon() : e.ability().icon())
-                    && e.name().getString().equals(asLegacy ? e.legacy().displayName().getString()
+                    && e.name().getString().equals(e.ability() == null ? e.legacy().displayName().getString()
                     : e.legacy().displayName().getString() + ": " + e.ability().displayName().getString());
         }
-        check(who + ": one-ability legacies show the legacy's picture and name, the rest their own picture and \"Legacy: Ability\"", looks);
+        check(who + ": one-ability legacies show the legacy's picture, the rest their own; every name is \"Legacy: Ability\"", looks);
         boolean picks = true;
         for (RadialMenu.Group group : layout.groups()) {
             float middle = layout.startAngle() + (group.start() + group.span() / 2.0F) * layout.slotAngle();
@@ -156,8 +156,9 @@ final class RadialScenario {
         step("radial: open for Novis", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(true));
         step("radial: point at Novis", 2, mc -> {
             RadialMenu.Entry novis = entry(mc, Ability.NOVIS_INVISIBILITY);
-            check("Novis is one icon on the outer circle, with the legacy's picture and name", !novis.inner()
-                    && novis.icon().equals(Legacy.NOVIS.icon()) && novis.name().getString().equals("Novis"));
+            check("Novis is one icon on the outer circle, with the legacy's picture, named \"Novis: Invisibility\" ("
+                    + novis.name().getString() + ")", !novis.inner()
+                    && novis.icon().equals(Legacy.NOVIS.icon()) && novis.name().getString().equals("Novis: Invisibility"));
             RadialMenu.pointAt(novis);
         });
         step("radial: let go on Novis", 1, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
@@ -199,6 +200,8 @@ final class RadialScenario {
         step("radial: everything fits", 12, mc -> {
             RadialMenu.Layout layout = RadialMenu.layout(Legacies.data(mc.player));
             checkAbilitiesOnly(layout, Legacies.data(mc.player), "every legacy");
+            check("Accelix's icon is named \"Accelix: Superspeed\" (" + entry(mc, Ability.ACCELIX_SPEED).name().getString() + ")",
+                    entry(mc, Ability.ACCELIX_SPEED).name().getString().equals("Accelix: Superspeed"));
             // the closest pair on each circle, against that circle's icon size plus a little room
             double closestInner = Double.MAX_VALUE;
             double closestOuter = Double.MAX_VALUE;

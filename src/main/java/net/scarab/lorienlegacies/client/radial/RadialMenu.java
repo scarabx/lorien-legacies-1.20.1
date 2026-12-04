@@ -37,7 +37,7 @@ import java.util.Map;
  * or lines around them. Each legacy owns a direction: a passive on the inner circle, the other abilities
  * on the outer circle in the same direction, and the gaps between legacies tell the groups apart. Only
  * abilities are shown, never a legacy's own icon (piece 4); a legacy with one ability shows it with the
- * legacy's picture and name, and Ximic, with no ability, shows its own icon. What you
+ * legacy's picture, and Ximic, with no ability, shows its own icon. What you
  * point at, and what is switched on, glows softly in the legacy's colour. It opens like a ripple from
  * the centre outward and closes back into the centre, quickly, and never holds up the controls: you can
  * choose while it opens, and the camera is free the moment R is let go. Choosing hums.
@@ -104,7 +104,7 @@ public final class RadialMenu {
             return Mth.sin(angle) * radius;
         }
 
-        /** A legacy with one ability is that ability: it is shown with the legacy's picture and name. */
+        /** A legacy with one ability is that ability: it is shown with the legacy's picture. */
         private boolean asLegacy() {
             return ability == null || legacy.abilities().size() == 1;
         }
@@ -115,10 +115,10 @@ public final class RadialMenu {
 
         /**
          * The name above the menu while this is pointed at, which also says whose it is: "Lumen:
-         * Fireball"; a legacy with one ability is just the legacy's name.
+         * Fireball", "Accelix: Superspeed"; a legacy with no ability (Ximic) is just its own name.
          */
         public Component name() {
-            return asLegacy() ? legacy.displayName()
+            return ability == null ? legacy.displayName()
                     : Component.translatable("menu.lorienlegacies.name", legacy.displayName(), ability.displayName());
         }
 

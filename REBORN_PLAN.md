@@ -354,13 +354,16 @@ legacies to the inner circle; neither shipped.)
   other ability on the outer circle. Ximic, which has no ability, keeps its one icon on the inner circle
   (choosing it does nothing, as before).
 - A legacy with one ability (Accelix, Avex, Noxen, Regeneras, Submari, Novis, Kinetic Detonation,
-  Teletras): its icon shows the legacy's picture, and the legacy's name is shown above the menu when
-  pointed at. Legacies with several abilities show each ability's own picture and name.
+  Teletras): its icon shows the legacy's picture. Legacies with several abilities show each ability's
+  own picture. The name above the menu: see "next" below.
 - Unchanged: the circles and every icon's place and size, each legacy's direction and the gaps, the
   symbol in the middle when pointing, the ripple, the glow, the controls.
 - **The user, 4 Dec 2026, next:** the name shown above the menu is where, and how, it shows which
   legacy an ability belongs to: "the legacy name, colon, and the ability name". Built: "Lumen: Fireball",
   "Glacen: Ice Hands"; a legacy with one ability stays just the legacy's name ("Noxen"), as asked above.
+  Then, the same day: one-ability legacies too - "accelix: superspeed / noxen: night vision etc". Built:
+  every ability is named "Legacy: Ability" ("Accelix: Superspeed", "Noxen: Night Sight", "Novis:
+  Invisibility"); only Ximic, with no ability, is just "Ximic". Their pictures stay the legacy's.
   And Accelix: "stripes with an arrow", not with a circle - only the arrow's head, no stem, "a triangle
   with its sharp side pointing to the right". Built: the ball is now an outlined triangle pointing right,
   the three speed lines behind it (Accelix and its Superspeed share the picture).
@@ -368,16 +371,16 @@ legacies to the inner circle; neither shipped.)
   - The eight legacy icons above are gone, and with them the caption with the legacy's name and
     description; pointing there (inside a legacy's abilities) now points at nothing, which also chose
     nothing before.
-  - Names above the menu: "Legacy: Ability" for legacies with several abilities ("Lumen: Fireball", was
-    "Fireball"); Accelix, Avex, Noxen, Regeneras, Submari, Novis, Kinetic Detonation and Teletras instead
-    of Superspeed, Flight, Night Sight, Regeneration, Water Breathing, Invisibility, Charge and Teleport.
-    The line under the name (on or off, what it does) is unchanged.
+  - Names above the menu: "Legacy: Ability" for every ability ("Lumen: Fireball", "Accelix: Superspeed";
+    they were "Fireball", "Superspeed"). The line under the name (on or off, what it does) is unchanged.
+    Noxen's ability is named Night Sight in the mod (the user said "night vision"); unchanged unless the
+    user wants it renamed.
   - Accelix's picture: an arrowhead with speed lines instead of a ball with speed lines.
   - Novis, Kinetic Detonation and Teletras show the legacy's picture (the dashed player, the burst, the
     spiral) instead of Invisibility's, Charge's and Teleport's, which are no longer used (the files stay).
 - Tests: the `radial` scenario checks that every ability has exactly one icon and no legacy has an icon
-  of its own (Ximic aside), that the one-ability legacies show the legacy's picture and name and the rest
-  "Legacy: Ability" (checked on "Lumen: Fireball"), what
+  of its own (Ximic aside), that the one-ability legacies show the legacy's picture and every name reads
+  "Legacy: Ability" (checked on "Lumen: Fireball", "Accelix: Superspeed", "Novis: Invisibility"), what
   pointing in each direction lands on, and that choosing Novis turns invisibility on; `art` checks the
   new Accelix picture. Screenshots: radial_all and radial_one_ability (pointing at Novis).
 
