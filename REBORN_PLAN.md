@@ -15,7 +15,10 @@ layout unchanged) is built and tested, waiting for the user's playtest. Piece 5 
 conjure, hover and throw animation, a new fireball, ash and molten deaths, all from scratch) is built
 and tested, waiting for the user's playtest. Piece 6 (a held fireball grows: shorter range, bigger
 blast, charred ground) is built and tested, waiting for the user's playtest. Piece 7 (the fire over
-the hand and the ball redrawn as flowing flame) is built and tested, waiting for the user's playtest. Then whatever the user picks from "Order
+the hand and the ball redrawn as flowing flame) is built and tested, waiting for the user's playtest. The
+stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
+caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
+Stamina) are built and tested, waiting for the user's playtest. Then whatever the user picks from "Order
 of work" at the bottom.
 
 **Where the user's specifics go:**
@@ -100,7 +103,8 @@ change.
   (passive, switch, left-click, right-click, one-shot); the radial menu, the packets and the cancel rules
   are built from that list (the help text will be too, when it is rebuilt). Two packets, Choose and Click,
   replace the old ~27 packet ids. The radial menu shows only abilities you actually have.
-- **One gate** (`Legacies.canUse`): alive, not a spectator, not exhausted. Inhibition joins it when the
+- **One gate** (`Legacies.canUse`): alive, not a spectator, not exhausted (a free ability, `Ability.free`,
+  works on while exhausted). Inhibition joins it when the
   inhibitors are rebuilt.
 - **Client code only on the client.** Nothing client-side in the common initializer or common mixins (Avex
   crashed a dedicated server this way until Dec 2026; the old mod's wrist-wrapped dagger on `main` still
@@ -150,11 +154,13 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   While exhausted the bar dims and pulses. Not shown in creative, where legacies cost nothing.
 - *Regaining:* starts 1.5 s after the last drain, 5 a second (empty to full in 20 s), half as fast at 30%
   health or less or at 6 food or less. At 0 you are exhausted: every legacy stops (Avex flight turns into
-  a slow fall, as Slow Falling) until stamina is back to 20.
+  a slow fall, as Slow Falling) until stamina is back to 20, except Night Vision and Water Breathing,
+  which are free and keep working.
 - *Costs:* Avex 0.6/s hovering up to about 2.2/s at superman speed (hover about 2.8 min, superman about
   45 s); Accelix about 1/s at full sprint; Impenetrable Skin 0.8/s plus 0.5 per damage point it stops;
   Intangibility 1/s, 2/s inside blocks; Novis 0.4/s, more while moving; Regeneras 1.5 per half heart
-  healed; Submari about 0.16/s while under water; Noxen free; Fireball and Iceball 6 a shot; Lightning
+  healed; Submari free; Noxen free; Fireball 12 a ball, plus up to 24 more as it grows on the hand (36
+  full grown); Iceball 6 a shot; Lightning
   12; Weather 30; Flaming Hands 2, Ice Hands 3, Icicles 5 a hit; Human Fireball 2.4/s; Freeze Water
   0.2/s plus 0.5 a block frozen; Kinetic Detonation 8 a charge; Push and Pull 3 plus 0.8 per "block of
   volume" moved (capped at 20); Move 0.6/s plus 0.8/s per block of volume held; Deflect 4; Teleport 4
@@ -164,8 +170,35 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   water breathing doesnt use any stamina at all". Novis now costs 0.16/s standing still (was 0.4/s,
   about 10 minutes of a full bar), and while moving exactly what it cost before (0.4/s plus 1/s per block
   a tick of speed, about 0.6/s walking). Submari's water breathing is free (was about 0.16/s under
-  water). Noxen was already free. Regeneras and Accelix are unchanged. Both free ones still stop while
-  exhausted, like every legacy.
+  water). Noxen was already free. Regeneras and Accelix are unchanged.
+  **Changed 4 Dec 2026 (the user):** "noxen and submari/water breathing should use no stamina and also be
+  unaffected when other abilities zero your stamina". Night Vision and Water Breathing are free and keep
+  working while exhausted (the gate lets a free ability through; `Ability.free`). On the radial menu their
+  icons stay bright while every other icon is dimmed, and their descriptions say "free, even exhausted"
+  (Water Breathing's still said it drained slowly). The menu's caption while exhausted names them (the
+  user, 4 Dec 2026: "Yeah, reword it"), on two lines so it fits a small window: "Exhausted until 20
+  stamina", and under it "Night Vision and Water Breathing work on" (or just the one you have); with
+  neither it still says "Exhausted: your legacies come back at 20 stamina".
+  **Changed 4 Dec 2026 (the user):** "make the stamina use of fireball throwing x2 more and make the
+  stamina use of throwing big fireballs more than small fireballs". A fireball now costs 12 when it is
+  conjured (was 6). Growing on the hand costs up to 24 more, paid as it grows, in step with its size
+  (slowly at first, most midway): a ball thrown at once costs 12, a half-grown one 24, a full-grown one
+  36. Holding a full-grown ball costs nothing more. If the stamina runs out while it grows, it stops
+  growing where it is (you are exhausted) and can still be thrown at that size; a new one cannot be
+  conjured until you recover. Its description now reads "Click for a fireball, hold it to grow, click to
+  throw; 12, up to 36 grown".
+  - **Different from before, to check in playtesting:** the costs above; growing used to be free. A ball
+    already on the hand is thrown even while exhausted (before, exhaustion blocked every click, so a ball
+    on the hand could only be thrown after recovering).
+  - **Tests (4 Dec 2026):** the new `freepassives` scenario: exhausted at 0 stamina, Night Vision and
+    Water Breathing work on (full night vision; three seconds under water without losing air or paying
+    stamina) while Novis stops; the menu's two lines read "Exhausted until 20 stamina" / "Night Vision
+    and Water Breathing work on", each at most 205 wide (the narrowest menu screen is 320); screenshots
+    of the menu (the two icons bright, Novis dimmed) and of the night. The `bigfireball` scenario now
+    checks the costs: 88 left after the conjure, the growth paid in step with the size (75.55 at 52%
+    grown), 36 in all full grown; on a bar of 20 the ball stops growing at 1.50 times, the same size on
+    server and client a second later, and is thrown at that size while exhausted. The `fireball` scenario
+    was run again (it now clears loot an earlier scenario left lying about): 0 failures in all three.
 - *Radial menu:* hold R; the camera holds still and you keep walking; the mouse steers a pointer; let go
   of R to choose, or left-click to choose and keep it open; it closes only when R is let go (the user,
   1 Dec 2026: no right-click to close, R already closes it). Each legacy owns a
@@ -243,7 +276,8 @@ Described on 1 Dec, settled and built on 3 Dec 2026 (below).
 **Built in piece 2 (3 Dec 2026).**
 - *Look:* only the icons, in a circle; no frames, rings, lines, light wedge or centre disc. A very faint
   haze behind the whole menu, with no edge. What you point at grows a little and glows softly in its
-  legacy's colour; what is switched on glows and slowly pulses. While exhausted every icon is dimmed. The
+  legacy's colour; what is switched on glows and slowly pulses. While exhausted every icon is dimmed, but
+  Night Vision's and Water Breathing's, which work on (changed 4 Dec 2026, see Stamina). The
   icons breathe very slightly (they drift less than a pixel), so the circle never looks frozen.
 - *Groups:* each legacy's abilities sit together, with half a slot of space before the next legacy; the
   dotted arcs are gone.
@@ -524,7 +558,8 @@ and vanilla's fire immunity never applies to it.
   click during the throw conjures the next one straight after.
 - Stamina: 6 a fireball (as before), paid when the conjure starts; the ball on the hand stays even if
   that leaves the player exhausted (it was paid for), and the throw costs nothing more. Exhausted, a
-  click conjures nothing. Switching Fireball off, or losing Lumen, puts out the ball on the hand.
+  click conjures nothing. (Changed 4 Dec 2026, see "Specifics": Stamina: 12 a fireball plus up to 24 as it
+  grows, and a ball on the hand is thrown even while exhausted.) Switching Fireball off, or losing Lumen, puts out the ball on the hand.
 - While the fire is on the hand, the first-person main hand is drawn bare (an item held in it is hidden
   until the throw is over), and the hand is lit by its own fire.
 - The ball flies at 30 blocks a second, dead straight (no drop), at whatever the crosshair is on; it
@@ -601,7 +636,8 @@ cool, fizzle), all from scratch.
 **Claude's choices, where the user left a detail open (all for playtesting, all easy to change):**
 - It starts growing the moment it hovers and is full grown after 4 seconds: 2.5 times as big (its
   flames, its reach and its blast). It grows slowly at first, fastest midway, and eases into its full
-  size (half grown after 2 seconds). Growing costs no stamina. A ball thrown the moment it hovers (or by
+  size (half grown after 2 seconds). Growing costs no stamina (changed 4 Dec 2026: it now does, see
+  "Specifics": Stamina). A ball thrown the moment it hovers (or by
   an early click) is the normal one.
 - Range: 150 blocks for the normal ball, falling evenly with its growth to 40 blocks for a full-grown one.
   Same speed, same aim.

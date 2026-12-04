@@ -38,7 +38,10 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * in mid-air, a normal one 150. Over a grass floor, a normal ball burns only the pig it hits and chars
  * nothing; a grown one burns a pig 4 blocks aside too and chars the ground round the burst: grass to
  * Charred Earth, stone to Scorched Stone, a log to a Charred Log (its direction kept), planks to Charred
- * Planks, while a flower and the short grass burn away. Screenshots go to run-autotest/screenshots/bigfireball_*.
+ * Planks, while a flower and the short grass burn away. The growth is paid as it grows (the user, 4 Dec 2026):
+ * 12 for the conjure, 36 in all full grown; on a short bar it stops growing when the stamina runs out, the
+ * same size on server and client, and that ball is still thrown, exhausted as you are. Screenshots go to
+ * run-autotest/screenshots/bigfireball_*.
  */
 final class BigFireballScenario {
     private static final Map<String, Mob> MOBS = new ConcurrentHashMap<>();
@@ -141,11 +144,21 @@ final class BigFireballScenario {
         return n;
     }
 
+    /** The server's player, read from the client thread (for a waitUntil). */
+    private static ServerPlayer serverPlayer(Minecraft mc) {
+        return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+    }
+
     /** Throws the ball on the hand looking straight up, and follows it until it burns out. */
     private static void throwUp(String name) {
         step("bigfireball: look up for the " + name, 2, mc -> server(mc, (level, player) ->
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, -90.0F)));
         click("bigfireball: throw the " + name + " up");
+        followUp(name);
+    }
+
+    /** Waits for the thrown ball to fly, keeps it as the named ball, and follows it until it burns out. */
+    private static void followUp(String name) {
         waitUntil("bigfireball: the " + name + " flies", 30, mc -> {
             List<LumenFireball> flying = mc.getSingleplayerServer().overworld().getEntitiesOfClass(LumenFireball.class,
                     new AABB(origin).inflate(10));
@@ -184,14 +197,34 @@ final class BigFireballScenario {
         step("bigfireball: hover start", 0, mc -> {
             float size = clientCast(mc).size(0.0F);
             check("it starts as the normal ball (" + fmt(size) + ")", size < 1.03F);
+            server(mc, (level, player) -> {
+                float stamina = Legacies.data(player).stamina();
+                float paid = StaminaRules.FIREBALL + StaminaRules.FIREBALL_FULL_GROWTH * FireballCast.growthFor(serverCast(player).charge());
+                check("the conjure cost 12, and the growth so far its share (" + fmt(stamina) + ")",
+                        Math.abs(StaminaRules.MAX - paid - stamina) < 0.05F && StaminaRules.MAX - stamina < StaminaRules.FIREBALL + 0.5F);
+            });
             screenshot(mc, "bigfireball_1_hover_start");
         });
         step("bigfireball: hover 2 s", 38, mc -> {
             float size = clientCast(mc).size(0.0F);
             check("held two seconds, it has grown about halfway (" + fmt(size) + ")", size > 1.5F && size < 2.1F);
+            server(mc, (level, player) -> {
+                float stamina = Legacies.data(player).stamina();
+                float growth = FireballCast.growthFor(serverCast(player).charge());
+                check("the growth is paid as it grows (" + fmt(stamina) + " at " + fmt(growth) + " grown)",
+                        Math.abs(StaminaRules.MAX - StaminaRules.FIREBALL - StaminaRules.FIREBALL_FULL_GROWTH * growth - stamina) < 0.05F);
+            });
             screenshot(mc, "bigfireball_2_hover_mid");
         });
-        step("bigfireball: hover 5 s", 60, mc -> {
+        // full grown on the server (it runs ahead of the client while a screenshot is taken)
+        waitUntil("bigfireball: full grown on the server", 80, mc -> serverCast(serverPlayer(mc)).charge() >= FireballCast.GROW_TICKS);
+        step("bigfireball: full grown costs 36", 0, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            check("full grown, it cost 36 in all (" + fmt(StaminaRules.MAX - data.stamina()) + "; "
+                            + (player.tickCount - data.lastDrainTick) + " ticks since the last payment)",
+                    Math.abs(StaminaRules.MAX - StaminaRules.FIREBALL - StaminaRules.FIREBALL_FULL_GROWTH - data.stamina()) < 0.05F);
+        }));
+        step("bigfireball: hover 5 s", 18, mc -> {
             float size = clientCast(mc).size(0.0F);
             check("held five seconds, it is full grown (" + fmt(size) + ")", Math.abs(size - FireballCast.MAX_SIZE) < 0.01F);
             screenshot(mc, "bigfireball_3_hover_full");
@@ -230,6 +263,55 @@ final class BigFireballScenario {
             double flown = ball.position().distanceTo(STARTS.get("normal ball"));
             check("thrown at once, it is the normal ball (" + fmt(ball.size()) + ")", ball.size() < 1.03F);
             check("it flew about 150 blocks (" + fmt(flown) + ")", flown > 145.0 && flown < 155.0);
+        });
+
+        // --- a short bar: 20 stamina pays the conjure (12) and a third of the growth; then it stops growing,
+        // the same size on both sides, and is thrown exhausted
+        step("bigfireball: a short bar", 2, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            data.setExhausted(false);
+            data.setStamina(StaminaRules.RECOVER_AT);
+            data.lastDrainTick = player.tickCount; // no regaining before the conjure
+            player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
+        }));
+        click("bigfireball: conjure on a short bar");
+        waitUntil("bigfireball: hovering on a short bar", 40, mc -> clientCast(mc).phase() == FireballCast.Phase.HOVER);
+        waitUntil("bigfireball: the growth stops", 80, mc -> clientCast(mc).stalled());
+        step("bigfireball: it stopped growing", 0, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            float size = serverCast(player).size(0.0F);
+            NUM.put("bigfireball stalled", (double) size);
+            check("the stamina ran out paying for the growth (" + fmt(data.stamina()) + ")", data.exhausted() && data.stamina() <= 0.0F);
+            check("the ball stopped growing about a third of the way (" + fmt(size) + ")", size > 1.4F && size < 1.65F);
+            check("it still hovers (" + serverCast(player).phase() + ")", serverCast(player).phase() == FireballCast.Phase.HOVER);
+        }));
+        step("bigfireball: a second later", 20, mc -> {
+            float client = clientCast(mc).size(0.5F);
+            float stalled = NUM.get("bigfireball stalled").floatValue();
+            check("a second later it has not grown on the client (" + fmt(client) + ")", Math.abs(client - stalled) < 0.01F);
+            server(mc, (level, player) -> {
+                float server = serverCast(player).size(0.0F);
+                check("nor on the server (" + fmt(server) + ")", Math.abs(server - stalled) < 0.01F);
+                check("still exhausted (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).exhausted());
+            });
+            screenshot(mc, "bigfireball_14_stalled");
+        });
+        step("bigfireball: look up for the stalled ball", 2, mc -> server(mc, (level, player) -> {
+            check("exhausted before the throw (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).exhausted());
+            player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, -90.0F);
+        }));
+        click("bigfireball: throw the stalled ball exhausted");
+        followUp("stalled ball");
+        step("bigfireball: the stalled ball", 0, mc -> {
+            LumenFireball ball = BALLS.get("stalled ball");
+            float stalled = NUM.get("bigfireball stalled").floatValue();
+            check("exhausted, the ball on the hand was thrown as it was (" + fmt(ball.size()) + ")", Math.abs(ball.size() - stalled) < 0.01F);
+            server(mc, (level, player) -> {
+                LegacyData data = Legacies.data(player);
+                check("and the cast is done (" + serverCast(player).phase() + ")", !serverCast(player).active());
+                data.setExhausted(false);
+                data.setStamina(StaminaRules.MAX);
+            });
         });
 
         // --- a normal ball at a pig over grass: one pig burns, nothing chars

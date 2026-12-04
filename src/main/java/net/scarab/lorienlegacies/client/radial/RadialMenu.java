@@ -426,7 +426,9 @@ public final class RadialMenu {
         if (glow > 0.01F) {
             additive(() -> sprite(g, GLOW, 128, x, y, size * 2.4F, color, glow * shown));
         }
-        float bright = data.exhausted() ? 0.5F : ability == null ? 0.85F : 1.0F;
+        // dimmed while exhausted, except a free ability, which works on
+        boolean stopped = data.exhausted() && (ability == null || !ability.free());
+        float bright = stopped ? 0.5F : ability == null ? 0.85F : 1.0F;
         sprite(g, entry.icon(), 128, x, y, size, mix(0xFFFFFF, bright), shown);
     }
 
@@ -475,7 +477,12 @@ public final class RadialMenu {
         if (layout.isEmpty()) {
             g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.none"), x, y + 11, alphaColor(0xC0C8D8, whole));
         } else if (data.exhausted()) {
-            g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.exhausted").withStyle(ChatFormatting.RED), x, y, alphaColor(0xFFFFFF, whole));
+            // two lines, as for what the pointer is on: one line of it would not fit a small window
+            List<Component> lines = exhaustedCaption(data);
+            g.drawCenteredString(font, lines.get(0).copy().withStyle(ChatFormatting.RED), x, y, alphaColor(0xFFFFFF, whole));
+            if (lines.size() > 1) {
+                g.drawCenteredString(font, lines.get(1), x, y + 11, alphaColor(0xC8D0DE, whole));
+            }
         } else if (hovered == null || !open) {
             g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.hint"), x, y, alphaColor(0x9AA4B8, whole));
         } else {
@@ -519,6 +526,26 @@ public final class RadialMenu {
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         draw.run();
         RenderSystem.defaultBlendFunc();
+    }
+
+    /**
+     * The caption while exhausted, one or two lines: until when, and the free abilities you have on, which
+     * work on (Ability.free); with none, the one line that your legacies come back at 20.
+     */
+    public static List<Component> exhaustedCaption(LegacyData data) {
+        List<Component> free = new ArrayList<>();
+        for (Ability ability : Ability.values()) {
+            if (ability.free() && data.isOn(ability)) {
+                free.add(ability.displayName());
+            }
+        }
+        return switch (free.size()) {
+            case 0 -> List.of(Component.translatable("menu.lorienlegacies.exhausted"));
+            case 1 -> List.of(Component.translatable("menu.lorienlegacies.exhausted.until"),
+                    Component.translatable("menu.lorienlegacies.exhausted.free_one", free.get(0)));
+            default -> List.of(Component.translatable("menu.lorienlegacies.exhausted.until"),
+                    Component.translatable("menu.lorienlegacies.exhausted.free_two", free.get(0), free.get(1)));
+        };
     }
 
     /** White dimmed to {@code bright} (an icon is drawn in its own colours, multiplied by this). */

@@ -54,7 +54,10 @@ public final class StaminaRules {
     // Submari's water breathing and Noxen's night vision cost nothing (the user, 4 Dec 2026).
 
     // ---------------------------------------------------------------- fire, ice, storm
-    public static final float FIREBALL = 6.0F;
+    /** A fireball's conjure (the user, 4 Dec 2026: twice what it was, 6). */
+    public static final float FIREBALL = 12.0F;
+    /** Growing it on the hand to full size costs this much more, paid as it grows: 36 in all full grown. */
+    public static final float FIREBALL_FULL_GROWTH = 24.0F;
     public static final float ICEBALL = 6.0F;
     public static final float FLAMING_HANDS_PER_HIT = 2.0F;
     public static final float ICE_HANDS_PER_HIT = 3.0F;

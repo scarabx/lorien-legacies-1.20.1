@@ -23,12 +23,17 @@ public final class Legacies {
      * (Inhibitors join this gate when they are rebuilt.)
      */
     public static boolean canUse(Player player) {
-        return player.isAlive() && !player.isSpectator() && !data(player).exhausted();
+        return present(player) && !data(player).exhausted();
+    }
+
+    /** Alive and not a spectator: all a free ability (Ability.free) needs, exhausted or not. */
+    private static boolean present(Player player) {
+        return player.isAlive() && !player.isSpectator();
     }
 
     /** The ability is switched on (or chosen) and can work right now. */
     public static boolean active(Player player, Ability ability) {
-        return data(player).isOn(ability) && canUse(player);
+        return data(player).isOn(ability) && (ability.free() ? present(player) : canUse(player));
     }
 
     /** {@link #active} for any entity: false for everything that is not a player. */

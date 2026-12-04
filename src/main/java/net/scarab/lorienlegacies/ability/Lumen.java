@@ -71,7 +71,10 @@ public final class Lumen {
         return true;
     }
 
-    /** Every tick: the cast moves on; a ball on the hand stays, even when exhausted (it was paid for). */
+    /**
+     * Every tick: the cast moves on; a ball on the hand stays, even when exhausted (it was paid for), and can
+     * still be thrown (Abilities.click).
+     */
     private static void tickCast(ServerPlayer player, LegacyData data) {
         FireballCast cast = data.fireball;
         if (!cast.active()) {
@@ -81,6 +84,14 @@ public final class Lumen {
             cast.cancel();
             sendCast(player, cast);
             return;
+        }
+        // a ball growing on the hand pays for its growth as it grows; with nothing left to pay it stops
+        if (cast.growing()) {
+            float grows = FireballCast.growthFor(cast.charge() + 1) - FireballCast.growthFor(cast.charge());
+            if (!Stamina.spend(player, StaminaRules.FIREBALL_FULL_GROWTH * grows)) {
+                cast.stall();
+                sendCast(player, cast);
+            }
         }
         switch (cast.tick()) {
             case POPPED -> sound(player, ModContent.LUMEN_POP, 0.9F);
@@ -135,7 +146,7 @@ public final class Lumen {
     /** Tells the player and everyone who can see them where the cast stands. */
     private static void sendCast(ServerPlayer player, FireballCast cast) {
         Packets.Cast packet = new Packets.Cast(player.getId(), (byte) cast.phase().ordinal(), (byte) cast.age(),
-                cast.throwQueued(), cast.conjureQueued(), (byte) cast.charge());
+                cast.throwQueued(), cast.conjureQueued(), (byte) cast.charge(), cast.stalled());
         ServerPlayNetworking.send(player, packet);
         for (ServerPlayer other : PlayerLookup.tracking(player)) {
             if (other != player) {

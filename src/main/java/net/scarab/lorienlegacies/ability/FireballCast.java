@@ -23,7 +23,7 @@ public final class FireballCast {
     public static final int FOLLOW_TICKS = 5;
     /** Tick of the throw at which the ball leaves the hand. */
     public static final int RELEASE_TICK = WINDUP_TICKS + THRUST_TICKS;
-    /** A ball held over the hand grows for this long, then stays full grown (piece 6). */
+    /** A ball held over the hand grows for this long, then stays full grown (piece 6); its growth is paid for as it grows. */
     public static final int GROW_TICKS = 80;
     /** A full-grown ball is this many times the normal one: its flames, its reach and its blast. */
     public static final float MAX_SIZE = 2.5F;
@@ -59,8 +59,10 @@ public final class FireballCast {
     private boolean throwQueued;
     /** Clicked while throwing: conjure the next one straight after. */
     private boolean conjureQueued;
-    /** How long the ball being thrown grew on the hand (ticks); while it hovers, its age is its growth. */
+    /** How long the ball has grown on the hand (ticks, at most GROW_TICKS), kept through its throw. */
     private int charge;
+    /** It stopped growing: the stamina ran out (the server says so; the ball stays as it is). */
+    private boolean stalled;
 
     public Phase phase() {
         return phase;
@@ -81,13 +83,26 @@ public final class FireballCast {
 
     /** How long the ball has grown (ticks, at most GROW_TICKS): while it hovers, and through its throw. */
     public int charge() {
-        return phase == Phase.HOVER ? Math.min(age, GROW_TICKS) : phase == Phase.THROW ? charge : 0;
+        return phase == Phase.HOVER || phase == Phase.THROW ? charge : 0;
+    }
+
+    public boolean stalled() {
+        return stalled;
+    }
+
+    /** It grows on next tick (and that growth must be paid for). */
+    public boolean growing() {
+        return phase == Phase.HOVER && !stalled && charge < GROW_TICKS;
+    }
+
+    /** No stamina for more: it stops growing and stays the size it is. */
+    public void stall() {
+        stalled = true;
     }
 
     /** The ball's size, 1 (normal) to MAX_SIZE, smooth between ticks while it grows. */
     public float size(float partialTick) {
-        float grown = phase == Phase.HOVER && age < GROW_TICKS ? age + partialTick : charge();
-        return sizeFor(grown);
+        return sizeFor(growing() ? charge + partialTick : charge());
     }
 
     /**
@@ -109,12 +124,13 @@ public final class FireballCast {
     }
 
     /** Takes the server's word for where the cast stands (Packets.Cast). */
-    public void set(Phase phase, int age, boolean throwQueued, boolean conjureQueued, int charge) {
+    public void set(Phase phase, int age, boolean throwQueued, boolean conjureQueued, int charge, boolean stalled) {
         this.phase = phase;
         this.age = age;
         this.throwQueued = throwQueued;
         this.conjureQueued = conjureQueued;
         this.charge = charge;
+        this.stalled = stalled;
     }
 
     public boolean active() {
@@ -128,6 +144,7 @@ public final class FireballCast {
 
     public void start(Phase next) {
         charge = next == Phase.THROW ? charge() : 0;          // a throw keeps what the ball grew to
+        stalled = false;
         phase = next;
         age = 0;
         if (next == Phase.NONE || next == Phase.CONJURE) {
@@ -185,7 +202,12 @@ public final class FireballCast {
                     return Event.POPPED;
                 }
             }
-            case HOVER -> age = Math.min(age, GROW_TICKS);   // full grown: it stays so, however long it is held
+            case HOVER -> {
+                if (growing()) {
+                    charge++;
+                }
+                age = Math.min(age, GROW_TICKS);               // held however long, the count stays small
+            }
             case THROW -> {
                 if (age == RELEASE_TICK) {
                     return Event.RELEASED;

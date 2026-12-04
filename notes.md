@@ -147,7 +147,7 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 ## Autotest (`src/autotest`)
 
 - **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`, `fireball`,
-  `bigfireball`, `handfire`** (`./gradlew runAutotest
+  `bigfireball`, `handfire`, `freepassives`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the

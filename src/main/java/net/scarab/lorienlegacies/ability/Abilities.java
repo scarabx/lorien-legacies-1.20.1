@@ -70,11 +70,21 @@ public final class Abilities {
         }
     }
 
+    /**
+     * A fireball already on the hand is thrown even while exhausted: it was paid for (a grown ball can run
+     * the bar dry). A new one still needs stamina (Lumen.conjure).
+     */
+    private static boolean throwsHeldBall(ServerPlayer player, Ability ability) {
+        LegacyData data = Legacies.data(player);
+        return ability == Ability.LUMEN_FIREBALL && data.isOn(ability) && data.fireball.active()
+                && player.isAlive() && !player.isSpectator();
+    }
+
     /** A left or right click: fires the ability chosen for that button. */
     public static void click(ServerPlayer player, boolean right) {
         Ability.Kind button = right ? Ability.Kind.RIGHT_CLICK : Ability.Kind.LEFT_CLICK;
         for (Ability ability : Ability.values()) {
-            if (ability.kind == button && Legacies.active(player, ability)) {
+            if (ability.kind == button && (Legacies.active(player, ability) || throwsHeldBall(player, ability))) {
                 switch (ability) {
                     case LUMEN_FIREBALL -> Lumen.click(player, Legacies.data(player));
                     case GLACEN_ICEBALL -> Glacen.iceball(player);

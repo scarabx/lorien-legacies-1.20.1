@@ -81,9 +81,10 @@ public final class Packets {
     }
 
     /** Server to client: where a player's fireball cast stands (FireballCast), sent when a click changes it; charge is how long the ball grew on the hand. */
-    public record Cast(int player, byte phase, byte age, boolean throwQueued, boolean conjureQueued, byte charge) implements FabricPacket {
+    public record Cast(int player, byte phase, byte age, boolean throwQueued, boolean conjureQueued, byte charge, boolean stalled)
+            implements FabricPacket {
         public static final PacketType<Cast> TYPE = PacketType.create(id("cast"), buf ->
-                new Cast(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readBoolean(), buf.readByte()));
+                new Cast(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readBoolean(), buf.readByte(), buf.readBoolean()));
 
         @Override
         public void write(FriendlyByteBuf buf) {
@@ -93,6 +94,7 @@ public final class Packets {
             buf.writeBoolean(throwQueued);
             buf.writeBoolean(conjureQueued);
             buf.writeByte(charge);
+            buf.writeBoolean(stalled);
         }
 
         @Override

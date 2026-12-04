@@ -166,6 +166,8 @@ final class FireballScenario {
         // --- three mobs: a husk struck, a pig and a blaze beside it
         step("fireball: hide the hud", 0, mc -> mc.options.hideGui = true);
         step("fireball: mobs", 10, mc -> server(mc, (level, player) -> {
+            // loot left by an earlier scenario's burned mobs would count as this one's
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(origin).inflate(40)).forEach(e -> e.discard());
             Mob husk = spawn(level, EntityType.HUSK, 0.0, 8.0, "husk");
             husk.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
             husk.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));

@@ -75,6 +75,15 @@ public enum Ability {
         return kind == Kind.PASSIVE;
     }
 
+    /**
+     * Costs no stamina, so it keeps working while exhausted: Noxen's Night Vision and Submari's Water
+     * Breathing (the user, 4 Dec 2026: they "should use no stamina and also be unaffected when other
+     * abilities zero your stamina").
+     */
+    public boolean free() {
+        return this == NOXEN_SIGHT || this == SUBMARI_BREATHING;
+    }
+
     /** Click abilities exclude each other within their button: choosing one drops the other. */
     public boolean isClick() {
         return kind == Kind.LEFT_CLICK || kind == Kind.RIGHT_CLICK;

@@ -38,7 +38,7 @@ public final class LumenClient {
             Entity entity = player.level().getEntity(packet.player());
             if (entity instanceof Player caster) {
                 Legacies.data(caster).fireball.set(FireballCast.Phase.of(packet.phase()), packet.age(), packet.throwQueued(), packet.conjureQueued(),
-                        packet.charge());
+                        packet.charge(), packet.stalled());
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.Incinerate.TYPE, (packet, player, sender) -> {
