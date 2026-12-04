@@ -119,9 +119,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_10_05 - changes in b4d197a..9f20eee
+26_12_04_10_07 - changes in 9f20eee..cfcf8b8
 
-Push's icon on the radial menu is now the same as Pull's, with the arrow pointing out at the stone instead of in; the force waves rolling out are gone.
+Move's icon on the radial menu is now a stone with a purple arrow pointing out from each of its four sides, instead of a stone lifted by an arrow above a ring.
 
 Tested with the art autotest: 0 failures.
 
