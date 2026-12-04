@@ -53,7 +53,8 @@ public class LorienAutotest implements ClientModInitializer {
             Map.entry("hum", HumScenario::build),
             Map.entry("drain", DrainScenario::build),
             Map.entry("fireball", FireballScenario::build),
-            Map.entry("bigfireball", BigFireballScenario::build));
+            Map.entry("bigfireball", BigFireballScenario::build),
+            Map.entry("handfire", HandFireScenario::build));
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());

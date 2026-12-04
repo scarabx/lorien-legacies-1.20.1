@@ -52,6 +52,8 @@ public final class FireFx {
     private static final List<Smoulder> SMOULDERS = new ArrayList<>();
     private static final RandomSource RANDOM = RandomSource.create();
     private static final Vector3f WORLD_UP = new Vector3f(0.0F, 1.0F, 0.0F);
+    /** How far a flying fireball's flame leans back from its flight (1 would be 45 degrees). */
+    private static final float FLAME_LEAN = 0.6F;
 
     private FireFx() {
     }
@@ -709,13 +711,21 @@ public final class FireFx {
         RenderType type = FireRender.fx(FireRender.SHEET);
         VertexConsumer out = buffers.getBuffer(type);
         Vector3f p = new Vector3f();
+        Vector3f lean = new Vector3f();
         for (Entity entity : level.entitiesForRendering()) {
             if (entity instanceof LumenFireball ball && !ball.clientStopped) {
                 Vec3 at = ball.drawPosition(partial);
                 p.set((float) (at.x - cam.x), (float) (at.y - cam.y), (float) (at.z - cam.z));
                 // it leaves the hand the size it was there, and swells as it flies
                 float grow = Mth.clamp((ball.tickCount + partial) / 3.0F, 0.5F, 1.0F);
-                Flames.ball(out, pose, p, BALL_RADIUS * grow * ball.size(), ball.tickCount + partial + ball.getId() * 13, WORLD_UP, 1.0F);
+                // its flame rises, leaning back from the way it flies
+                Vec3 motion = ball.getDeltaMovement();
+                lean.set((float) motion.x, (float) motion.y, (float) motion.z);
+                if (lean.lengthSquared() > 1.0E-6F) {
+                    lean.normalize(-FLAME_LEAN);
+                }
+                lean.add(WORLD_UP).normalize();
+                Flames.ball(out, pose, p, BALL_RADIUS * grow * ball.size(), ball.tickCount + partial + ball.getId() * 13, lean, 1.0F);
             }
         }
 

@@ -14,7 +14,9 @@ painted icons down as too extravagant, and every icon is now a clean coloured li
 layout unchanged) is built and tested, waiting for the user's playtest. Piece 5 (Lumen's fireball redone: a
 conjure, hover and throw animation, a new fireball, ash and molten deaths, all from scratch) is built
 and tested, waiting for the user's playtest. Piece 6 (a held fireball grows: shorter range, bigger
-blast, charred ground) is built and tested, waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
+blast, charred ground) is built and tested, waiting for the user's playtest. Piece 7 (the fire over
+the hand and the ball redrawn as flowing flame) is built and tested, waiting for the user's playtest. Then whatever the user picks from "Order
+of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -646,6 +648,47 @@ charred ground smoulders for about 4 seconds (little flames, then embers and thr
   drops, and leaves the grass far off and the player's stone pad as they were. Screenshots of the ball
   growing (first and third person), its flight, the blast, the smouldering and charred ground, and the
   char from above. The `fireball` scenario was run again.
+
+### Piece 7 (the user, 4 Dec 2026): the fire on the hand and the ball, redrawn
+
+**The user's words, condensed, every detail kept.**
+- The fire coming out of the wrist and going over the hand is wrong: too much, too precise and sharp. It
+  does not cover the whole hand and gives no feeling of fire; it looks like small flames sticking out of
+  the sides. It must be a continuous stream of flame growing around the entire hand, a covering of fire,
+  before the ball is launched.
+- The ball must be less uniform and more flowing, rounded into one: more like a flame than a ball, but
+  ball-shaped. Not a ball with fire fingers: it must flow into one thing, like a big flame with a round
+  underside and sides.
+
+**Claude's choices, where the user left a detail open (for playtesting):**
+- The covering: the same timing (it starts at the wrist and spreads to the fingertips in 0.4 s, then
+  draws together into the ball). Three overlapping sheets of flowing flame, wider than the hand, laid
+  over it so it is covered all round and hardly shows through; their tops are flames that merge at their
+  roots and rise with the world. No separate tongues any more.
+- The ball: one flame, round underneath and at the sides, rising into one soft tip that sways; the fire
+  inside it streams upward, with a white-hot heart low in the middle. The same everywhere it is drawn: on
+  the hand, in third person and in flight. In flight its flame leans back a little from the way it flies,
+  as a flame does.
+- Both are new frames painted from scratch (tools/gen_fire.py), 16 frames of a seamless loop each, at
+  twice the old cells' resolution.
+
+**Built 4 Dec 2026.** `tools/gen_fire.py` paints the two flowing flames (`flame_ball`, `flame_mantle`)
+into the right half of the fire sheet, now 1024 pixels square (the old cells unchanged in its top-left
+quarter; the old ball's boil cells are gone). `Flames.ball` draws the ball as that one flame (and a
+hotter heart flowing at its own pace inside it) wherever it is drawn; `FireFx` leans a flying ball's flame
+back from its flight. `HandFire` lays three overlapping sheets of the hand's flame over the burning part
+of the hand in place of the old sheath and tongues; they start small at the wrist, fade in, and grow as
+the fire spreads to the fingertips.
+
+- **Different from before, to check in playtesting:**
+  - The fire on the hand is one covering of flowing flame over the whole hand, no separate tongues.
+  - The ball is one flame, round underneath and at the sides, rising into a single tip; no tongues round
+    it. In flight its flame leans back from the way it flies.
+- **Tests:** the new `handfire` scenario: a screenshot every tick of the conjure and the pop (the fire
+  starting small at the wrist, spreading over the whole hand as one covering, then drawing into the
+  ball), the ball hovering (first person, third person from the front and from behind) and in flight
+  from the side; the conjure reaches the hover on the server and throws nothing. The `bigfireball`
+  scenario was run again for the grown ball in the new look: 0 failures in both.
 
 ## New features
 

@@ -37,8 +37,14 @@ public final class FireRender extends RenderType {
     private static final ResourceLocation ASH_EMBERS = texture("ash_embers");
     private static final ResourceLocation MOLTEN = texture("molten");
 
-    /** Cells across and down the sheet (fire_fx.png, 8 x 8). */
-    public static final int CELLS = 8;
+    /**
+     * The sheet (fire_fx.png) is 1024 pixels square: its top-left quarter holds 8 x 8 cells of 64 pixels, its
+     * right half the flowing flames (piece 7), 128 pixels each, four across, frame after frame.
+     */
+    private static final float SHEET_PX = 1024.0F;
+    private static final int CELL_PX = 64;
+    private static final int FLOW_PX = 128;
+    private static final int FLOW_LEFT = 512;
 
     private static ShaderInstance fxShader;
     private static ShaderInstance bodyShader;
@@ -113,11 +119,20 @@ public final class FireRender extends RenderType {
      */
     public static void cell(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f side, Vector3f up, int col, int row,
                             float r, float g, float b, float a) {
-        float u0 = col / (float) CELLS + 0.5F / 512.0F;
-        float u1 = (col + 1) / (float) CELLS - 0.5F / 512.0F;
-        float v0 = row / (float) CELLS + 0.5F / 512.0F;
-        float v1 = (row + 1) / (float) CELLS - 0.5F / 512.0F;
-        quad(out, pose, c, side, up, u0, v0, u1, v1, r, g, b, a);
+        region(out, pose, c, side, up, col * CELL_PX, row * CELL_PX, CELL_PX, r, g, b, a);
+    }
+
+    /** One quad showing flowing-flame frame {@code frame} (Flames.BALL_FLAME, Flames.MANTLE); as {@link #cell}. */
+    public static void flow(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f side, Vector3f up, int frame,
+                            float r, float g, float b, float a) {
+        region(out, pose, c, side, up, FLOW_LEFT + (frame % 4) * FLOW_PX, (frame / 4) * FLOW_PX, FLOW_PX, r, g, b, a);
+    }
+
+    private static void region(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f side, Vector3f up, int x, int y, int size,
+                               float r, float g, float b, float a) {
+        float inset = 0.5F / SHEET_PX;
+        quad(out, pose, c, side, up, x / SHEET_PX + inset, y / SHEET_PX + inset, (x + size) / SHEET_PX - inset,
+                (y + size) / SHEET_PX - inset, r, g, b, a);
     }
 
     /** One quad over the texture's {@code u0..u1, v0..v1} (v0 at the top edge, c + up). */

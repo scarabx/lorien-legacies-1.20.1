@@ -134,13 +134,20 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **A grown ball's wake smoke must not grow with it** (piece 6). Seen from behind, the wake lies along
   the line of sight straight into the burst, so wide wake smoke stacked up in front of the blast as a dark
   smudge in its middle. The wake's smoke widens only by the square root of the size.
+- **A see-through flame over a bright sky turns pink** (piece 7): premultiplied red-orange light plus
+  the blue sky showing through its low alpha reads salmon or lavender. The flowing flames
+  (`gen_fire.py` `flow_pixel`) are dense, alpha 0.55 to 0.95 through the body with a thin soft edge,
+  and hotter-coloured at the edges, so they read orange.
+- **The fire sheet is 1024 px**: the old 64-pixel cells in its top-left quarter, the 128-pixel flowing
+  flames (16-frame loops) in its right half (`FireRender.cell` / `FireRender.flow`). The flowing loops
+  scroll two noise layers half a loop apart, each fading out before it jumps back, so they have no seam.
 - **1.20.1 has no `BlockTags.NON_FLAMMABLE_WOOD`** (only the item tag): `Scorch` tells burnable planks by
   `BlockState.ignitedByLava()` (crimson and warped planks have none).
 
 ## Autotest (`src/autotest`)
 
 - **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`, `fireball`,
-  `bigfireball`** (`./gradlew runAutotest
+  `bigfireball`, `handfire`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the

@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -25,17 +24,14 @@ import net.scarab.lorienlegacies.data.Legacies;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
  * Lumen's fireball on the hand (piece 5), for every player the client draws.
  * <ul>
- *   <li>Conjure: the arm in its normal first-person place; fire starts at the wrist and runs over the hand,
- *   tongues licking out and up from every side of it, then draws together onto the hand.</li>
+ *   <li>Conjure: the arm in its normal first-person place; fire starts at the wrist and spreads over the
+ *   whole hand, one continuous covering of flowing flame (piece 7), then draws together onto the hand.</li>
  *   <li>Pop: the flames gather into the ball, which lifts off the hand; from then on only the ball shows.</li>
  *   <li>Hover: the ball floats just above the hand, alive.</li>
  *   <li>Throw: the hand rises and comes back towards you, then drives forward until it is almost flat,
@@ -54,10 +50,11 @@ public final class HandFire {
     /** How far past the fingertips the ball hovers (pixels), and how high above the hand (blocks). */
     private static final float BALL_PAST = 2.6F;
     private static final float BALL_LIFT = 0.07F;
-    /** Billowing flames laid along the burning part of the hand. */
-    private static final int SHEATH = 7;
+    /** Sheets of flowing flame laid along the burning part of the hand, overlapping into one covering. */
+    private static final int MANTLE_SHEETS = 3;
+    /** Frames of their flow per tick. */
+    private static final float MANTLE_FLOW = 1.3F;
 
-    private static final RandomSource RANDOM = RandomSource.create();
     private static final Map<Player, Hand> HANDS = new WeakHashMap<>();
     /** Set while this class draws the first-person arm, so the third-person arm pose stays out of it. */
     private static boolean drawingFirstPerson;
@@ -65,14 +62,7 @@ public final class HandFire {
     private HandFire() {
     }
 
-    /** One flame on the hand: rooted on the arm's surface, licking outwards and up. */
-    private static final class Tongue {
-        float x, y, z, nx, ny, nz, size;
-        int age, life;
-    }
-
     private static final class Hand {
-        final List<Tongue> tongues = new ArrayList<>();
         float flash;
         /** This throw's real fireball has appeared: the hand's ball is gone. */
         boolean ballOut;
@@ -106,27 +96,6 @@ public final class HandFire {
         if (event == FireballCast.Event.POPPED || (cast.phase() == FireballCast.Phase.POP && cast.age() == 0)) {
             hand.flash = 1.0F;
         }
-        Iterator<Tongue> it = hand.tongues.iterator();
-        while (it.hasNext()) {
-            Tongue t = it.next();
-            if (++t.age >= t.life) {
-                it.remove();
-            }
-        }
-        switch (cast.phase()) {
-            case CONJURE -> {
-                float p = Mth.clamp((cast.age() + 1.0F) / FireballCast.CONJURE_TICKS, 0.0F, 1.0F);
-                boolean slim = player instanceof AbstractClientPlayer client && "slim".equals(client.getModelName());
-                float side = player.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F;
-                int count = Math.round(6 + 7 * p);
-                for (int i = 0; i < count; i++) {
-                    hand.tongues.add(tongue(p, slim, side));
-                }
-            }
-            case HOVER, THROW -> hand.tongues.clear();
-            default -> {
-            }
-        }
     }
 
     /** The burning part of the hand at conjure progress {@code p}: it runs from the wrist up the hand, then draws together. */
@@ -136,39 +105,6 @@ public final class HandFire {
 
     private static float burnBottom(float p) {
         return WRIST + 3.6F * smooth(0.55F, 1.0F, p);
-    }
-
-    /** A new flame somewhere on the burning part of the hand at conjure progress {@code p}. */
-    private static Tongue tongue(float p, boolean slim, float side) {
-        float top = burnTop(p);
-        float bottom = burnBottom(p);
-        float[] box = box(slim, side);
-        Tongue t = new Tongue();
-        t.y = Mth.lerp(RANDOM.nextFloat(), bottom, top);
-        int face = RANDOM.nextInt(t.y > FINGERTIPS - 1.5F ? 5 : 4);
-        switch (face) {
-            case 0 -> set(t, box[0] - 0.2F, Mth.lerp(RANDOM.nextFloat(), -2.0F, 2.0F), -1, 0, 0);
-            case 1 -> set(t, box[1] + 0.2F, Mth.lerp(RANDOM.nextFloat(), -2.0F, 2.0F), 1, 0, 0);
-            case 2 -> set(t, Mth.lerp(RANDOM.nextFloat(), box[0], box[1]), -2.2F, 0, 0, -1);
-            case 3 -> set(t, Mth.lerp(RANDOM.nextFloat(), box[0], box[1]), 2.2F, 0, 0, 1);
-            default -> {
-                set(t, Mth.lerp(RANDOM.nextFloat(), box[0], box[1]), Mth.lerp(RANDOM.nextFloat(), -2.0F, 2.0F), 0, 1, 0);
-                t.y = FINGERTIPS + 0.2F;
-            }
-        }
-        // bigger nearer the fingertips, and as the fire takes hold
-        float reach = (t.y - WRIST) / (FINGERTIPS - WRIST);
-        t.size = (0.05F + 0.08F * p) * (0.7F + 0.5F * reach) * (0.75F + 0.5F * RANDOM.nextFloat());
-        t.life = 4 + RANDOM.nextInt(4);
-        return t;
-    }
-
-    private static void set(Tongue t, float x, float z, float nx, float ny, float nz) {
-        t.x = x;
-        t.z = z;
-        t.nx = nx;
-        t.ny = ny;
-        t.nz = nz;
     }
 
     /** The arm box's x extent, in the arm model's pixels: {min, max}. */
@@ -418,41 +354,34 @@ public final class HandFire {
             float p = phase == FireballCast.Phase.CONJURE ? Mth.clamp(t / FireballCast.CONJURE_TICKS, 0.0F, 1.0F) : 1.0F;
             Flames.sprite(out, none, middle, up, 0.0F, 0.55F * (0.4F + 0.6F * p) * (1.0F - gather),
                     Flames.GLOW, Flames.BITS, 0.5F * p, 0.24F * p, 0.06F * p, 0.0F);
+            // the covering: sheets of flowing flame laid along the burning part of the hand, overlapping so
+            // they read as one, wider than the hand so it is covered all round, just in front of the faces the
+            // camera sees; their flames rise with the world, whichever way the hand points
             Vector3f base = new Vector3f();
-            Vector3f normal = new Vector3f();
-            Vector3f dir = new Vector3f();
-            // the sheath: billowing flame laid over the burning part of the hand, just in front of the faces
-            // the camera sees, so the hand is engulfed and the tongues lick out of it
-            float bottom = burnBottom(p) - 0.6F;
+            float bottom = burnBottom(p) - 1.2F;
             float top = burnTop(p);
-            float width = ((slim ? 3.0F : 4.0F) + 2.6F) / 16.0F;
-            for (int i = 0; i < SHEATH; i++) {
-                float y = Mth.lerp((i + 0.5F) / SHEATH, bottom, top);
+            // small at the wrist at first, growing as it spreads
+            float width = ((slim ? 3.0F : 4.0F) * 1.3F + 2.6F) / 16.0F * (0.35F + 0.65F * p);
+            for (int i = 0; i < MANTLE_SHEETS; i++) {
+                float along = (i + 0.5F) / MANTLE_SHEETS;
+                float y = Mth.lerp(along, bottom, top);
                 armPose.transformPosition(cx / 16.0F, y / 16.0F, 0.0F, base);
                 float towardEye = 0.17F / Math.max(0.05F, base.length());
                 base.mul(1.0F - towardEye);
-                float size = width * (0.55F + 0.45F * p) * (0.85F + 0.3F * Flames.hash(i * 5 + 1));
+                float size = width;
+                // the top sheet rises higher: the flames streaming up off the hand
+                float height = width * (i == MANTLE_SHEETS - 1 ? 1.3F : 1.1F);
+                // each sheet's dense lower part lies on the hand, its flames above
+                base.fma(0.3F * height * 0.5F, up);
                 if (gather > 0.0F) {
                     base.lerp(hover, gather);
                     size *= 1.0F - 0.8F * gather;
+                    height *= 1.0F - 0.8F * gather;
                 }
-                // mostly light: it glows over the hand rather than darkening it like smoke
-                float c = 0.95F * (1.0F - 0.6F * gather);
-                float roll = 0.35F * Flames.wobble(time * 0.13F, i * 2.7F);
-                Flames.staged(out, none, base, up, roll, size, size * 1.45F, Flames.BILLOW, time * 0.65F + Flames.hash(i) * 8.0F, true,
-                        c, c, c, 0.3F * c);
-            }
-            for (Tongue tongue : hand.tongues) {
-                float life = Mth.clamp((tongue.age + partial) / tongue.life, 0.0F, 1.0F);
-                armPose.transformPosition(tongue.x / 16.0F, tongue.y / 16.0F, tongue.z / 16.0F, base);
-                armPose.transformDirection(tongue.nx, tongue.ny, tongue.nz, normal).normalize();
-                dir.set(up).fma(0.7F, normal).normalize();
-                float size = tongue.size;
-                if (gather > 0.0F) {
-                    base.lerp(hover, gather);
-                    size *= 1.0F - 0.8F * gather;
-                }
-                Flames.tongue(out, none, base, dir, size * 1.15F, size * 1.8F, life * 8.0F, 1.0F, 1.0F, 1.0F, 1.0F);
+                float c = smooth(0.0F, 0.3F, p) * (1.0F - 0.5F * gather);
+                float roll = 0.12F * Flames.wobble(time * 0.1F, i * 2.7F);
+                Flames.flowing(out, none, base, up, roll, size, height, Flames.MANTLE,
+                        time * MANTLE_FLOW + Flames.hash(i) * Flames.FLOW_FRAMES, c, c, c, c);
             }
         }
 

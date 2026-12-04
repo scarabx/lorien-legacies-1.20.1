@@ -7,10 +7,13 @@ which files to paint, e.g. "puddle"; none paints them all)
 Everything is procedural (domain-warped value noise, shaped and coloured by a fire ramp); no game art is
 copied. Written into src/main/resources/assets/lorienlegacies/textures/effect/:
 
-  fire_fx.png      512 x 512, eight rows of eight 64 x 64 cells, drawn by client/fire/FxSprite:
+  fire_fx.png      1024 x 1024 (client/fire/FireRender, Flames). Its right half holds the flowing flames
+                   (piece 7), 128 x 128, four across: the fireball's 16 frames (a flame, round below and
+                   at its sides, rising into one tip), then the 16 frames of the fire covering a hand.
+                   Its top-left quarter holds eight rows of eight 64 x 64 cells:
                      row 0  flame tongue, eight stages of one lick of flame (born, licks up, breaks off, dies)
                      row 1  fire billow, eight stages of a ball of flame (white hot, orange, red, soot)
-                     row 2  fireball surface, eight frames of one looping boil
+                     row 2  free
                      row 3  smoke puff, eight stages (dense and dark to a thin wisp)
                      row 4  ash cloud, eight stages (dusty grey, thinning)
                      row 5  steam, eight stages
@@ -209,36 +212,6 @@ def billow(stage):
     return paint(CELL, fn)
 
 
-def core(frame):
-    """The fireball's surface: a sphere of fire boiling, brighter in the middle, with tongues rising off
-    its top. Eight frames of a loop (the boil is crossfaded between two drifts)."""
-    t = frame / 8
-    n = Noise(404)
-    e = Noise(505)
-
-    def surface(u, v, shift):
-        return n.warped(u * 2.0 + 3 + shift * 0.4, v * 2.0 - shift, 1.6, 4)
-
-    def fn(u, v):
-        r = math.hypot(u, v)
-        ang = math.atan2(v, u)
-        top = clamp(v / 0.9)
-        lick = (e.fbm(math.cos(ang) * 2.2 + 1, math.sin(ang) * 2.2 - t * 6, 3) - 0.45)
-        radius = 0.70 + lick * (0.10 + 0.32 * top)
-        d = r - radius
-        cover = smooth(0.06, -0.1, d)
-        if cover <= 0:
-            return (0, 0, 0, 0)
-        boil = lerp(surface(u, v, t * 3), surface(u, v, (t - 1) * 3), t)
-        depth = clamp(1 - (r / 0.78) ** 2) ** 0.5 if r < 0.78 else 0
-        heat = clamp(0.25 + depth * 0.65 + (boil - 0.5) * 0.8)
-        cover *= 0.75 + 0.25 * depth
-        fr, fg, fb, fa = fire_pixel(heat, cover)
-        return (fr, fg, fb, clamp(fa + depth * 0.35 * cover))
-
-    return paint(CELL, fn)
-
-
 def puff(stage, seed, colour, dense, thin, grow=(0.5, 0.9)):
     """A soft cloud (smoke, ash, steam): lobed, folded, thinning with age."""
     a = stage / 7
@@ -334,12 +307,131 @@ def drop():
     return paint(CELL, fn)
 
 
+# ------------------------------------------------------------------ flowing flames (piece 7), 128 x 128
+
+FLOW_CELL = 128
+FLOW_FRAMES = 16
+
+
+def flow(noise, x, y, t, speed, strength=1.2, octaves=4):
+    """Turbulence flowing upward, looping over t in 0..1: two layers scrolled half a loop apart, each
+    fading out before it jumps back (a flow map's blend), so the loop has no seam."""
+    total = 0.0
+    for k in (0.0, 0.5):
+        phase = (t + k) % 1.0
+        weight = 1.0 - abs(2.0 * phase - 1.0)
+        if weight <= 0.0:
+            continue
+        seed = 17.0 if k else 0.0
+        total += weight * noise.warped(x + seed, y - phase * speed + seed * 0.5, strength, octaves)
+    return total
+
+
+def flow_pixel(heat, cover, dense=1.0):
+    """Premultiplied flame for the flowing flames: denser than fire_pixel's, so even its edges cover enough
+    of a bright sky behind them to read orange rather than pink."""
+    r, g, b = ramp(FIRE, heat)
+    light = cover * (0.5 + 0.6 * heat)
+    a = cover * dense * (0.55 + 0.4 * heat)
+    return (r * light, g * light, b * light, clamp(a))
+
+
+def flame_ball(frame):
+    """The fireball (piece 7): one flame, round below and at its sides, rising into one soft tip that
+    sways and flickers, the fire inside it streaming upward, white hot low in the middle. No separate
+    tongues: it reads as one thing. Frame 0..15 of a loop. The round part's centre is at v = -0.3, its
+    radius 0.5 (Flames.BALL_ROUND_DROP, BALL_HALF)."""
+    t = frame / FLOW_FRAMES
+    n = Noise(707)
+    e = Noise(808)
+    sw = Noise(909)
+    cy, rb, tip = -0.3, 0.5, 0.92
+
+    def fn(u, v):
+        if abs(u) > 0.9 or v < -0.92:
+            return (0, 0, 0, 0)
+        h = clamp((v - cy) / (tip - cy))
+        # the upper part sways as one: a slow lean that grows towards the tip
+        sway = (flow(sw, 0.6, h * 0.9, t, 1.0, 0.6, 2) - 0.5) * 0.5 * h ** 1.6
+        x = u - sway
+        if v <= cy:
+            d = math.hypot(x, v - cy) - rb
+        else:
+            width = rb * max(0.0, 1.0 - h ** 1.7) ** 0.62
+            d = abs(x) - width
+            if width <= 0.0:
+                d = max(d, (v - tip) * 0.5)
+        # its edge ripples with the flow, the round part hardly, the tip most
+        edge = flow(e, x * 2.1 + 3.0, v * 2.1, t, 2.2, 1.3, 3) - 0.5
+        flicker = flow(e, x * 4.5 + 11.0, v * 3.0, t, 3.5, 1.0, 2) - 0.5
+        d -= edge * (0.05 + 0.4 * h * h) + flicker * 0.12 * h
+        cover = smooth(0.04, -0.06, d)
+        if cover <= 0.0:
+            return (0, 0, 0, 0)
+        inside = clamp(-d / 0.42)
+        # streaks drawn out upward, as flame is, flowing up through it
+        streaks = flow(n, x * 3.4 + 7.0, v * 1.1, t, 1.8, 0.8, 4)
+        heart = clamp(1.0 - math.hypot(x * 1.25, (v - cy - 0.08) * 0.95) / 0.5)   # white hot low in the middle
+        heat = clamp(0.52 + 0.25 * inside * (1.0 - 0.5 * h) + 0.35 * heart + (streaks - 0.5) * 0.55 - 0.18 * h)
+        cover *= clamp(0.85 + 0.4 * streaks) * (1.0 - 0.25 * h * h)
+        return flow_pixel(heat, cover)
+
+    return paint(FLOW_CELL, fn)
+
+
+def flame_mantle(frame):
+    """Fire covering a hand (piece 7): one rounded mass of flowing flame, dense and bright through its
+    lower part (laid over the hand, it hides it), its wavy sides and its top rising into broad rounded
+    flames that merge at their roots - no straight edges, no sharp spikes, no separate licks. Its bottom is
+    round and soft. Frame 0..15 of a loop."""
+    t = frame / FLOW_FRAMES
+    n = Noise(1101)
+    e = Noise(1202)
+
+    def fn(u, v):
+        if abs(u) > 0.95 or v < -0.95:
+            return (0, 0, 0, 0)
+        # the top: broad rounded flames rolling along it, tallest in the middle
+        crest = flow(e, u * 1.3 + 4.0, 0.0, t, 1.4, 0.9, 3)
+        top = 0.12 + 0.35 * (1.0 - u * u) + 0.85 * (crest - 0.45)
+        # the body: an egg-shaped mass, round at the bottom, its sides bulging and wavering
+        wobble = (flow(n, 2.0, v * 1.6 + 5.0, t, 1.6, 0.8, 3) - 0.5) * 0.18
+        bottom = math.hypot(u / 0.66, (min(v, -0.2) + 0.2) / 0.62) - 1.0
+        d = max(bottom * 0.62, abs(u + wobble) - (0.62 + 0.06 * math.cos(v * 2.0)), v - top)
+        d -= (flow(n, u * 2.3 + 1.0, v * 2.3, t, 2.4, 1.3, 3) - 0.5) * 0.14
+        cover = smooth(0.05, -0.09, d)
+        if cover <= 0.0:
+            return (0, 0, 0, 0)
+        h = clamp((v + 0.82) / max(0.2, top + 0.82))
+        inside = clamp(-d / 0.35)
+        streaks = flow(n, u * 3.6 + 9.0, v * 1.1, t, 1.8, 0.8, 4)
+        heat = clamp(0.52 + 0.4 * inside * (1.0 - 0.5 * h) + (streaks - 0.5) * 0.65 - 0.18 * h)
+        cover *= clamp(0.85 + 0.4 * streaks) * (1.0 - 0.25 * h * h)
+        return flow_pixel(heat, cover, 1.1 - 0.3 * h)                        # dense: it covers what it lies on
+
+    return paint(FLOW_CELL, fn)
+
+
 def sheet():
+    """The whole sheet, 1024 x 1024: the 64-pixel cells (eight rows of eight) in its top-left quarter, the
+    128-pixel flowing flames in its right half (four across, frames left to right, top to bottom: the
+    fireball's 16 frames, then the hand's 16). The bottom-left quarter is free."""
+    img = Image.new("RGBA", (1024, 1024))
+    for f in range(FLOW_FRAMES):
+        for kind, (painter, first) in enumerate(((flame_ball, 0), (flame_mantle, FLOW_FRAMES))):
+            i = first + f
+            img.paste(painter(f), (512 + (i % 4) * FLOW_CELL, (i // 4) * FLOW_CELL))
+    print("  flowing flames done")
+    img.paste(cells(), (0, 0))
+    return img
+
+
+def cells():
     img = Image.new("RGBA", (CELL * 8, CELL * 8))
     rows = [
         [tongue(i) for i in range(8)],
         [billow(i) for i in range(8)],
-        [core(i) for i in range(8)],
+        [],                                              # free (the old fireball's boil, before piece 7)
         [puff(i, 900, (0.22, 0.21, 0.20), 0.85, 0.25, (0.45, 0.92)) for i in range(8)],
         [puff(i, 950, (0.56, 0.54, 0.51), 0.75, 0.18, (0.5, 0.95)) for i in range(8)],
         [puff(i, 990, (0.95, 0.96, 0.98), 0.45, 0.05, (0.4, 0.95)) for i in range(8)],

@@ -14,7 +14,6 @@ public final class Flames {
     // rows of the sheet (tools/gen_fire.py)
     public static final int TONGUE = 0;
     public static final int BILLOW = 1;
-    public static final int CORE = 2;
     public static final int SMOKE = 3;
     public static final int ASH = 4;
     public static final int STEAM = 5;
@@ -27,16 +26,26 @@ public final class Flames {
     public static final int FLAKES = 5;
     public static final int DROP = 7;
 
-    /** Tongues around the fireball, and how long one lick of each lasts (ticks). */
-    private static final int BALL_TONGUES = 11;
-    private static final float BALL_LICK = 9.0F;
+    // the flowing flames (piece 7): the first frame of each loop on the sheet, and the frames in a loop
+    public static final int BALL_FLAME = 0;
+    public static final int MANTLE = 16;
+    public static final int FLOW_FRAMES = 16;
+
+    /** Frames of the fireball's flow per tick (a loop in about 0.9 s). */
+    private static final float BALL_FLOW = 0.9F;
+    /**
+     * The fireball's cell (tools/gen_fire.py flame_ball): its round part is centred 0.3 of a half-cell below
+     * the cell's middle, with a radius of half a half-cell; drawn so that round part's radius is 0.9 of the
+     * ball's radius.
+     */
+    private static final float BALL_ROUND_DROP = 0.3F;
+    private static final float BALL_HALF = 0.9F / 0.5F;
 
     private static final Vector3f SIDE = new Vector3f();
     private static final Vector3f UP = new Vector3f();
     private static final Vector3f TMP = new Vector3f();
     private static final Vector3f TMP2 = new Vector3f();
-    private static final Vector3f BASE = new Vector3f();
-    private static final Vector3f DIR = new Vector3f();
+    private static final Vector3f CENTRE = new Vector3f();
 
     private Flames() {
     }
@@ -96,6 +105,27 @@ public final class Flames {
     }
 
     /**
+     * A flowing-flame cell (the fireball's or the hand's, from {@code first}) at {@code frame} of its looping
+     * flow, crossfaded between the two frames it falls between.
+     */
+    public static void flowing(VertexConsumer out, Matrix4f pose, Vector3f p, Vector3f upDir, float roll, float width,
+                               float height, int first, float frame, float r, float g, float b, float a) {
+        axes(p, upDir, SIDE, UP);
+        roll(roll, width * 0.5F, height * 0.5F);
+        frame = ((frame % FLOW_FRAMES) + FLOW_FRAMES) % FLOW_FRAMES;
+        int i = (int) frame;
+        float f = frame - i;
+        int next = (i + 1) % FLOW_FRAMES;
+        if (f < 0.98F) {
+            float k = 1.0F - f;
+            FireRender.flow(out, pose, p, SIDE, UP, first + i, r * k, g * k, b * k, a * k);
+        }
+        if (f > 0.02F) {
+            FireRender.flow(out, pose, p, SIDE, UP, first + next, r * f, g * f, b * f, a * f);
+        }
+    }
+
+    /**
      * A tongue of flame rooted at {@code base}, licking along {@code dir} (unit), at {@code stage} of its lick.
      * The painted tongue's root sits low in its cell, so the cell is lifted to put the root on the base.
      */
@@ -106,39 +136,30 @@ public final class Flames {
     }
 
     /**
-     * Lumen's fireball: a living round flame. A boiling white-hot core, a glow around it, and tongues all
-     * round its upper side licking upwards, each at its own pace, so the ball never looks the same twice.
+     * Lumen's fireball (piece 7): one flame, round below and at its sides, rising into a single soft tip that
+     * sways, the fire inside it flowing upward, with a hotter heart flowing at its own pace inside it, and the
+     * glow it casts. {@code flameUp} is the way its flame rises (the world's up, or leaning back in flight);
      * {@code time} is in ticks; {@code alpha} fades the whole ball (0 to 1).
      */
-    public static void ball(VertexConsumer out, Matrix4f pose, Vector3f c, float radius, float time, Vector3f worldUp, float alpha) {
+    public static void ball(VertexConsumer out, Matrix4f pose, Vector3f c, float radius, float time, Vector3f flameUp, float alpha) {
         if (alpha <= 0.0F || radius <= 0.0F) {
             return;
         }
         // the glow it casts: pure light
-        sprite(out, pose, c, worldUp, 0.0F, radius * 5.0F, GLOW, BITS, 0.55F * alpha, 0.26F * alpha, 0.07F * alpha, 0.0F);
+        sprite(out, pose, c, flameUp, 0.0F, radius * 5.0F, GLOW, BITS, 0.55F * alpha, 0.26F * alpha, 0.07F * alpha, 0.0F);
+        float sway = 0.1F * wobble(time * 0.06F, 3.7F);
+        flame(out, pose, c, flameUp, sway, radius, time * BALL_FLOW, alpha, alpha, alpha, alpha);
+        flame(out, pose, c, flameUp, -0.5F * sway, radius * 0.62F, time * BALL_FLOW * 1.3F + 7.0F,
+                0.8F * alpha, 0.75F * alpha, 0.6F * alpha, 0.12F * alpha);
+    }
 
-        axes(c, worldUp, SIDE, UP);
-        Vector3f side = new Vector3f(SIDE);
-        Vector3f up = new Vector3f(UP);
-        // tongues round the upper side, the ones at the back first
-        for (int i = 0; i < BALL_TONGUES; i++) {
-            float spread = (i / (float) (BALL_TONGUES - 1) - 0.5F) * 2.0F;          // -1 (left) .. 1 (right)
-            float angle = spread * 2.1F + 0.25F * wobble(time * 0.07F, i * 7.1F);
-            float cos = Mth.cos(angle);
-            float sin = Mth.sin(angle);
-            BASE.set(up).mul(cos * radius * 0.62F).fma(sin * radius * 0.62F, side).add(c);
-            DIR.set(up).mul(1.0F + 0.25F * cos).fma(sin * 0.45F, side).normalize();
-            float speed = 8.0F / (BALL_LICK + 3.0F * hash(i));
-            float stage = (time * speed + hash(i + 31) * 8.0F) % 8.0F;
-            float tall = radius * (1.35F + 0.55F * cos + 0.35F * wobble(time * 0.21F, i * 3.3F));
-            tongue(out, pose, BASE, DIR, radius * 1.05F, tall, stage, alpha, alpha, alpha, alpha);
-        }
-        // the boiling body
-        float spin = time * 0.045F;
-        staged(out, pose, c, worldUp, spin, radius * 2.35F, radius * 2.35F, CORE, time * 0.55F, true, alpha, alpha, alpha, alpha);
-        // a white-hot heart turning inside it
-        staged(out, pose, c, worldUp, -spin * 1.7F, radius * 1.45F, radius * 1.45F, BILLOW, 0.6F + 0.5F * (0.5F + 0.5F * Mth.sin(time * 0.37F)),
-                false, 0.9F * alpha, 0.9F * alpha, 0.9F * alpha, 0.35F * alpha);
+    /** The fireball's flame cell, drawn with its round part centred on {@code c}, {@code radius} across. */
+    private static void flame(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f flameUp, float roll, float radius,
+                              float frame, float r, float g, float b, float a) {
+        float half = radius * BALL_HALF;
+        axes(c, flameUp, SIDE, UP);
+        CENTRE.set(UP).mul(BALL_ROUND_DROP * half).add(c);
+        flowing(out, pose, CENTRE, flameUp, roll, half * 2.0F, half * 2.0F, BALL_FLAME, frame, r, g, b, a);
     }
 
     /** Turns SIDE and UP (unit) by {@code roll} and scales them to the half-extents. */
