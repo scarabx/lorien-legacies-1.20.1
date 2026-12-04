@@ -362,7 +362,7 @@ legacies to the inner circle; neither shipped.)
   legacy an ability belongs to: "the legacy name, colon, and the ability name". Built: "Lumen: Fireball",
   "Glacen: Ice Hands"; a legacy with one ability stays just the legacy's name ("Noxen"), as asked above.
   Then, the same day: one-ability legacies too - "accelix: superspeed / noxen: night vision etc". Built:
-  every ability is named "Legacy: Ability" ("Accelix: Superspeed", "Noxen: Night Sight", "Novis:
+  every ability is named "Legacy: Ability" ("Accelix: Superspeed", "Noxen: Night Vision", "Novis:
   Invisibility"); only Ximic, with no ability, is just "Ximic". Their pictures stay the legacy's.
   And Accelix: "stripes with an arrow", not with a circle - only the arrow's head, no stem, "a triangle
   with its sharp side pointing to the right". Built: the ball is now an outlined triangle pointing right,
@@ -373,8 +373,9 @@ legacies to the inner circle; neither shipped.)
     nothing before.
   - Names above the menu: "Legacy: Ability" for every ability ("Lumen: Fireball", "Accelix: Superspeed";
     they were "Fireball", "Superspeed"). The line under the name (on or off, what it does) is unchanged.
-    Noxen's ability is named Night Sight in the mod (the user said "night vision"); unchanged unless the
-    user wants it renamed.
+  - Noxen's ability is renamed Night Vision (was Night Sight; the user, 4 Dec 2026: "make night vision"),
+    and Noxen's description with it. Only the shown name: its saved id stays `noxen.sight`, so worlds
+    keep it.
   - Accelix's picture: an arrowhead with speed lines instead of a ball with speed lines.
   - Novis, Kinetic Detonation and Teletras show the legacy's picture (the dashed player, the burst, the
     spiral) instead of Invisibility's, Charge's and Teleport's, which are no longer used (the files stay).

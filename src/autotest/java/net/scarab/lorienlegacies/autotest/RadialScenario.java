@@ -202,6 +202,8 @@ final class RadialScenario {
             checkAbilitiesOnly(layout, Legacies.data(mc.player), "every legacy");
             check("Accelix's icon is named \"Accelix: Superspeed\" (" + entry(mc, Ability.ACCELIX_SPEED).name().getString() + ")",
                     entry(mc, Ability.ACCELIX_SPEED).name().getString().equals("Accelix: Superspeed"));
+            check("Noxen's icon is named \"Noxen: Night Vision\" (" + entry(mc, Ability.NOXEN_SIGHT).name().getString() + ")",
+                    entry(mc, Ability.NOXEN_SIGHT).name().getString().equals("Noxen: Night Vision"));
             // the closest pair on each circle, against that circle's icon size plus a little room
             double closestInner = Double.MAX_VALUE;
             double closestOuter = Double.MAX_VALUE;
