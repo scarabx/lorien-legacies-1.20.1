@@ -118,9 +118,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_03_19_38 - changes in 4c81fa9..26a16c0
+26_12_04_09_12 - changes in 26a16c0..cb4b081
 
-No change to the mod itself. The rewrite's plan now records how Ximic will work: it has no ability of its own and is passive, and having it lifts the cap on how many legacies you can have, so you can go on to gain all of them. Whether the cap without Ximic is 3 or 5 is still open.
+Every icon in the radial menu is redrawn as a clean line icon, in the same way as the buttons on the Drones mod's remote: outlines only, no fills, each in the colour of what it shows (fire orange, ice pale blue, Noxen green, and so on), with a thin dark edge so it reads over sky and ground. The painted icons from the last update are gone.
+
+The fire icons have tongues of fire reaching up. Lumen is a flame. Fireball is a round ball of fire. Flaming Hands is a hand inside the flames. Human Fireball is a player inside a ball of fire. People are drawn as the game's blocky player.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
