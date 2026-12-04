@@ -171,14 +171,15 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_14_15 - changes in eadaa96..eeaa863
+26_12_04_14_45 - changes in eeaa863..2305d3c
 
-- Lumen's fireball is redone from scratch (piece 5); the vanilla fireball is gone.
-  - A click conjures it: fire grows from the wrist over the hand, tongues licking up and around it, then draws together into a ball that pops off and hovers just above the hand (0.6 s in all). A second click throws it: the hand rises and comes back towards you, then drives forward until it is level, and the ball leaves with a whoosh. A click while it is still forming throws it the moment it hovers.
-  - The fireball is the mod's own: it leaves from the ball on your hand, flies at a steady 30 blocks a second towards the crosshair with a fiery, smoky wake and its own roar, bursts on or near a mob, burns out after 5 seconds and fizzles in water. It no longer sets blocks on fire.
-  - It kills every mob outright, fire-resistant ones included, except the Warden, the Wither and the Ender Dragon (18 damage, as before). Burned mobs keep their shape, char black with glowing cracks, then burst into an ash cloud that falls; their loot drops when the ash goes, cooked. Iron golems melt from the top down into a molten puddle that cools, hardens and fades; their iron drops.
-  - All flames, smoke, ash, molten iron and sounds are made from scratch (tools/gen_fire.py, tools/gen_sounds.py, two shaders of the mod's own). The cast costs the stamina a fireball cost before; exhausted, a click does nothing.
-- Tested with the new fireball autotest and the radial menu's autotest (whose click check now looks for the conjure): 0 failures.
+- Lumen's fireball grows while you hold it (piece 6).
+  - Once it hovers over your hand it grows: half grown after 2 seconds, full grown (2.5 times as big) after 4, and it stays that size however long you hold it. A ball thrown at once is the normal one.
+  - The bigger the ball, the shorter its range: 150 blocks for the normal ball, 40 full grown. At the end of its range it burns out, even in mid-air.
+  - A grown ball kills like the normal one, but it bursts further from a mob, its blast reaches further (5 blocks full grown, 2 normal), and its flames, smoke, wake, roar and blast sound grow with it.
+  - Where a grown ball bursts, the ground chars for good: soil turns to Charred Earth, stone to Scorched Stone, logs and planks that burn to Charred Logs and Charred Planks. Plants and leaves burn away, snow melts and ice turns to water. The edge is ragged and the charred ground smoulders for a few seconds. It chars only where the thrower may build.
+  - Four new blocks, drawn from scratch: Charred Earth, Scorched Stone, Charred Log and Charred Planks (Natural Blocks tab).
+- Tested with the new bigfireball autotest and the fireball autotest: 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
