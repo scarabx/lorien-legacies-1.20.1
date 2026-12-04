@@ -119,9 +119,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_09_51 - changes in 9bd38f7..b7ea535
+26_12_04_09_53 - changes in b7ea535..a0f2994
 
-The name above the radial menu now says which legacy every ability belongs to, the one-ability legacies included: "Accelix: Superspeed", "Noxen: Night Sight", "Novis: Invisibility", as "Lumen: Fireball" already did. Only Ximic, which has no ability, shows just "Ximic". The icons are unchanged.
+Noxen's ability is now called Night Vision (it was Night Sight), so the radial menu shows "Noxen: Night Vision". Only the shown name changed: worlds keep the ability as before.
 
 Tested with the radial autotest: 0 failures.
 
