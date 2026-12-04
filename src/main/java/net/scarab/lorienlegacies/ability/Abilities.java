@@ -76,7 +76,7 @@ public final class Abilities {
         for (Ability ability : Ability.values()) {
             if (ability.kind == button && Legacies.active(player, ability)) {
                 switch (ability) {
-                    case LUMEN_FIREBALL -> Lumen.fireball(player);
+                    case LUMEN_FIREBALL -> Lumen.click(player, Legacies.data(player));
                     case GLACEN_ICEBALL -> Glacen.iceball(player);
                     case STURMA_LIGHTNING -> Sturma.lightning(player);
                     case TELEKINESIS_PUSH -> Telekinesis.push(player);

@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.server.packs.PackType;
+import net.scarab.lorienlegacies.client.fire.LumenClient;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -40,6 +41,7 @@ public class LorienLegaciesClient implements ClientModInitializer {
             RadialMenu.tick(mc, RADIAL_MENU.isDown());
             ClientInput.tick(mc);
             StaminaHud.tick(mc);
+            LumenClient.tick(mc);
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
             StaminaHud.render(graphics);
@@ -49,5 +51,6 @@ public class LorienLegaciesClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.ICEBALL_PROJECTILE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModContent.THROWN_KINETIC_PROJECTILE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModContent.ICICLES, IciclesRenderer::new);
+        LumenClient.init();
     }
 }

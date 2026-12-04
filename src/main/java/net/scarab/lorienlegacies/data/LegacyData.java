@@ -5,6 +5,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.flight.LegacyFlight;
 import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
@@ -58,6 +59,8 @@ public final class LegacyData {
     public double speed;
     /** Flight bookkeeping (LegacyFlight). */
     public final LegacyFlight.State flight = new LegacyFlight.State();
+    /** Lumen's fireball in the hand (both sides; on a client for every player it draws). */
+    public final FireballCast fireball = new FireballCast();
 
     // ------------------------------------------------------------------ legacies
 

@@ -101,9 +101,40 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   peak (sustained energy): compare loudness against a vanilla sound decoded with `afconvert` before
   choosing the `sounds.json` volume.
 
+## Lumen's fireball (piece 5) - `ability/FireballCast`, `ability/Incineration`, `client/fire`
+
+- **A core shader's own `blend` (its json) overrides the RenderType's transparency, unpredictably.**
+  `BlendMode.apply` re-applies the json's blend only when a different BlendMode was applied last, so a
+  RenderType that pairs vanilla's eyes shader (json: srcalpha, 1-srcalpha) with its own blend sometimes
+  gets one, sometimes the other. That is why the fire has a shader of its own (`shaders/core/fx.json`)
+  whose json blend IS the premultiplied ONE, ONE_MINUS_SRC_ALPHA.
+- **Mod core shaders load through Fabric's `CoreShaderRegistrationCallback`** (namespaced ids work only
+  there). Extra textures for a shader (the ash shader's Sampler3-5) are bound in the RenderType's texture
+  shard with `RenderSystem.setShaderTexture(i, ...)`: `VertexBuffer` binds `Sampler0..11` from those.
+  Units 1 and 2 are the overlay and the lightmap, so `MultiTextureStateShard` (units 0, 1, 2...) cannot.
+- **A burned mob must be marked, and the clients told, BEFORE `hurt`.** The Incinerate packet goes out
+  first so every client knows before the damage and death packets arrive (no red flash, no tipping over);
+  the mob is set silent so `hurt` plays no hurt or death cry; its knockback is zeroed after. If it
+  survives (a totem, another mod) all of that is undone.
+- **`PlayerRenderer.renderHand` (the first-person arm) calls `setupAnim`**, so the third-person arm pose
+  (HumanoidModelMixin) would bend the first-person arm too; `HandFire` sets `drawingFirstPerson` around
+  its own first-person draw to keep the pose out.
+- **The fire is drawn at `WorldRenderEvents.LAST`, not `AFTER_TRANSLUCENT`.** The fire writes no depth
+  (soft, see-through flames), so anything drawn after it lays over it: at `AFTER_TRANSLUCENT` the clouds
+  (drawn next) sliced straight through the smoke wherever a cloud lay behind it (the autotest's range is at
+  cloud height), and with Fabulous graphics the water layer, composited later, covered a fireball flying over
+  a lake. Drawn last, clouds in front hide it and nothing behind it covers it; rain in front of a fireball
+  is drawn under it, which is hard to see.
+- **A dead iron golem has no health, so vanilla draws its "badly cracked" layer**
+  (`IronGolemCrackinessLayer`); on the molten body that came out as black squares all over the iron, so
+  the melt skips that layer.
+- **A dead mob is drawn with zero limb swing** (`LivingEntityRenderer` passes 0 for a mob that is not
+  alive), so a burned body's pose is taken when the Incinerate packet arrives and fed back to
+  `prepareMobModel`/`setupAnim`; otherwise it would snap to standing straight the moment it burned.
+
 ## Autotest (`src/autotest`)
 
-- **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`** (`./gradlew runAutotest
+- **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`, `fireball`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the
@@ -111,6 +142,12 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **A sound listener (`SoundManager.addListener`) still hears sounds in a muted test game**: only the
   master volume is 0, and `SoundEngine.play` skips a sound for zero volume using the sound's own category
   volume, not the master's. That is how the `hum` scenario counts the menu's hums.
+- **A screenshot stalls the client while the integrated server runs on**, so after a few shots the
+  server can be several ticks ahead of the client: compare a timed server state (the fireball's cast)
+  BEFORE taking shots, never after. `hideGui` (F1) hides the first-person hand too, so shots of the hand
+  keep the HUD on.
+- **The test world loads only once the game's first resource load has finished** (`mc.getOverlay()`
+  null): loaded earlier, block updates fail on the client ("modelGroups is null") and are lost.
 - **A NoAI mob does not move at all**, not even from a push (`isEffectiveAi` gates `travel`); the
   ability tests use plain pigs. The player's eye is 1.62 up: looking level passes over a pig.
 

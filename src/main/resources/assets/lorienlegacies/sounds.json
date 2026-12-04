@@ -4,5 +4,72 @@
     "sounds": [
       {"name": "lorienlegacies:menu/choose", "volume": 0.35}
     ]
+  },
+  "lumen.ignite": {
+    "subtitle": "subtitles.lorienlegacies.lumen.ignite",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/ignite", "volume": 0.9}
+    ]
+  },
+  "lumen.pop": {
+    "subtitle": "subtitles.lorienlegacies.lumen.pop",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/pop", "volume": 0.8}
+    ]
+  },
+  "lumen.hover": {
+    "subtitle": "subtitles.lorienlegacies.lumen.hover",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/hover", "volume": 0.5}
+    ]
+  },
+  "lumen.throw": {
+    "subtitle": "subtitles.lorienlegacies.lumen.throw",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/throw", "volume": 1.0}
+    ]
+  },
+  "lumen.fly": {
+    "subtitle": "subtitles.lorienlegacies.lumen.fly",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/fly", "volume": 0.9}
+    ]
+  },
+  "lumen.explode": {
+    "subtitle": "subtitles.lorienlegacies.lumen.explode",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/explode1", "volume": 1.0},
+      {"name": "lorienlegacies:lumen/explode2", "volume": 1.0}
+    ]
+  },
+  "lumen.burn": {
+    "subtitle": "subtitles.lorienlegacies.lumen.burn",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/burn", "volume": 0.9}
+    ]
+  },
+  "lumen.crumble": {
+    "subtitle": "subtitles.lorienlegacies.lumen.crumble",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/crumble", "volume": 0.9}
+    ]
+  },
+  "lumen.melt": {
+    "subtitle": "subtitles.lorienlegacies.lumen.melt",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/melt", "volume": 0.9}
+    ]
+  },
+  "lumen.cool": {
+    "subtitle": "subtitles.lorienlegacies.lumen.cool",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/cool", "volume": 0.8}
+    ]
+  },
+  "lumen.fizzle": {
+    "subtitle": "subtitles.lorienlegacies.lumen.fizzle",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/fizzle", "volume": 0.9}
+    ]
   }
 }

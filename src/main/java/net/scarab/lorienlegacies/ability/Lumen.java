@@ -1,62 +1,152 @@
 package net.scarab.lorienlegacies.ability;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.content.LumenFireball;
+import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
+import net.scarab.lorienlegacies.network.Packets;
 import net.scarab.lorienlegacies.stamina.Stamina;
 import net.scarab.lorienlegacies.stamina.StaminaRules;
 
 /**
- * Lumen, fire. Fireball (left click), Flaming Hands (on every hit), Human Fireball (you burn and so
- * does everything touching you). Passive: immune to fire (VanillaEffects), and while you burn your hits
- * burn too.
+ * Lumen, fire. Fireball (left click: conjure it on the hand, click again to throw it; Incineration does what
+ * it does where it bursts), Flaming Hands (on every hit), Human Fireball (you burn and so does everything
+ * touching you). Passive: immune to fire (VanillaEffects), and while you burn your hits burn too.
  */
 public final class Lumen {
-    /** Scoreboard tag on Lumen's fireballs, read by SmallFireballMixin. */
-    public static final String FIREBALL_TAG = "lorienlegacies.lumen_fireball";
-    private static final float FIREBALL_DAMAGE = 18.0F;
     private static final float HIT_DAMAGE = 18.0F;
     private static final int HIT_FIRE_SECONDS = 5;
     private static final float AURA_DAMAGE = 20.0F;
     private static final int AURA_FIRE_SECONDS = 20;
 
+    // Where the ball leaves the hand at the end of the throw, from the eye: forward, to the throwing side, up.
+    private static final double HAND_FORWARD = 0.9;
+    private static final double HAND_SIDE = 0.32;
+    private static final double HAND_UP = -0.12;
+    /** The ball flies at what the crosshair is on, this far at most (blocks). */
+    private static final double AIM_REACH = 96.0;
+    /** ...and at least this far, so it never swings across the view. */
+    private static final double AIM_MIN = 4.0;
+
     private Lumen() {
     }
 
-    public static void fireball(ServerPlayer player) {
-        if (!Stamina.spend(player, StaminaRules.FIREBALL)) {
+    /** A left click with Fireball chosen: conjures a fireball, or throws the one on the hand (FireballCast). */
+    public static void click(ServerPlayer player, LegacyData data) {
+        FireballCast cast = data.fireball;
+        if (cast.click() == FireballCast.Event.CONJURE && !conjure(player, cast)) {
             return;
         }
-        Vec3 look = player.getViewVector(1.0F);
-        // out of the right hand: chest height, a little to the right, a little forward
-        Vec3 hand = player.position().add(0.0, 1.2, 0.0).add(look.yRot((float) Math.toRadians(-30.0)).scale(0.4));
-        Vec3 spawn = hand.add(look.scale(0.8));
-        SmallFireball fireball = new SmallFireball(player.level(), player, look.x, look.y, look.z);
-        fireball.setPos(spawn.x, spawn.y, spawn.z);
-        fireball.addTag(FIREBALL_TAG);
-        player.level().addFreshEntity(fireball);
+        sendCast(player, cast);
     }
 
-    /** SmallFireball.onHitEntity: a Lumen fireball sets the target alight and hits for 18. Returns true when it handled the hit. */
-    public static boolean fireballHit(SmallFireball fireball, Entity target) {
-        if (fireball.level().isClientSide() || !fireball.getTags().contains(FIREBALL_TAG) || !(target instanceof LivingEntity living)) {
+    private static boolean conjure(ServerPlayer player, FireballCast cast) {
+        if (!Stamina.spend(player, StaminaRules.FIREBALL)) {
             return false;
         }
-        living.setSecondsOnFire(HIT_FIRE_SECONDS);
-        living.hurt(fireball.damageSources().thrown(fireball, fireball.getOwner()), FIREBALL_DAMAGE);
+        cast.start(FireballCast.Phase.CONJURE);
+        sound(player, ModContent.LUMEN_IGNITE, 1.0F);
         return true;
+    }
+
+    /** Every tick: the cast moves on; a ball on the hand stays, even when exhausted (it was paid for). */
+    private static void tickCast(ServerPlayer player, LegacyData data) {
+        FireballCast cast = data.fireball;
+        if (!cast.active()) {
+            return;
+        }
+        if (!player.isAlive() || player.isSpectator() || !data.has(Legacy.LUMEN) || !data.isOn(Ability.LUMEN_FIREBALL)) {
+            cast.cancel();
+            sendCast(player, cast);
+            return;
+        }
+        switch (cast.tick()) {
+            case POPPED -> sound(player, ModContent.LUMEN_POP, 0.9F);
+            case THROW -> sendCast(player, cast);
+            case RELEASED -> release(player);
+            case CONJURE_NEXT -> {
+                conjure(player, cast);
+                sendCast(player, cast);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** The ball leaves the hand, flying at whatever the crosshair is on. */
+    private static void release(ServerPlayer player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1.0F);
+        Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
+        if (right.lengthSqr() < 1.0E-6) {
+            float yaw = (float) Math.toRadians(player.getYRot());
+            right = new Vec3(-Math.cos(yaw), 0.0, -Math.sin(yaw));
+        }
+        right = right.normalize();
+        Vec3 up = right.cross(look).normalize();
+        double side = player.getMainArm() == HumanoidArm.RIGHT ? 1.0 : -1.0;
+        Vec3 from = eye.add(look.scale(HAND_FORWARD)).add(right.scale(side * HAND_SIDE)).add(up.scale(HAND_UP));
+        // a hand pressed against a wall throws from this side of it, never from inside it (the ball would
+        // burst inside the block, out of sight)
+        BlockHitResult wall = player.level().clip(new ClipContext(eye, from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (wall.getType() != HitResult.Type.MISS) {
+            from = wall.getLocation().add(eye.subtract(wall.getLocation()).normalize().scale(0.1));
+        }
+        Vec3 direction = aim(player, eye, look).subtract(from).normalize();
+        player.level().addFreshEntity(LumenFireball.thrown(player, from, direction.scale(LumenFireball.SPEED)));
+        sound(player, ModContent.LUMEN_THROW, 1.2F);
+    }
+
+    private static Vec3 aim(ServerPlayer player, Vec3 eye, Vec3 look) {
+        Vec3 end = eye.add(look.scale(AIM_REACH));
+        BlockHitResult block = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 point = block.getType() == HitResult.Type.MISS ? end : block.getLocation();
+        AABB along = player.getBoundingBox().expandTowards(point.subtract(eye)).inflate(1.0);
+        EntityHitResult entity = ProjectileUtil.getEntityHitResult(player, eye, point, along,
+                e -> e.isPickable() && !e.isSpectator(), eye.distanceToSqr(point));
+        if (entity != null) {
+            point = entity.getLocation();
+        }
+        return eye.distanceTo(point) < AIM_MIN ? eye.add(look.scale(AIM_MIN)) : point;
+    }
+
+    /** Tells the player and everyone who can see them where the cast stands. */
+    private static void sendCast(ServerPlayer player, FireballCast cast) {
+        Packets.Cast packet = new Packets.Cast(player.getId(), (byte) cast.phase().ordinal(), (byte) cast.age(),
+                cast.throwQueued(), cast.conjureQueued());
+        ServerPlayNetworking.send(player, packet);
+        for (ServerPlayer other : PlayerLookup.tracking(player)) {
+            if (other != player) {
+                ServerPlayNetworking.send(other, packet);
+            }
+        }
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float volume) {
+        player.level().playSound(null, player.getX(), player.getEyeY() - 0.3, player.getZ(), sound, SoundSource.PLAYERS,
+                volume, 0.95F + player.getRandom().nextFloat() * 0.1F);
     }
 
     /** Every melee hit: Flaming Hands, or any hit while a Lumen player is on fire. */
@@ -72,6 +162,7 @@ public final class Lumen {
 
     /** Human Fireball: keeps you alight and sets fire to everything touching you. */
     public static void tick(ServerPlayer player, LegacyData data) {
+        tickCast(player, data);
         if (Legacies.active(player, Ability.LUMEN_HUMAN_FIREBALL) && Stamina.spend(player, StaminaRules.HUMAN_FIREBALL_PER_TICK)) {
             if (!player.isOnFire()) {
                 player.setSecondsOnFire(100);

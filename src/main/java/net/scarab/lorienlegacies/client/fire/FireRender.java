@@ -1,0 +1,140 @@
+package net.scarab.lorienlegacies.client.fire;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
+import net.minecraft.Util;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.scarab.lorienlegacies.LorienLegacies;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.io.IOException;
+import java.util.function.Function;
+
+/**
+ * How Lumen's fire is drawn (piece 5): two shaders of the mod's own and their render types. Everything here
+ * was made from scratch (tools/gen_fire.py paints the textures; the shaders are in shaders/core).
+ * <ul>
+ *   <li>{@link #fx} - flames, the fireball, smoke, ash, steam, the puddle: premultiplied colour, drawn with
+ *   ONE, ONE_MINUS_SRC_ALPHA, so one blend makes a flame glow and smoke darken. Smooth (linear) sampling,
+ *   no depth writing, both faces.</li>
+ *   <li>{@link #body} - a mob burned by the fireball, drawn in its own skin by the ash shader: it chars to
+ *   cracked ash, or (an iron golem) runs as molten iron.</li>
+ * </ul>
+ * Extends RenderType only to reach its protected building blocks; it is never made itself.
+ */
+public final class FireRender extends RenderType {
+    public static final ResourceLocation SHEET = texture("fire_fx");
+    public static final ResourceLocation PUDDLE = texture("puddle");
+    public static final ResourceLocation PUDDLE_GLOW = texture("puddle_glow");
+    private static final ResourceLocation ASH_SKIN = texture("ash_skin");
+    private static final ResourceLocation ASH_EMBERS = texture("ash_embers");
+    private static final ResourceLocation MOLTEN = texture("molten");
+
+    /** Cells across and down the sheet (fire_fx.png, 8 x 8). */
+    public static final int CELLS = 8;
+
+    private static ShaderInstance fxShader;
+    private static ShaderInstance bodyShader;
+
+    private static final TransparencyStateShard PREMULTIPLIED = new TransparencyStateShard("lorienlegacies_premultiplied", () -> {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+    }, () -> {
+        RenderSystem.disableBlend();
+        RenderSystem.defaultBlendFunc();
+    });
+
+    private static final Function<ResourceLocation, RenderType> FX = Util.memoize(texture -> create("lorienlegacies_fx",
+            DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 1 << 16, false, false,
+            CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> fxShader))
+                    .setTextureState(new TextureStateShard(texture, true, false))
+                    .setTransparencyState(PREMULTIPLIED)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .createCompositeState(false)));
+
+    private static final Function<ResourceLocation, RenderType> BODY = Util.memoize(skin -> create("lorienlegacies_burned_body",
+            DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, false,
+            CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> bodyShader))
+                    .setTextureState(new EmptyTextureStateShard(() -> {
+                        RenderSystem.setShaderTexture(0, skin);
+                        RenderSystem.setShaderTexture(3, ASH_SKIN);
+                        RenderSystem.setShaderTexture(4, ASH_EMBERS);
+                        RenderSystem.setShaderTexture(5, MOLTEN);
+                    }, () -> {
+                    }))
+                    .setTransparencyState(NO_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setOverlayState(OVERLAY)
+                    .createCompositeState(true)));
+
+    private FireRender(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
+                       Runnable setup, Runnable clear) {
+        super(name, format, mode, size, crumbling, sort, setup, clear);
+    }
+
+    private static ResourceLocation texture(String name) {
+        return new ResourceLocation(LorienLegacies.MOD_ID, "textures/effect/" + name + ".png");
+    }
+
+    public static void registerShaders(CoreShaderRegistrationCallback.RegistrationContext context) throws IOException {
+        context.register(new ResourceLocation(LorienLegacies.MOD_ID, "fx"), DefaultVertexFormat.POSITION_COLOR_TEX, shader -> fxShader = shader);
+        context.register(new ResourceLocation(LorienLegacies.MOD_ID, "ash"), DefaultVertexFormat.NEW_ENTITY, shader -> bodyShader = shader);
+    }
+
+    /** Fire, smoke and the like, sampled from {@code texture}. */
+    public static RenderType fx(ResourceLocation texture) {
+        return FX.apply(texture);
+    }
+
+    /** A burned body in its own skin. */
+    public static RenderType body(ResourceLocation skin) {
+        return BODY.apply(skin);
+    }
+
+    // ------------------------------------------------------------------ quads
+
+    /**
+     * One quad on the sheet: centre {@code c}, half-extents along {@code side} and {@code up} (already scaled),
+     * the cell at column {@code col}, row {@code row}; colour premultiplied (r, g, b light, a cover).
+     * The cell's bottom edge is at {@code c - up}, its top at {@code c + up}.
+     */
+    public static void cell(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f side, Vector3f up, int col, int row,
+                            float r, float g, float b, float a) {
+        float u0 = col / (float) CELLS + 0.5F / 512.0F;
+        float u1 = (col + 1) / (float) CELLS - 0.5F / 512.0F;
+        float v0 = row / (float) CELLS + 0.5F / 512.0F;
+        float v1 = (row + 1) / (float) CELLS - 0.5F / 512.0F;
+        quad(out, pose, c, side, up, u0, v0, u1, v1, r, g, b, a);
+    }
+
+    /** One quad over the texture's {@code u0..u1, v0..v1} (v0 at the top edge, c + up). */
+    public static void quad(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f side, Vector3f up,
+                            float u0, float v0, float u1, float v1, float r, float g, float b, float a) {
+        vertex(out, pose, c.x - side.x - up.x, c.y - side.y - up.y, c.z - side.z - up.z, u0, v1, r, g, b, a);
+        vertex(out, pose, c.x + side.x - up.x, c.y + side.y - up.y, c.z + side.z - up.z, u1, v1, r, g, b, a);
+        vertex(out, pose, c.x + side.x + up.x, c.y + side.y + up.y, c.z + side.z + up.z, u1, v0, r, g, b, a);
+        vertex(out, pose, c.x - side.x + up.x, c.y - side.y + up.y, c.z - side.z + up.z, u0, v0, r, g, b, a);
+    }
+
+    private static void vertex(VertexConsumer out, Matrix4f pose, float x, float y, float z, float u, float v,
+                               float r, float g, float b, float a) {
+        out.vertex(pose, x, y, z).color(clamp(r), clamp(g), clamp(b), clamp(a)).uv(u, v).endVertex();
+    }
+
+    private static float clamp(float v) {
+        return v < 0.0F ? 0.0F : Math.min(v, 1.0F);
+    }
+}

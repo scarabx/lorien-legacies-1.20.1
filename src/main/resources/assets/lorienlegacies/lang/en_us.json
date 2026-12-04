@@ -92,5 +92,20 @@
   "menu.lorienlegacies.state.right": "On right click",
   "menu.lorienlegacies.state.choose_right": "Choose for right click",
   "menu.lorienlegacies.state.use": "Use now",
-  "subtitles.lorienlegacies.menu.choose": "Legacy chosen"
+  "subtitles.lorienlegacies.menu.choose": "Legacy chosen",
+  "entity.lorienlegacies.lumen_fireball": "Fireball",
+  "death.attack.lorienlegacies.lumen_fire": "%1$s was incinerated by %2$s",
+  "death.attack.lorienlegacies.lumen_fire.item": "%1$s was incinerated by %2$s using %3$s",
+  "death.attack.lorienlegacies.lumen_fire.player": "%1$s was incinerated while fighting %2$s",
+  "subtitles.lorienlegacies.lumen.ignite": "Fire engulfs a hand",
+  "subtitles.lorienlegacies.lumen.pop": "Fireball forms",
+  "subtitles.lorienlegacies.lumen.hover": "Fireball burns",
+  "subtitles.lorienlegacies.lumen.throw": "Fireball thrown",
+  "subtitles.lorienlegacies.lumen.fly": "Fireball roars",
+  "subtitles.lorienlegacies.lumen.explode": "Fireball bursts",
+  "subtitles.lorienlegacies.lumen.burn": "Flames engulf",
+  "subtitles.lorienlegacies.lumen.crumble": "Ash crumbles",
+  "subtitles.lorienlegacies.lumen.melt": "Iron melts",
+  "subtitles.lorienlegacies.lumen.cool": "Molten iron hardens",
+  "subtitles.lorienlegacies.lumen.fizzle": "Fireball goes out"
 }

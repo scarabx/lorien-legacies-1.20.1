@@ -26,11 +26,38 @@ public final class ModContent {
     public static final EntityType<Icicles> ICICLES = entity("icicles",
             FabricEntityTypeBuilder.<Icicles>create(MobCategory.MISC, Icicles::new)
                     .dimensions(EntityDimensions.fixed(0.5F, 0.8F)).build());
+    /** Lumen's fireball in flight (piece 5). */
+    public static final EntityType<LumenFireball> LUMEN_FIREBALL = entity("lumen_fireball",
+            FabricEntityTypeBuilder.<LumenFireball>create(MobCategory.MISC, LumenFireball::new)
+                    .dimensions(EntityDimensions.fixed(0.4F, 0.4F)).trackRangeChunks(10).trackedUpdateRate(10)
+                    .forceTrackedVelocityUpdates(true).build());
 
     /** The hum when something is chosen on the radial menu (assets/lorienlegacies/sounds.json). */
-    public static final SoundEvent MENU_CHOOSE = Registry.register(BuiltInRegistries.SOUND_EVENT,
-            new ResourceLocation(LorienLegacies.MOD_ID, "menu.choose"),
-            SoundEvent.createVariableRangeEvent(new ResourceLocation(LorienLegacies.MOD_ID, "menu.choose")));
+    public static final SoundEvent MENU_CHOOSE = sound("menu.choose");
+
+    // Lumen's fireball, all made from scratch (tools/gen_sounds.py)
+    /** Fire running from the wrist over the hand. */
+    public static final SoundEvent LUMEN_IGNITE = sound("lumen.ignite");
+    /** The flames drawing into a ball that lifts off the hand. */
+    public static final SoundEvent LUMEN_POP = sound("lumen.pop");
+    /** The ball hovering over the hand (a loop). */
+    public static final SoundEvent LUMEN_HOVER = sound("lumen.hover");
+    /** The throw. */
+    public static final SoundEvent LUMEN_THROW = sound("lumen.throw");
+    /** The ball's roar in flight (a loop). */
+    public static final SoundEvent LUMEN_FLY = sound("lumen.fly");
+    /** The ball bursting into flames. */
+    public static final SoundEvent LUMEN_EXPLODE = sound("lumen.explode");
+    /** A mob engulfed and burning. */
+    public static final SoundEvent LUMEN_BURN = sound("lumen.burn");
+    /** The ash bursting apart. */
+    public static final SoundEvent LUMEN_CRUMBLE = sound("lumen.crumble");
+    /** An iron golem melting. */
+    public static final SoundEvent LUMEN_MELT = sound("lumen.melt");
+    /** The molten iron hardening. */
+    public static final SoundEvent LUMEN_COOL = sound("lumen.cool");
+    /** A fireball going out in water, or burning itself out. */
+    public static final SoundEvent LUMEN_FIZZLE = sound("lumen.fizzle");
 
     private ModContent() {
     }
@@ -41,6 +68,11 @@ public final class ModContent {
 
     private static Item item(String name, Item item) {
         return Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(LorienLegacies.MOD_ID, name), item);
+    }
+
+    private static SoundEvent sound(String name) {
+        ResourceLocation id = new ResourceLocation(LorienLegacies.MOD_ID, name);
+        return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
     }
 
     private static <T extends EntityType<?>> T entity(String name, T type) {

@@ -2,9 +2,6 @@ package net.scarab.lorienlegacies.autotest;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-import net.minecraft.world.entity.projectile.SmallFireball;
-import net.minecraft.world.phys.AABB;
-import net.scarab.lorienlegacies.ability.Lumen;
 import net.scarab.lorienlegacies.client.LorienLegaciesClient;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.content.ModContent;
@@ -165,11 +162,8 @@ final class RadialScenario {
             Legacies.data(player).setOn(Ability.NOVIS_INVISIBILITY, false);
         }));
 
-        // --- a click ability fires only while the menu is shut
-        step("radial: attack with the menu open", 2, mc -> {
-            LorienLegaciesClient.RADIAL_MENU.setDown(true);
-            NUM.put("fireballs", 0.0);
-        });
+        // --- a click ability fires only while the menu is shut (Fireball: a click conjures it on the hand)
+        step("radial: attack with the menu open", 2, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(true));
         step("radial: press attack", 1, mc -> mc.options.keyAttack.setDown(true));
         step("radial: release attack", 1, mc -> mc.options.keyAttack.setDown(false));
         step("radial: shut the menu on nothing", 3, mc -> {
@@ -177,14 +171,13 @@ final class RadialScenario {
             LorienLegaciesClient.RADIAL_MENU.setDown(false);
         });
         step("radial: no fireball from the open menu", 5, mc -> server(mc, (level, player) ->
-                check("no fireball while the menu was open", level.getEntitiesOfClass(SmallFireball.class, new AABB(player.blockPosition()).inflate(30)).isEmpty())));
+                check("no fireball conjured while the menu was open", !Legacies.data(player).fireball.active())));
         step("radial: left click shoots", 1, mc -> mc.options.keyAttack.setDown(true));
         step("radial: release", 1, mc -> mc.options.keyAttack.setDown(false));
         step("radial: fireball out", 5, mc -> server(mc, (level, player) -> {
-            List<SmallFireball> fireballs = level.getEntitiesOfClass(SmallFireball.class, new AABB(player.blockPosition()).inflate(30));
-            check("a left click shot a Lumen fireball", fireballs.stream().anyMatch(f -> f.getTags().contains(Lumen.FIREBALL_TAG)));
+            check("a left click conjured a Lumen fireball", Legacies.data(player).fireball.active());
             check("it cost stamina (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).stamina() < 96.0F);
-            fireballs.forEach(f -> f.discard());
+            Legacies.data(player).fireball.cancel();
         }));
 
         // --- every legacy on one screen

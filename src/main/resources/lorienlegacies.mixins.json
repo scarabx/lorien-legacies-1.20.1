@@ -7,13 +7,16 @@
     "LivingEntityMixin",
     "PlayerMixin",
     "ProjectileMixin",
-    "SmallFireballMixin"
+    "SlimeMixin"
   ],
   "client": [
     "client.FogRendererMixin",
     "client.GameRendererMixin",
     "client.GuiMixin",
+    "client.HumanoidModelMixin",
+    "client.ItemInHandRendererMixin",
     "client.LightTextureMixin",
+    "client.LivingEntityRendererMixin",
     "client.MouseHandlerMixin"
   ],
   "injectors": {

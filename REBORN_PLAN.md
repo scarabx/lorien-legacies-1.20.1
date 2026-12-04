@@ -12,8 +12,8 @@ level, a hum made from scratch, every icon redrawn) is built and tested; on 4 De
 painted icons down as too extravagant, and every icon is now a clean coloured line icon (piece 3,
 "Built 4 Dec 2026"), waiting for the user's playtest. Piece 4 (ability icons only, no legacy icons; the
 layout unchanged) is built and tested, waiting for the user's playtest. Piece 5 (Lumen's fireball redone: a
-conjure, hover and throw animation, a new fireball, ash and molten deaths, all from scratch) is being
-built. Then whatever the user picks from "Order of work" at the bottom.
+conjure, hover and throw animation, a new fireball, ash and molten deaths, all from scratch) is built
+and tested, waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -502,13 +502,81 @@ first and later i will tell you what other legacies to revamp".
 - All sounds are realistic, high quality and made from scratch.
 - Nothing vanilla anywhere in it, except perhaps the hand's position at the start of the animation.
 - Learn from the Drones mod which tools it uses for sounds and visuals, and how. Do not copy it: match
-  its quality and realism.
+  its quality and realism. Then, the same day: "dont look at drone fireball for how lumen fireball should
+  look just use to learn style and how it was made and to learn quality". The Drones mod's fireball is
+  never a model for how Lumen's looks; the Drones mod teaches only the method (textures painted in code
+  from noise, sounds built from filtered noise, resonances and reverb) and the bar for quality.
 
 **Fire-resistant mobs (the user asked whether Claude agrees): yes, agreed.** Blazes, magma cubes,
 ghasts, striders, wither skeletons and zombified piglins shrug off ordinary fire, but Lumen's fire is a
 power, not ordinary burning. If the one attack meant to kill outright left them standing, the Nether
 would be the one place Lumen does not work. So the fireball's damage is the mod's own kind, not fire,
 and vanilla's fire immunity never applies to it.
+
+**Claude's choices, where the user left a detail open (all for playtesting, all easy to change):**
+- Timings, in ticks (20 a second): the fire grows over the hand for 8 (0.4 s), the ball pops off in 4
+  (0.2 s), the throw winds up for 3 and drives for 3 (the ball leaves 0.3 s after the click), and the arm
+  settles over 5 more. Click-to-flying-ball is about 0.9 s when the second click comes as soon as it can.
+  A click while the fire is still growing is remembered: the ball is thrown the moment it pops off. A
+  click during the throw conjures the next one straight after.
+- Stamina: 6 a fireball (as before), paid when the conjure starts; the ball on the hand stays even if
+  that leaves the player exhausted (it was paid for), and the throw costs nothing more. Exhausted, a
+  click conjures nothing. Switching Fireball off, or losing Lumen, puts out the ball on the hand.
+- While the fire is on the hand, the first-person main hand is drawn bare (an item held in it is hidden
+  until the throw is over), and the hand is lit by its own fire.
+- The ball flies at 30 blocks a second, dead straight (no drop), at whatever the crosshair is on; it
+  burns out after 5 seconds (150 blocks) and goes out with a hiss of steam in water.
+- "Near it": the ball bursts when it passes within 1 block of a mob's body. Every mob whose body is within
+  2 blocks of the burst burns (so a hit on one of a group can take its neighbours).
+- The Warden, the Wither and the Ender Dragon take the old fireball's 18 damage. Players hit are treated
+  as before (18 damage, set alight for 5 seconds); armour stands take the 18 and break.
+- Ash: flames wrap the body for 0.8 s; it chars black in spreading patches over 0.5 s, a glowing edge
+  running ahead of the black; cracked ash smoulders with the last heat in its cracks; at 1.2 s it bursts
+  into a cloud of ash and flakes that sinks and settles on the ground. What it wears and holds chars with
+  it. It stands exactly as it was when it burned: no falling over, no red flash, no cry, no knock back.
+- Iron golem: it glows from the top for 0.3 s, then melts from the top down over 1.7 s, the molten part
+  slumping and spreading as it runs, with drips, little flames and steam; the puddle spreads under it,
+  glows, hardens over 7 s to grey iron, stays 30 seconds in all, then fades.
+- Loot: dropped when the ash bursts (or when the golem has run into its puddle), not at the moment of
+  death, and cooked, as fire cooks it (the old fireball set mobs alight, so it dropped cooked loot too).
+  Slimes and magma cubes burned to ash do not split.
+- Death message: "X was incinerated by Y". Subtitles for every new sound.
+
+**Built 4 Dec 2026.** The vanilla fireball is gone (SmallFireballMixin deleted). `FireballCast` is the
+conjure, pop, hover and throw, run on the server (stamina, the real throw) and on every client (the
+drawing), kept in step by a packet at each click. `LumenFireball` is the mod's own projectile;
+`Incineration` is the burst, the kill (the mod's own damage type, `lumen_fire`, which skips the hit
+cooldown so a mob hurt a moment before still burns), the burned body's timeline and its held loot.
+On the client (`client/fire`): `HandFire` draws the first-person arm (the game's own empty-hand place,
+moved by the throw) and the fire and ball on it (a sheath of flame over the hand, tongues licking out of
+it), and the same on other players' models, whose arm rises and swings. Your own fireball is drawn
+leaving from the ball on your hand and eases onto its true path within a quarter second; the server
+throws it from beside you, never from inside a wall your hand is pressed against. `FireFx` draws the ball in flight, its wake, the blast, the flames on burned bodies, the ash
+cloud and the puddle; `BodyRender` draws a burned body; `FireSounds` plays the two lasting roars. Two
+shaders of the mod's own: `fx` (premultiplied fire and smoke, one blend for glowing flames and darkening
+smoke) and `ash` (the burned body in its own skin: patches charring with a glowing edge, cracked ash
+with glowing cracks; or red-hot iron running as molten metal). Textures painted by `tools/gen_fire.py`,
+sounds made by `tools/gen_sounds.py` (ignite, pop, hover, throw, fly, two blasts, burn, crumble, melt,
+cool, fizzle), all from scratch.
+
+- **Different from before, to check in playtesting:**
+  - A click no longer throws at once: it conjures (0.6 s to the hovering ball), a second click throws.
+  - The fireball is the mod's own and bigger. It flies at a steady 30 blocks a second from the moment it
+    leaves the hand (the blaze's fireball started slow and sped up to about 38), aims at the crosshair
+    from the hand, bursts near a mob as well as on contact, and burns out after 5 seconds (the old one
+    flew on until it hit something).
+  - It kills every mob outright (it did 18 damage and set them alight), fire-resistant ones included,
+    except the Warden, the Wither and the Ender Dragon (18 damage, as before). It no longer lights
+    blocks on fire where it lands (the blaze's fireball did).
+  - Burned mobs turn to ash, iron golems melt; their loot drops when the body is gone, cooked.
+- **Tests:** the `fireball` scenario: a click conjures (stamina spent, nothing thrown yet), the ball pops
+  and hovers on both sides, still hovers two seconds later, the second click throws exactly one of the
+  mod's fireballs and no vanilla one, flying where the player looks; a husk struck, with a pig and a
+  blaze beside it, all die at once and burn to ash, their loot waiting until the ash bursts and the
+  pig's coming out cooked; an iron golem melts instead, its iron dropping; your own fireball leaves
+  from the ball on your hand; thrown with the hand against a wall, it bursts at the wall; exhausted, a
+  click conjures nothing. Screenshots of every stage (first person, every tick of the throw, third person, the blast,
+  the ash, the golem, the puddle). The `radial` scenario's click check now checks the conjure.
 
 ## New features
 
@@ -562,7 +630,7 @@ Things the old mod never had. Empty so far.
 | Glacen: Freeze Water | While on: water under you and the water you look at (5 blocks) turns to ice | |
 | Glacen: passive | You never freeze (powder snow) | |
 | Kinetic Detonation | While on: cobblestone, dirt, sand or gravel in your main hand turns into a Kinetic Projectile (one at a time) that you throw and that explodes (chain detonation). 10 min stamina, then 5 min cooldown | |
-| Lumen: Fireball | Left-click shoots a small fireball, 18 damage and 5 s fire on hit (radial switch) | |
+| Lumen: Fireball | Left-click shoots a small fireball, 18 damage and 5 s fire on hit (radial switch) | Redone: piece 5 (4 Dec 2026) |
 | Lumen: Flaming Hands | On hit: 18 damage and 5 s fire (radial switch) | |
 | Lumen: Human Fireball | You burn; every tick mobs within 1 block take 20 damage and 20 s fire; fire under your feet (radial switch) | |
 | Lumen: passive | Permanent Fire Resistance; while on fire every hit does 18 damage and sets fire | |

@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""Paints Lumen's fire from scratch: the flames, the fireball, smoke, ash and molten iron.
+
+Run from the project folder:  python3 tools/gen_fire.py [name ...]   (needs only Pillow; names pick
+which files to paint, e.g. "puddle"; none paints them all)
+
+Everything is procedural (domain-warped value noise, shaped and coloured by a fire ramp); no game art is
+copied. Written into src/main/resources/assets/lorienlegacies/textures/effect/:
+
+  fire_fx.png      512 x 512, eight rows of eight 64 x 64 cells, drawn by client/fire/FxSprite:
+                     row 0  flame tongue, eight stages of one lick of flame (born, licks up, breaks off, dies)
+                     row 1  fire billow, eight stages of a ball of flame (white hot, orange, red, soot)
+                     row 2  fireball surface, eight frames of one looping boil
+                     row 3  smoke puff, eight stages (dense and dark to a thin wisp)
+                     row 4  ash cloud, eight stages (dusty grey, thinning)
+                     row 5  steam, eight stages
+                     row 6  ember, glow, five ash flakes, a molten drop
+                     row 7  flame wisp: eight small curls for the trail
+                   Premultiplied alpha (drawn with ONE, ONE_MINUS_SRC_ALPHA): colour is light added, alpha is
+                   how much of what is behind it is covered, so a flame glows and smoke darkens with one
+                   blend mode.
+  ash_skin.png     64 x 64, the charred surface laid over a mob turning to ash (ordinary alpha)
+  ash_embers.png   64 x 64, the glowing cracks in it (added light, black is nothing)
+  molten.png       64 x 64, glowing molten iron laid over an iron golem as it melts (added light)
+  puddle.png       128 x 128, the iron puddle's shape and surface (premultiplied, tinted in game)
+  puddle_glow.png  128 x 128, the puddle's heat (added light, faded as it cools)
+
+Shapes are painted at twice the size and scaled down, so edges are smooth.
+"""
+import math
+import os
+import random
+import sys
+
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "lorienlegacies",
+                   "textures", "effect")
+CELL = 64
+
+
+# ============================================================================== noise
+
+class Noise:
+    """Smooth value noise, tileable every `period` units, with fractal sums and domain warping."""
+
+    def __init__(self, seed, period=64):
+        r = random.Random(seed)
+        self.p = period
+        self.perm = list(range(period))
+        r.shuffle(self.perm)
+        self.perm += self.perm
+        self.val = [r.random() for _ in range(period)]
+
+    def v(self, x, y):
+        p = self.p
+        xi, yi = math.floor(x), math.floor(y)
+        xf, yf = x - xi, y - yi
+        xi %= p
+        yi %= p
+        x1, y1 = (xi + 1) % p, (yi + 1) % p
+        u = xf * xf * (3 - 2 * xf)
+        w = yf * yf * (3 - 2 * yf)
+        perm, val = self.perm, self.val
+        a = val[perm[perm[xi] + yi]]
+        b = val[perm[perm[x1] + yi]]
+        c = val[perm[perm[xi] + y1]]
+        d = val[perm[perm[x1] + y1]]
+        return (a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * w
+
+    def fbm(self, x, y, octaves=4, gain=0.5):
+        total, amp, norm, f = 0.0, 1.0, 0.0, 1.0
+        for _ in range(octaves):
+            total += self.v(x * f, y * f) * amp
+            norm += amp
+            amp *= gain
+            f *= 2.0
+        return total / norm
+
+    def warped(self, x, y, strength=1.0, octaves=4):
+        qx = self.fbm(x + 1.7, y + 9.2, 3)
+        qy = self.fbm(x + 8.3, y + 2.8, 3)
+        return self.fbm(x + strength * (qx - 0.5) * 4, y + strength * (qy - 0.5) * 4, octaves)
+
+
+def clamp(v, lo=0.0, hi=1.0):
+    return lo if v < lo else hi if v > hi else v
+
+
+def smooth(e0, e1, x):
+    t = clamp((x - e0) / (e1 - e0))
+    return t * t * (3 - 2 * t)
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+# Fire: colour by heat, like a black body: dull red, orange, yellow, nearly white.
+FIRE = [(0.00, (0.00, 0.00, 0.00)), (0.12, (0.30, 0.02, 0.00)), (0.30, (0.78, 0.12, 0.01)),
+        (0.50, (1.00, 0.38, 0.04)), (0.68, (1.00, 0.62, 0.14)), (0.84, (1.00, 0.84, 0.42)),
+        (1.00, (1.00, 0.97, 0.84))]
+
+
+def ramp(stops, t):
+    t = clamp(t)
+    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+        if t <= t1:
+            k = (t - t0) / (t1 - t0) if t1 > t0 else 0
+            return tuple(lerp(a, b, k) for a, b in zip(c0, c1))
+    return stops[-1][1]
+
+
+def fire_pixel(heat, cover):
+    """Premultiplied flame: colour from heat, brightness and coverage from cover. A flame covers only a
+    little of what is behind it (it is mostly light), more where it is dense and hot."""
+    r, g, b = ramp(FIRE, heat)
+    light = cover * (0.35 + 0.9 * heat)
+    a = cover * (0.18 + 0.42 * heat)
+    return (r * light, g * light, b * light, a)
+
+
+def to_image(pixels, size):
+    img = Image.new("RGBA", (size, size))
+    img.putdata([tuple(int(clamp(c) * 255 + 0.5) for c in px) for px in pixels])
+    return img
+
+
+def paint(size, fn):
+    """fn(u, v) with u, v in -1..1 (v up) returns (r, g, b, a) in 0..1; painted at twice the size."""
+    big = size * 2
+    out = []
+    for y in range(big):
+        v = 1 - (y + 0.5) / big * 2
+        for x in range(big):
+            u = (x + 0.5) / big * 2 - 1
+            out.append(fn(u, v))
+    # each channel shrunk on its own: Pillow's RGBA resize would re-weigh colour by alpha, and these
+    # colours are already premultiplied (a glow is colour with no alpha at all)
+    bands = [b.resize((size, size), Image.LANCZOS) for b in to_image(out, big).split()]
+    return Image.merge("RGBA", bands)
+
+
+# ============================================================================== the sheet's cells
+
+def tongue(stage):
+    """One lick of flame: a rounded root that stretches up into a wavering tip, which breaks off and
+    burns out as the lick dies. stage 0..7."""
+    a = stage / 7
+    n = Noise(101 + stage)
+    m = Noise(202)
+    height = lerp(0.6, 1.5, smooth(0.0, 0.45, a)) * lerp(1.0, 0.8, smooth(0.6, 1.0, a))
+    root = lerp(0.30, 0.24, a)                           # the root's radius
+    base = -0.62 + 0.45 * smooth(0.55, 1.0, a)           # the root's centre; it lifts off as the lick dies
+    gap = smooth(0.45, 0.85, a)                          # the tip breaking away
+    rise = a * 3.0
+
+    def fn(u, v):
+        h = (v - base) / height                          # 0 at the root's centre, 1 at the tip
+        if v < base - root - 0.15 or h > 1.15:
+            return (0, 0, 0, 0)
+        hh = clamp(h)
+        sway = (m.fbm(hh * 1.6 - rise, 3.1, 3) - 0.5) * 0.55 * hh
+        x = u - sway
+        if h < 0:
+            d = math.hypot(x, v - base) - root          # the rounded root
+        else:
+            w = root * (1 - hh) ** 0.75 * (1 + 0.25 * math.sin(math.pi * hh))
+            d = abs(x) - w
+        d -= (n.warped(x * 2.2 + 3, hh * 2.6 - rise, 1.2) - 0.5) * 0.2 * (0.4 + hh)
+        cover = smooth(0.06, -0.08, d)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        cut = 1 - gap * smooth(0.12, 0.0, abs(h - 0.55)) * 0.95
+        flick = 0.65 + 0.7 * n.fbm(x * 4 + 11, hh * 5 - rise * 2, 3)
+        centre = clamp(1 - abs(x) / (root + 0.05))
+        heat = clamp((1 - hh * 0.85) * 0.5 + centre * 0.5 * (1 - hh * 0.6)) * flick
+        heat *= lerp(1.0, 0.45, smooth(0.55, 1.0, a))
+        cover *= cut * clamp(flick) * lerp(1.0, 0.5, smooth(0.7, 1.0, a))
+        return fire_pixel(heat, cover)
+
+    return paint(CELL, fn)
+
+
+def billow(stage):
+    """A ball of flame from an explosion: white hot and dense, then orange tongues, red, and soot."""
+    a = stage / 7
+    n = Noise(303 + stage)
+    radius = lerp(0.5, 0.82, smooth(0, 1, a))
+
+    def fn(u, v):
+        r = math.hypot(u, v)
+        lobes = n.warped(u * 1.7 + 5, v * 1.7 - a * 1.5, 1.3)
+        field = (1 - r / radius) * 1.1 + (lobes - 0.5) * 1.0 + 0.22 * v * (0.5 + a)
+        cover = smooth(0.0, 0.3, field)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        swirl = n.warped(u * 2.6 + 9, v * 2.6 - a * 2, 1.5)
+        heat = clamp(field * 0.75 + (swirl - 0.5) * 0.6) * lerp(1.15, 0.25, a)
+        soot = smooth(0.4, 1.0, a) * (1 - heat) * 0.85
+        fr, fg, fb, fa = fire_pixel(heat, cover)
+        s_ = cover * soot * (0.55 + 0.4 * swirl)
+        grey = 0.05
+        return (fr * (1 - s_) + grey * s_, fg * (1 - s_) + grey * s_, fb * (1 - s_) + grey * s_, clamp(fa + s_ * 0.8))
+
+    return paint(CELL, fn)
+
+
+def core(frame):
+    """The fireball's surface: a sphere of fire boiling, brighter in the middle, with tongues rising off
+    its top. Eight frames of a loop (the boil is crossfaded between two drifts)."""
+    t = frame / 8
+    n = Noise(404)
+    e = Noise(505)
+
+    def surface(u, v, shift):
+        return n.warped(u * 2.0 + 3 + shift * 0.4, v * 2.0 - shift, 1.6, 4)
+
+    def fn(u, v):
+        r = math.hypot(u, v)
+        ang = math.atan2(v, u)
+        top = clamp(v / 0.9)
+        lick = (e.fbm(math.cos(ang) * 2.2 + 1, math.sin(ang) * 2.2 - t * 6, 3) - 0.45)
+        radius = 0.70 + lick * (0.10 + 0.32 * top)
+        d = r - radius
+        cover = smooth(0.06, -0.1, d)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        boil = lerp(surface(u, v, t * 3), surface(u, v, (t - 1) * 3), t)
+        depth = clamp(1 - (r / 0.78) ** 2) ** 0.5 if r < 0.78 else 0
+        heat = clamp(0.25 + depth * 0.65 + (boil - 0.5) * 0.8)
+        cover *= 0.75 + 0.25 * depth
+        fr, fg, fb, fa = fire_pixel(heat, cover)
+        return (fr, fg, fb, clamp(fa + depth * 0.35 * cover))
+
+    return paint(CELL, fn)
+
+
+def puff(stage, seed, colour, dense, thin, grow=(0.5, 0.9)):
+    """A soft cloud (smoke, ash, steam): lobed, folded, thinning with age."""
+    a = stage / 7
+    n = Noise(seed + stage)
+    radius = lerp(grow[0], grow[1], smooth(0, 1, a))
+
+    def fn(u, v):
+        r = math.hypot(u, v)
+        lobes = n.warped(u * 1.5 + 2, v * 1.5 + 4, 1.0)
+        field = (1 - r / radius) * 1.0 + (lobes - 0.5) * 0.9
+        cover = smooth(0.0, 0.45, field)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        folds = n.warped(u * 2.6 + 7, v * 2.6 + 1, 1.2)
+        density = cover * lerp(dense, thin, a) * (0.55 + 0.6 * folds)
+        shade = 0.82 + 0.36 * (folds - 0.5) + 0.12 * v
+        c = [clamp(ch * shade) for ch in colour]
+        al = clamp(density)
+        return (c[0] * al, c[1] * al, c[2] * al, al)
+
+    return paint(CELL, fn)
+
+
+def wisp(stage):
+    """A small curl of flame left behind in the fireball's wake."""
+    n = Noise(606 + stage)
+    a = stage / 7
+
+    def fn(u, v):
+        x = u + (n.fbm(v * 1.5 + 4, 2.0 + stage, 3) - 0.5) * 0.9
+        w = 0.28 * (1 - abs(v) ** 1.6)
+        d = abs(x) - w - (n.fbm(u * 3 + 1, v * 3, 3) - 0.5) * 0.25
+        cover = smooth(0.05, -0.12, d)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        heat = clamp(0.75 - abs(v) * 0.45 + (n.fbm(u * 5, v * 5 + 9, 2) - 0.5) * 0.5) * lerp(1, 0.6, a)
+        return fire_pixel(heat, cover * 0.9)
+
+    return paint(CELL, fn)
+
+
+def ember():
+    def fn(u, v):
+        r = math.hypot(u, v)
+        core_ = smooth(0.22, 0.0, r)
+        halo = smooth(0.85, 0.0, r) ** 2.2
+        return (clamp(core_ + halo * 1.0), clamp(core_ * 0.95 + halo * 0.48), clamp(core_ * 0.7 + halo * 0.08),
+                clamp(core_ * 0.35 + halo * 0.12))
+    return paint(CELL, fn)
+
+
+def glow():
+    def fn(u, v):
+        r = math.hypot(u, v)
+        k = math.exp(-(r / 0.36) ** 2) * (1 - smooth(0.55, 1.0, r))
+        return (k, k * 0.62, k * 0.22, k * 0.04)
+    return paint(CELL, fn)
+
+
+def flake(i):
+    """A flake of ash: an irregular charred scrap, its edge a little lighter."""
+    r_ = random.Random(707 + i)
+    n = Noise(808 + i)
+    k = r_.randint(5, 8)
+    radii = [r_.uniform(0.38, 0.86) for _ in range(k)]
+    rot = r_.uniform(0, math.tau)
+    base = r_.uniform(0.06, 0.16)
+
+    def fn(u, v):
+        ang = (math.atan2(v, u) + rot) % math.tau
+        f = ang / math.tau * k
+        j = int(f) % k
+        rr = lerp(radii[j], radii[(j + 1) % k], f - int(f))
+        r = math.hypot(u, v)
+        cover = smooth(rr + 0.04, rr - 0.04, r)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        rim = smooth(rr - 0.22, rr, r)
+        g = base + rim * 0.14 + (n.fbm(u * 4 + 2, v * 4, 2) - 0.5) * 0.08
+        return (g * cover, g * 0.97 * cover, g * 0.94 * cover, cover)
+    return paint(CELL, fn)
+
+
+def drop():
+    """A drop of molten iron, stretched as it falls."""
+    def fn(u, v):
+        x, y = u / 0.32, (v + 0.15) / 0.62
+        r = math.hypot(x, y if y < 0 else y * 1.8)
+        cover = smooth(1.0, 0.75, r)
+        heat = clamp(1.1 - r * 0.8)
+        fr, fg, fb, fa = fire_pixel(heat, cover)
+        return (fr, fg, fb, clamp(fa + cover * 0.4))
+    return paint(CELL, fn)
+
+
+def sheet():
+    img = Image.new("RGBA", (CELL * 8, CELL * 8))
+    rows = [
+        [tongue(i) for i in range(8)],
+        [billow(i) for i in range(8)],
+        [core(i) for i in range(8)],
+        [puff(i, 900, (0.22, 0.21, 0.20), 0.85, 0.25, (0.45, 0.92)) for i in range(8)],
+        [puff(i, 950, (0.56, 0.54, 0.51), 0.75, 0.18, (0.5, 0.95)) for i in range(8)],
+        [puff(i, 990, (0.95, 0.96, 0.98), 0.45, 0.05, (0.4, 0.95)) for i in range(8)],
+        [ember(), glow()] + [flake(i) for i in range(5)] + [drop()],
+        [wisp(i) for i in range(8)],
+    ]
+    for row, cells in enumerate(rows):
+        for col, cell in enumerate(cells):
+            img.paste(cell, (col * CELL, row * CELL))
+        print("  row", row, "done")
+    return img
+
+
+# ============================================================================== overlays on a mob
+
+def cells_edge(x, y, pts, size):
+    """Distance to the nearest Voronoi cell edge (tileable): small along cracks."""
+    best, second = 9e9, 9e9
+    for px, py in pts:
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                d = math.hypot(x - px - ox, y - py - oy)
+                if d < best:
+                    best, second = d, best
+                elif d < second:
+                    second = d
+    return second - best
+
+
+def ash_skin():
+    """Charred ash: near-black, mottled grey, cracked into plates."""
+    size = 64
+    n = Noise(1111, 16)
+    r_ = random.Random(1212)
+    pts = [(r_.uniform(0, size), r_.uniform(0, size)) for _ in range(26)]
+    img = Image.new("RGBA", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            mott = n.fbm(x / 8, y / 8, 4)
+            crack = smooth(0.0, 2.2, cells_edge(x + 0.5, y + 0.5, pts, size))
+            grain = r_.random()
+            g = 0.07 + mott * 0.16 + (grain - 0.5) * 0.05
+            g = g * (0.35 + 0.65 * crack)
+            if grain > 0.985:
+                g += 0.18                                   # pale specks of fine ash
+            px[x, y] = (int(clamp(g) * 255), int(clamp(g * 0.97) * 255), int(clamp(g * 0.93) * 255), 255)
+    return img
+
+
+def ash_embers():
+    """The last heat in the cracks of the ash: glowing lines, brightest where cracks meet."""
+    size = 64
+    n = Noise(1313, 16)
+    r_ = random.Random(1212)                                # the same cracks as ash_skin
+    pts = [(r_.uniform(0, size), r_.uniform(0, size)) for _ in range(26)]
+    img = Image.new("RGBA", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            e = cells_edge(x + 0.5, y + 0.5, pts, size)
+            line = smooth(1.6, 0.0, e)
+            heat = line * (0.45 + 0.75 * n.fbm(x / 6 + 3, y / 6, 3))
+            r, g, b = ramp(FIRE, clamp(heat * 0.95))
+            k = clamp(heat * 1.2)
+            px[x, y] = (int(r * k * 255), int(g * k * 255), int(b * k * 255), 255)
+    return img
+
+
+def molten():
+    """Molten iron: a glowing flow with darker cooling skin drifting on it."""
+    size = 64
+    n = Noise(1414, 16)
+    img = Image.new("RGBA", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            flow = n.warped(x / 10, y / 10, 1.4, 4)
+            skin = smooth(0.58, 0.75, flow)
+            heat = clamp(0.74 - skin * 0.5 + (n.fbm(x / 4, y / 4 + 5, 2) - 0.5) * 0.28)
+            r, g, b = ramp(FIRE, heat)
+            px[x, y] = (int(r * 255), int(g * 255), int(b * 255), 255)
+    return img
+
+
+def puddle():
+    """The iron puddle: an irregular splash, rippled surface, a thicker rim. Grey; tinted in game."""
+    size = 128
+    n = Noise(1515)
+    shape = Noise(1616)
+
+    def edge_r(ang):
+        return 0.80 + (shape.fbm(math.cos(ang) * 1.3 + 4, math.sin(ang) * 1.3 + 4, 4) - 0.5) * 0.55
+
+    def fn(u, v):
+        r = math.hypot(u, v)
+        ang = math.atan2(v, u)
+        er = edge_r(ang)
+        blob = 0.0
+        for cx, cy, cr in ((0.66, 0.5, 0.12), (-0.62, -0.58, 0.09)):
+            blob = max(blob, smooth(cr + 0.02, cr - 0.02, math.hypot(u - cx, v - cy)))
+        cover = max(smooth(er + 0.02, er - 0.03, r), blob)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        rim = smooth(er - 0.16, er - 0.02, r)
+        ripple = n.warped(u * 2.5 + 1, v * 2.5 + 3, 1.2, 4)
+        g = 0.42 + (ripple - 0.5) * 0.3 + rim * 0.16
+        return (g * cover, g * cover, g * 1.02 * cover, cover)            # premultiplied, like the sheet
+
+    return paint(size, fn)
+
+
+def puddle_glow():
+    """The puddle's heat: hottest in the middle and in the flowing seams, crust cooling first at the rim."""
+    size = 128
+    n = Noise(1515)
+    shape = Noise(1616)
+
+    def fn(u, v):
+        r = math.hypot(u, v)
+        ang = math.atan2(v, u)
+        er = 0.80 + (shape.fbm(math.cos(ang) * 1.3 + 4, math.sin(ang) * 1.3 + 4, 4) - 0.5) * 0.55
+        cover = smooth(er + 0.02, er - 0.05, r)
+        if cover <= 0:
+            return (0, 0, 0, 0)
+        ripple = n.warped(u * 2.5 + 1, v * 2.5 + 3, 1.2, 4)
+        heat = clamp((1 - r / er) * 0.6 + 0.35 + (0.5 - abs(ripple - 0.5)) * 0.5 - 0.15)
+        r_, g_, b_ = ramp(FIRE, heat)
+        k = cover * clamp(heat * 1.1)
+        return (r_ * k, g_ * k, b_ * k, 0.0)
+
+    return paint(size, fn)
+
+
+def save(img, name):
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, name)
+    img.save(path)
+    print("wrote", os.path.relpath(path))
+
+
+def main():
+    files = {"fire_fx": sheet, "ash_skin": ash_skin, "ash_embers": ash_embers, "molten": molten, "puddle": puddle,
+             "puddle_glow": puddle_glow}
+    wanted = sys.argv[1:] or list(files)
+    for name in wanted:
+        save(files[name](), name + ".png")
+
+
+if __name__ == "__main__":
+    main()

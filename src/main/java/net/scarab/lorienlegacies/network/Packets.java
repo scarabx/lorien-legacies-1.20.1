@@ -7,7 +7,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.scarab.lorienlegacies.LorienLegacies;
 
-/** The mod's four packets. Two go to the client (the data), two come from it (choices and clicks). */
+/**
+ * The mod's packets. To the client: the data, and Lumen's fireball (a player's cast, a burned mob, the
+ * fire where a fireball ends). From the client: choices and clicks.
+ */
 public final class Packets {
     private Packets() {
     }
@@ -69,6 +72,66 @@ public final class Packets {
         @Override
         public void write(FriendlyByteBuf buf) {
             buf.writeBoolean(right);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: where a player's fireball cast stands (FireballCast), sent when a click changes it. */
+    public record Cast(int player, byte phase, byte age, boolean throwQueued, boolean conjureQueued) implements FabricPacket {
+        public static final PacketType<Cast> TYPE = PacketType.create(id("cast"), buf ->
+                new Cast(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readBoolean()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(player);
+            buf.writeByte(phase);
+            buf.writeByte(age);
+            buf.writeBoolean(throwQueued);
+            buf.writeBoolean(conjureQueued);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: a mob was burned by a fireball (Incineration.ASH or MOLTEN), or NONE if it lived after all. */
+    public record Incinerate(int entity, byte kind) implements FabricPacket {
+        public static final PacketType<Incinerate> TYPE = PacketType.create(id("incinerate"), buf ->
+                new Incinerate(buf.readVarInt(), buf.readByte()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(entity);
+            buf.writeByte(kind);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: a fireball ended here (Incineration.FX_*), flying along (dx, dy, dz). */
+    public record LumenFx(byte kind, double x, double y, double z, float dx, float dy, float dz) implements FabricPacket {
+        public static final PacketType<LumenFx> TYPE = PacketType.create(id("lumen_fx"), buf ->
+                new LumenFx(buf.readByte(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                        buf.readFloat(), buf.readFloat(), buf.readFloat()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeByte(kind);
+            buf.writeDouble(x);
+            buf.writeDouble(y);
+            buf.writeDouble(z);
+            buf.writeFloat(dx);
+            buf.writeFloat(dy);
+            buf.writeFloat(dz);
         }
 
         @Override

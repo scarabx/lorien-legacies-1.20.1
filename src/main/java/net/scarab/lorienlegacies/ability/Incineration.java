@@ -1,0 +1,215 @@
+package net.scarab.lorienlegacies.ability;
+
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.LorienLegacies;
+import net.scarab.lorienlegacies.content.ModContent;
+import net.scarab.lorienlegacies.network.Packets;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * What Lumen's fireball does where it bursts (piece 5): flames engulf every mob close by and it dies on the
+ * spot, all but the Warden, the Wither and the Ender Dragon. Fire-resistant mobs burn too: the damage is the
+ * mod's own kind, not fire, so vanilla's fire immunity never applies (the user, 4 Dec 2026).
+ * <p>
+ * A burned mob keeps its shape: it chars black and turns to ash, then bursts into an ash cloud; an iron
+ * golem melts from the top down into a puddle instead. The body is a dead mob standing still for that
+ * long ({@link #tickDeath}); the client draws it (client.fire). Its loot comes out when it is gone, cooked
+ * as fire would cook it, and as the old fireball (which set mobs alight) left it.
+ */
+public final class Incineration {
+    /** The fireball's damage: {@code data/lorienlegacies/damage_type/lumen_fire.json}. */
+    public static final ResourceKey<DamageType> LUMEN_FIRE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            new ResourceLocation(LorienLegacies.MOD_ID, "lumen_fire"));
+
+    public static final byte NONE = 0;
+    public static final byte ASH = 1;
+    public static final byte MOLTEN = 2;
+
+    /** What the client draws where a fireball ends ({@link Packets.LumenFx}). */
+    public static final byte FX_BLAST = 0;
+    public static final byte FX_STEAM = 1;
+    public static final byte FX_BURN_OUT = 2;
+
+    /** Mobs whose body is this close to the burst burn with it. */
+    public static final double RADIUS = 2.0;
+    /** Damage to what it cannot kill outright (the three bosses, players, armour stands): the old fireball's. */
+    public static final float DAMAGE = 18.0F;
+    /** Players hit are set alight, as the old fireball did. */
+    private static final int PLAYER_FIRE_SECONDS = 5;
+
+    // The body's timeline, in ticks of its deathTime (counted on both sides).
+    /** Ash: flames wrap the body. */
+    public static final int ENGULF_TICKS = 16;
+    /** Ash: the body chars from its own colours to black ash. */
+    public static final int CHAR_TICKS = 10;
+    /** Ash: it bursts into an ash cloud and is gone. */
+    public static final int BURST_TICK = 24;
+    /** Iron golem: it glows hot before it runs. */
+    public static final int MELT_START = 6;
+    /** Iron golem: it melts from the top to the bottom. */
+    public static final int MELT_TICKS = 34;
+    /** Iron golem: the last of it has run into the puddle. */
+    public static final int MELT_END = MELT_START + MELT_TICKS;
+    /** The server removes the body this long after its end, so every client has drawn the end first. */
+    private static final int REMOVE_DELAY = 2;
+
+    /** A living entity's incineration state (LivingEntityMixin). */
+    public interface Target {
+        byte lorienlegacies$incineration();
+
+        void lorienlegacies$setIncineration(byte kind);
+
+        /** Drops the loot that death held back, if any. */
+        void lorienlegacies$dropHeldLoot();
+    }
+
+    private Incineration() {
+    }
+
+    public static byte kind(Entity entity) {
+        return entity instanceof Target target ? target.lorienlegacies$incineration() : NONE;
+    }
+
+    /** The death tick at which the body is gone: the ash bursts, or the golem has melted away. */
+    public static int endTick(byte kind) {
+        return kind == MOLTEN ? MELT_END : BURST_TICK;
+    }
+
+    public static DamageSource source(ServerLevel level, Entity fireball, @Nullable Entity owner) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(LUMEN_FIRE),
+                fireball, owner);
+    }
+
+    /** The fireball bursts at {@code at}, flying along {@code motion}; {@code direct} is what it struck, if anything. */
+    public static void blast(ServerLevel level, Vec3 at, Vec3 motion, @Nullable Entity owner, Entity fireball, @Nullable Entity direct) {
+        fx(level, FX_BLAST, at, motion);
+        sound(level, at, ModContent.LUMEN_EXPLODE, 4.0F);
+        DamageSource source = source(level, fireball, owner);
+        Set<Entity> struck = new LinkedHashSet<>();
+        if (direct != null) {
+            struck.add(direct);
+        }
+        for (Entity entity : level.getEntities(fireball, new AABB(at, at).inflate(RADIUS + 4.0))) {
+            if ((entity instanceof LivingEntity || entity instanceof EnderDragonPart) && entity.isAlive()
+                    && !entity.isSpectator() && distance(entity.getBoundingBox(), at) <= RADIUS) {
+                struck.add(entity);
+            }
+        }
+        for (Entity entity : struck) {
+            if (entity != owner) {
+                strike(level, entity, source);
+            }
+        }
+    }
+
+    /** The fireball went out: in water (steam), or it flew too far and burned itself out. */
+    public static void fizzle(ServerLevel level, Vec3 at, Vec3 motion, boolean water) {
+        fx(level, water ? FX_STEAM : FX_BURN_OUT, at, motion);
+        sound(level, at, ModContent.LUMEN_FIZZLE, water ? 1.5F : 1.0F);
+    }
+
+    private static void strike(ServerLevel level, Entity entity, DamageSource source) {
+        if (entity instanceof Mob mob && !(mob instanceof Warden || mob instanceof WitherBoss || mob instanceof EnderDragon)) {
+            incinerate(level, mob, source);
+            return;
+        }
+        if (entity instanceof Player player) {
+            player.setSecondsOnFire(PLAYER_FIRE_SECONDS);
+        }
+        entity.hurt(source, DAMAGE);
+    }
+
+    /** Kills a mob on the spot and marks its body to burn to ash (or melt, an iron golem). */
+    private static void incinerate(ServerLevel level, Mob mob, DamageSource source) {
+        byte kind = mob instanceof IronGolem ? MOLTEN : ASH;
+        Target target = (Target) mob;
+        target.lorienlegacies$setIncineration(kind);
+        // the clients hear of it before the death itself, so they never draw it falling over or flashing red
+        sendKind(mob, kind);
+        boolean wasSilent = mob.isSilent();
+        mob.setSilent(true);                                   // no hurt or death cry: it burns
+        mob.hurt(source, Float.MAX_VALUE);
+        if (mob.isDeadOrDying()) {
+            mob.setDeltaMovement(0.0, Math.min(0.0, mob.getDeltaMovement().y), 0.0);   // no knockback: it stands
+            sound(level, mob.position().add(0.0, mob.getBbHeight() / 2.0, 0.0),
+                    kind == MOLTEN ? ModContent.LUMEN_MELT : ModContent.LUMEN_BURN, 1.6F);
+        } else {                                               // it survived (a totem, another mod): undo
+            target.lorienlegacies$setIncineration(NONE);
+            mob.setSilent(wasSilent);
+            sendKind(mob, NONE);
+        }
+    }
+
+    /**
+     * LivingEntity.tickDeath for a burned body: it stands where it died (never tipping over), and at its end
+     * its loot drops and it is removed, without vanilla's puff of smoke. True when it handled the tick.
+     */
+    public static boolean tickDeath(LivingEntity body) {
+        byte kind = kind(body);
+        if (kind == NONE) {
+            return false;
+        }
+        body.deathTime++;
+        if (body.level() instanceof ServerLevel level) {
+            int end = endTick(kind);
+            if (body.deathTime == end) {
+                ((Target) body).lorienlegacies$dropHeldLoot();
+                sound(level, body.position().add(0.0, body.getBbHeight() / 2.0, 0.0),
+                        kind == MOLTEN ? ModContent.LUMEN_COOL : ModContent.LUMEN_CRUMBLE, 1.4F);
+            }
+            if (body.deathTime >= end + REMOVE_DELAY && !body.isRemoved()) {
+                body.remove(Entity.RemovalReason.KILLED);
+            }
+        }
+        return true;
+    }
+
+    private static double distance(AABB box, Vec3 point) {
+        double dx = Math.max(Math.max(box.minX - point.x, point.x - box.maxX), 0.0);
+        double dy = Math.max(Math.max(box.minY - point.y, point.y - box.maxY), 0.0);
+        double dz = Math.max(Math.max(box.minZ - point.z, point.z - box.maxZ), 0.0);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    private static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume) {
+        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, 0.94F + level.random.nextFloat() * 0.12F);
+    }
+
+    private static void fx(ServerLevel level, byte kind, Vec3 at, Vec3 motion) {
+        Packets.LumenFx packet = new Packets.LumenFx(kind, at.x, at.y, at.z, (float) motion.x, (float) motion.y, (float) motion.z);
+        for (ServerPlayer player : PlayerLookup.around(level, at, 160.0)) {
+            ServerPlayNetworking.send(player, packet);
+        }
+    }
+
+    private static void sendKind(Mob mob, byte kind) {
+        Packets.Incinerate packet = new Packets.Incinerate(mob.getId(), kind);
+        for (ServerPlayer player : PlayerLookup.tracking(mob)) {
+            ServerPlayNetworking.send(player, packet);
+        }
+    }
+}

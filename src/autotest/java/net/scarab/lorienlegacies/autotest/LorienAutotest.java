@@ -51,7 +51,8 @@ public class LorienAutotest implements ClientModInitializer {
             "flight", FlightScenario::build,
             "abilities", AbilitiesScenario::build,
             "hum", HumScenario::build,
-            "drain", DrainScenario::build);
+            "drain", DrainScenario::build,
+            "fireball", FireballScenario::build);
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());
@@ -111,7 +112,9 @@ public class LorienAutotest implements ClientModInitializer {
             mc.options.save();
         }
         if (mc.level == null || mc.player == null) {
-            if (!loading && mc.screen instanceof TitleScreen) {
+            // the world waits for the game's first resource load: block updates that arrive before the
+            // block models exist fail on the client (ModelManager.modelGroups is still null)
+            if (!loading && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 loading = true;
                 mc.getWindow().setWindowed(1280, 720);
                 if (fresh) {
