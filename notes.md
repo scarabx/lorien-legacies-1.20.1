@@ -125,10 +125,12 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_10_15 - changes in 2436a39..1c72104
+26_12_04_12_37 - changes in 1c72104..eadaa96
 
-- The fish on the Submari and Water Breathing icons now faces left, with bubbles rising from its mouth on the left.
-- Tested with the art autotest (0 failures).
+- The radial menu now hums when it opens, and when it closes without choosing anything (a touch lower). Letting go of R on an icon hums once, not twice. Every hum is a little louder (volume 0.35, was 0.25).
+- Novis (invisibility) drains stamina slowly while standing still (0.16/s, was 0.4/s). Moving costs what it did before.
+- Submari's water breathing costs no stamina any more. Noxen's night vision was already free. Regeneras and Accelix are unchanged.
+- Tested with the new hum and drain autotests (0 failures).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
