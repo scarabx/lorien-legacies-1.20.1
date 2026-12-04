@@ -328,7 +328,7 @@ radial menu's icons only, not a rule for the mod's other art.
   wave and a snowflake; Kinetic Detonation a burst within a burst; Charge a cracked stone with sparks;
   Noxen a cat's eye; Pondus a cracked boulder on bending ground; Impenetrable Skin a shield of six-sided
   plates; Regeneras a heart with a plus; Sturma a cloud with a bolt; Lightning a bolt; Weather sun, cloud
-  and rain; Submari bubbles (a fish breathing out bubbles since piece 4); Telekinesis a stone in a ring of force; Push, Pull, Move and Deflect force
+  and rain; Submari bubbles (a fish facing left breathing out bubbles since piece 4); Telekinesis a stone in a ring of force; Push, Pull, Move and Deflect force
   waves, arrows and a stone (since piece 4 Push is Pull with the arrow turned round, and Move a stone
   with four arrows); Teletras a spiral; Ximic a prism splitting light (an infinity sign in the
   legacies' colours since piece 4).
@@ -393,8 +393,9 @@ legacies to the inner circle; neither shipped.)
   own legacy colours: Kinetic Detonation's red-orange, Lumen's orange, Accelix's gold, Noxen's green,
   Glacen's ice blue, Submari's blue, Teletras's purple, Regeneras's pink, and back.
   Then Water Breathing: "a simple fish icon with bubbles coming out of its front". Built: Submari's
-  picture, which Water Breathing shares, is a simple fish facing right (body, forked tail, an eye) with
-  two bubbles rising from its mouth, in Submari's aqua.
+  picture, which Water Breathing shares, is a simple fish (body, forked tail, an eye) with two bubbles
+  rising from its mouth, in Submari's aqua. Then "turn the fish around so its front points to the left":
+  the fish is mirrored, facing left, with the bubbles rising on the left.
 - **Different from before, to check in playtesting:**
   - The eight legacy icons above are gone, and with them the caption with the legacy's name and
     description; pointing there (inside a legacy's abilities) now points at nothing, which also chose
@@ -411,7 +412,7 @@ legacies to the inner circle; neither shipped.)
   - Move's picture: a stone with four arrows out from its sides, instead of a stone lifted by an arrow
     over a ring.
   - Ximic's picture: an infinity sign in the legacies' colours, instead of a prism splitting light.
-  - Water Breathing's (and Submari's) picture: a fish breathing out bubbles, instead of three bubbles.
+  - Water Breathing's (and Submari's) picture: a fish facing left breathing out bubbles, instead of three bubbles.
   - Novis and Kinetic Detonation show the legacy's picture (the dashed player, the burst) instead of
     Invisibility's and Charge's (their own drawings stay in the tool, unused). Teleport keeps its own.
 - Tests: the `radial` scenario checks that every ability has exactly one icon and no legacy has an icon

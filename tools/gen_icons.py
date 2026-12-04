@@ -490,16 +490,16 @@ def sturma(i):
 
 
 def submari(i):
-    # a simple fish breathing out bubbles from its front (the user, 4 Dec 2026; Water Breathing shares it)
+    # a simple fish facing left, breathing out bubbles from its front (the user, 4 Dec 2026; Water Breathing shares it)
     fish = bez((0.3, 0.0), [((0.22, -0.17), (0.02, -0.19), (-0.1, 0.0)),     # over its back to the tail
                             ((-0.1, 0.0), (-0.29, -0.14), (-0.29, -0.14)),    # the tail's top fin
                             ((-0.29, -0.14), (-0.29, 0.14), (-0.29, 0.14)),
                             ((-0.29, 0.14), (-0.1, 0.0), (-0.1, 0.0)),        # the tail's bottom fin
                             ((0.02, 0.19), (0.22, 0.17), (0.3, 0.0))])        # under its belly to the mouth
-    fish = place(fish, 0.43, 0.61, 1.12)
+    fish = place(fish, 0.57, 0.61, -1.12, 1.12)                   # mirrored: its front points left
     i.line(fish, BUBBLE, closed=True)
-    i.dot(0.65, 0.56, 0.034, BUBBLE)
-    for cx, cy, r in ((0.86, 0.44, 0.04), (0.84, 0.26, 0.06)):    # rising from its mouth
+    i.dot(0.35, 0.56, 0.034, BUBBLE)
+    for cx, cy, r in ((0.14, 0.44, 0.04), (0.16, 0.26, 0.06)):    # rising from its mouth
         i.circle(cx, cy, r, BUBBLE, THIN * 1.4)
 
 
