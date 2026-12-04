@@ -477,13 +477,19 @@ public final class HandFire {
                 at.set(tips).lerp(hover, lift);
                 radius *= 0.45F + 0.55F * Math.min(1.0F, q * 1.4F);
             }
-            case HOVER -> at.fma(0.012F * Mth.sin(time * 0.28F), up);
+            case HOVER -> {
+                // held, it grows (piece 6), its bottom staying just above the hand
+                radius *= cast.size(partial);
+                at.fma(radius - BALL_RADIUS + 0.012F * Mth.sin(time * 0.28F), up);
+            }
             case THROW -> {
                 // it goes when its real fireball appears (the server lets go at RELEASE_TICK, and that news
                 // comes as late as the news that the throw began), a tick later at the latest
                 if ((hand != null && hand.ballOut) || t >= FireballCast.RELEASE_TICK + 1) {
                     return null;
                 }
+                radius *= cast.size(partial);
+                at.fma(radius - BALL_RADIUS, up);
             }
             default -> {
                 return null;

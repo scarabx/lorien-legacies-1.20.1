@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "lorienlegacies:block/charred_earth"
+      },
+      {
+        "model": "lorienlegacies:block/charred_earth",
+        "y": 90
+      },
+      {
+        "model": "lorienlegacies:block/charred_earth",
+        "y": 180
+      },
+      {
+        "model": "lorienlegacies:block/charred_earth",
+        "y": 270
+      }
+    ]
+  }
+}

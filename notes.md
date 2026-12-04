@@ -131,10 +131,16 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **A dead mob is drawn with zero limb swing** (`LivingEntityRenderer` passes 0 for a mob that is not
   alive), so a burned body's pose is taken when the Incinerate packet arrives and fed back to
   `prepareMobModel`/`setupAnim`; otherwise it would snap to standing straight the moment it burned.
+- **A grown ball's wake smoke must not grow with it** (piece 6). Seen from behind, the wake lies along
+  the line of sight straight into the burst, so wide wake smoke stacked up in front of the blast as a dark
+  smudge in its middle. The wake's smoke widens only by the square root of the size.
+- **1.20.1 has no `BlockTags.NON_FLAMMABLE_WOOD`** (only the item tag): `Scorch` tells burnable planks by
+  `BlockState.ignitedByLava()` (crimson and warped planks have none).
 
 ## Autotest (`src/autotest`)
 
-- **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`, `fireball`** (`./gradlew runAutotest
+- **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`, `fireball`,
+  `bigfireball`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the
@@ -150,6 +156,9 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   null): loaded earlier, block updates fail on the client ("modelGroups is null") and are lost.
 - **A NoAI mob does not move at all**, not even from a push (`isEffectiveAi` gates `travel`); the
   ability tests use plain pigs. The player's eye is 1.62 up: looking level passes over a pig.
+- **`SCENARIOS` is `Map.ofEntries`**: `Map.of` takes at most 10 pairs.
+- **The range floats in the sky**: a camera spot off its floor and pad needs the player flying, or the
+  player falls out of the shot (the `bigfireball` scenario lets them fly for its camera spots).
 
 ## Last shipped changelog
 

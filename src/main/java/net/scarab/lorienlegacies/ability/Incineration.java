@@ -54,7 +54,7 @@ public final class Incineration {
     public static final byte FX_STEAM = 1;
     public static final byte FX_BURN_OUT = 2;
 
-    /** Mobs whose body is this close to the burst burn with it. */
+    /** Mobs whose body is this close to the burst burn with it (times the ball's size: piece 6). */
     public static final double RADIUS = 2.0;
     /** Damage to what it cannot kill outright (the three bosses, players, armour stands): the old fireball's. */
     public static final float DAMAGE = 18.0F;
@@ -104,18 +104,23 @@ public final class Incineration {
                 fireball, owner);
     }
 
-    /** The fireball bursts at {@code at}, flying along {@code motion}; {@code direct} is what it struck, if anything. */
-    public static void blast(ServerLevel level, Vec3 at, Vec3 motion, @Nullable Entity owner, Entity fireball, @Nullable Entity direct) {
-        fx(level, FX_BLAST, at, motion);
-        sound(level, at, ModContent.LUMEN_EXPLODE, 4.0F);
+    /**
+     * A fireball of {@code size} bursts at {@code at}, flying along {@code motion}; {@code direct} is what it
+     * struck, if anything. A grown ball's blast reaches further, and it chars the ground (Scorch).
+     */
+    public static void blast(ServerLevel level, Vec3 at, Vec3 motion, @Nullable Entity owner, Entity fireball, @Nullable Entity direct,
+                             float size) {
+        double radius = RADIUS * size;
+        fx(level, FX_BLAST, at, motion, size);
+        sound(level, at, ModContent.LUMEN_EXPLODE, 4.0F * size, 1.0F / (float) Math.pow(size, 0.3));
         DamageSource source = source(level, fireball, owner);
         Set<Entity> struck = new LinkedHashSet<>();
         if (direct != null) {
             struck.add(direct);
         }
-        for (Entity entity : level.getEntities(fireball, new AABB(at, at).inflate(RADIUS + 4.0))) {
+        for (Entity entity : level.getEntities(fireball, new AABB(at, at).inflate(radius + 4.0))) {
             if ((entity instanceof LivingEntity || entity instanceof EnderDragonPart) && entity.isAlive()
-                    && !entity.isSpectator() && distance(entity.getBoundingBox(), at) <= RADIUS) {
+                    && !entity.isSpectator() && distance(entity.getBoundingBox(), at) <= radius) {
                 struck.add(entity);
             }
         }
@@ -124,12 +129,13 @@ public final class Incineration {
                 strike(level, entity, source);
             }
         }
+        Scorch.around(level, at, radius * FireballCast.growthOf(size), owner);
     }
 
-    /** The fireball went out: in water (steam), or it flew too far and burned itself out. */
-    public static void fizzle(ServerLevel level, Vec3 at, Vec3 motion, boolean water) {
-        fx(level, water ? FX_STEAM : FX_BURN_OUT, at, motion);
-        sound(level, at, ModContent.LUMEN_FIZZLE, water ? 1.5F : 1.0F);
+    /** A fireball of {@code size} went out: in water (steam), or it flew its whole range and burned itself out. */
+    public static void fizzle(ServerLevel level, Vec3 at, Vec3 motion, boolean water, float size) {
+        fx(level, water ? FX_STEAM : FX_BURN_OUT, at, motion, size);
+        sound(level, at, ModContent.LUMEN_FIZZLE, (water ? 1.5F : 1.0F) * size, 1.0F / (float) Math.pow(size, 0.3));
     }
 
     private static void strike(ServerLevel level, Entity entity, DamageSource source) {
@@ -196,11 +202,16 @@ public final class Incineration {
     }
 
     private static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume) {
-        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, 0.94F + level.random.nextFloat() * 0.12F);
+        sound(level, at, sound, volume, 1.0F);
     }
 
-    private static void fx(ServerLevel level, byte kind, Vec3 at, Vec3 motion) {
-        Packets.LumenFx packet = new Packets.LumenFx(kind, at.x, at.y, at.z, (float) motion.x, (float) motion.y, (float) motion.z);
+    /** {@code pitch} below 1 for a deeper sound (a bigger fireball). */
+    private static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch * (0.94F + level.random.nextFloat() * 0.12F));
+    }
+
+    private static void fx(ServerLevel level, byte kind, Vec3 at, Vec3 motion, float size) {
+        Packets.LumenFx packet = new Packets.LumenFx(kind, at.x, at.y, at.z, (float) motion.x, (float) motion.y, (float) motion.z, size);
         for (ServerPlayer player : PlayerLookup.around(level, at, 160.0)) {
             ServerPlayNetworking.send(player, packet);
         }

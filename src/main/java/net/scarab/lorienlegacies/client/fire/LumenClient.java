@@ -37,7 +37,8 @@ public final class LumenClient {
         ClientPlayNetworking.registerGlobalReceiver(Packets.Cast.TYPE, (packet, player, sender) -> {
             Entity entity = player.level().getEntity(packet.player());
             if (entity instanceof Player caster) {
-                Legacies.data(caster).fireball.set(FireballCast.Phase.of(packet.phase()), packet.age(), packet.throwQueued(), packet.conjureQueued());
+                Legacies.data(caster).fireball.set(FireballCast.Phase.of(packet.phase()), packet.age(), packet.throwQueued(), packet.conjureQueued(),
+                        packet.charge());
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.Incinerate.TYPE, (packet, player, sender) -> {
@@ -46,7 +47,8 @@ public final class LumenClient {
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.LumenFx.TYPE, (packet, player, sender) ->
-                FireFx.ended(packet.kind(), new Vec3(packet.x(), packet.y(), packet.z()), new Vec3(packet.dx(), packet.dy(), packet.dz())));
+                FireFx.ended(packet.kind(), new Vec3(packet.x(), packet.y(), packet.z()), new Vec3(packet.dx(), packet.dy(), packet.dz()),
+                        packet.size()));
 
         LumenFireball.clientSpawned = HandFire::fireballSpawned;
         LumenFireball.clientTick = ball -> {

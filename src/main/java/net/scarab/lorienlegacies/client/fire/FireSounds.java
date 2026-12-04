@@ -19,7 +19,8 @@ import java.util.function.Supplier;
 
 /**
  * The fireball's two lasting sounds, made from scratch (tools/gen_sounds.py): its quiet roar while it
- * hovers over a hand, and its rushing roar in flight. Each follows what makes it and fades in and out.
+ * hovers over a hand, and its rushing roar in flight. Each follows what makes it and fades in and out,
+ * and the bigger the ball (piece 6) the louder and deeper it roars.
  * The one-off sounds (the fire taking the hand, the pop, the throw, the blast) are played by the server.
  */
 public final class FireSounds {
@@ -32,14 +33,15 @@ public final class FireSounds {
     public static void hover(Player player) {
         if (Legacies.data(player).fireball.holdsBall() && !PLAYING.containsKey(player)) {
             start(player, new Loop(ModContent.LUMEN_HOVER, 0.9F, () -> player.getEyePosition().add(player.getLookAngle().scale(0.6)).add(0.0, -0.3, 0.0),
-                    () -> player.isAlive() && !player.isRemoved() && Legacies.data(player).fireball.holdsBall()));
+                    () -> player.isAlive() && !player.isRemoved() && Legacies.data(player).fireball.holdsBall(),
+                    () -> Legacies.data(player).fireball.size(0.0F)));
         }
     }
 
     /** Every client tick of a fireball in flight: its roar. */
     public static void fly(LumenFireball ball) {
         if (!PLAYING.containsKey(ball)) {
-            start(ball, new Loop(ModContent.LUMEN_FLY, 1.4F, ball::position, () -> !ball.isRemoved() && !ball.clientStopped));
+            start(ball, new Loop(ModContent.LUMEN_FLY, 1.4F, ball::position, () -> !ball.isRemoved() && !ball.clientStopped, ball::size));
         }
     }
 
@@ -56,16 +58,19 @@ public final class FireSounds {
         private final float full;
         private final Supplier<Vec3> where;
         private final BooleanSupplier on;
+        private final Supplier<Float> size;
+        private final float basePitch;
         private float fade = 0.25F;
 
-        Loop(SoundEvent sound, float volume, Supplier<Vec3> where, BooleanSupplier on) {
+        Loop(SoundEvent sound, float volume, Supplier<Vec3> where, BooleanSupplier on, Supplier<Float> size) {
             super(sound, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
             this.full = volume;
             this.where = where;
             this.on = on;
+            this.size = size;
             this.looping = true;
             this.delay = 0;
-            this.pitch = 0.95F + random.nextFloat() * 0.1F;
+            this.basePitch = 0.95F + random.nextFloat() * 0.1F;
             move();
         }
 
@@ -90,7 +95,9 @@ public final class FireSounds {
             x = p.x;
             y = p.y;
             z = p.z;
-            volume = full * Math.max(fade, 0.0F);
+            float k = size.get();
+            volume = full * (0.75F + 0.25F * k) * Math.max(fade, 0.0F);
+            pitch = basePitch / (float) Math.sqrt(Math.sqrt(k));
         }
     }
 }

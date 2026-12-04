@@ -85,7 +85,7 @@ public final class Lumen {
         switch (cast.tick()) {
             case POPPED -> sound(player, ModContent.LUMEN_POP, 0.9F);
             case THROW -> sendCast(player, cast);
-            case RELEASED -> release(player);
+            case RELEASED -> release(player, cast.size(0.0F));
             case CONJURE_NEXT -> {
                 conjure(player, cast);
                 sendCast(player, cast);
@@ -95,8 +95,8 @@ public final class Lumen {
         }
     }
 
-    /** The ball leaves the hand, flying at whatever the crosshair is on. */
-    private static void release(ServerPlayer player) {
+    /** The ball leaves the hand, flying at whatever the crosshair is on; {@code size} is what it grew to there. */
+    private static void release(ServerPlayer player, float size) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1.0F);
         Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
@@ -115,8 +115,8 @@ public final class Lumen {
             from = wall.getLocation().add(eye.subtract(wall.getLocation()).normalize().scale(0.1));
         }
         Vec3 direction = aim(player, eye, look).subtract(from).normalize();
-        player.level().addFreshEntity(LumenFireball.thrown(player, from, direction.scale(LumenFireball.SPEED)));
-        sound(player, ModContent.LUMEN_THROW, 1.2F);
+        player.level().addFreshEntity(LumenFireball.thrown(player, from, direction.scale(LumenFireball.SPEED), size));
+        sound(player, ModContent.LUMEN_THROW, 1.2F * (float) Math.sqrt(size));
     }
 
     private static Vec3 aim(ServerPlayer player, Vec3 eye, Vec3 look) {
@@ -135,7 +135,7 @@ public final class Lumen {
     /** Tells the player and everyone who can see them where the cast stands. */
     private static void sendCast(ServerPlayer player, FireballCast cast) {
         Packets.Cast packet = new Packets.Cast(player.getId(), (byte) cast.phase().ordinal(), (byte) cast.age(),
-                cast.throwQueued(), cast.conjureQueued());
+                cast.throwQueued(), cast.conjureQueued(), (byte) cast.charge());
         ServerPlayNetworking.send(player, packet);
         for (ServerPlayer other : PlayerLookup.tracking(player)) {
             if (other != player) {

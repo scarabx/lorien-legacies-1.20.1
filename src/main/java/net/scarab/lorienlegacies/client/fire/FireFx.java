@@ -15,12 +15,15 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.content.LumenFireball;
+import net.scarab.lorienlegacies.content.ModContent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -46,6 +49,7 @@ public final class FireFx {
     private static final List<Spark> SPARKS = new ArrayList<>();
     private static final List<Puddle> PUDDLES = new ArrayList<>();
     private static final Map<Integer, Body> BODIES = new HashMap<>();
+    private static final List<Smoulder> SMOULDERS = new ArrayList<>();
     private static final RandomSource RANDOM = RandomSource.create();
     private static final Vector3f WORLD_UP = new Vector3f(0.0F, 1.0F, 0.0F);
 
@@ -207,16 +211,23 @@ public final class FireFx {
         return BODIES.get(entity.getId());
     }
 
-    /** A fireball ended at {@code at}, flying along {@code motion}. */
-    public static void ended(byte kind, Vec3 at, Vec3 motion) {
+    /** A fireball of {@code size} (1 normal) ended at {@code at}, flying along {@code motion}. */
+    public static void ended(byte kind, Vec3 at, Vec3 motion, float size) {
         switch (kind) {
-            case Incineration.FX_BLAST -> blast(at, motion);
-            case Incineration.FX_STEAM -> steam(at);
-            default -> burnOut(at, motion);
+            case Incineration.FX_BLAST -> {
+                blast(at, motion, size);
+                float growth = FireballCast.growthOf(size);
+                if (growth > 0.0F) {
+                    SMOULDERS.add(new Smoulder(at, Incineration.RADIUS * size * growth));
+                }
+            }
+            case Incineration.FX_STEAM -> steam(at, size);
+            default -> burnOut(at, motion, size);
         }
     }
 
     public static void clear() {
+        SMOULDERS.clear();
         SPARKS.clear();
         PUDDLES.clear();
         BODIES.clear();
@@ -230,25 +241,29 @@ public final class FireFx {
         Vec3 from = ball.position().add(ball.handOffset(ball.tickCount));
         Vec3 move = ball.position().add(ball.getDeltaMovement()).add(ball.handOffset(ball.tickCount + 1)).subtract(from);
         Vec3 back = move.normalize().scale(-0.05);
+        float k = ball.size();                                  // a grown ball leaves a wider, smokier wake
         int steps = 5;
         for (int i = 0; i < steps; i++) {
             double t = i / (double) steps;
             double px = from.x + move.x * t, py = from.y + move.y * t, pz = from.z + move.z * t;
             // flames shed from the ball: short licks that shrink behind it
-            add(new Spark().at(px + jitter(0.08), py + jitter(0.08), pz + jitter(0.08))
+            add(new Spark().at(px + jitter(0.08 * k), py + jitter(0.08 * k), pz + jitter(0.08 * k))
                     .move(back.x + jitter(0.02), back.y + 0.03 + jitter(0.02), back.z + jitter(0.02))
-                    .cell(Flames.BILLOW, 0, true).size(0.5F, 0.22F).life(5 + RANDOM.nextInt(3)).physics(0.8F, 0.01F)
+                    .cell(Flames.BILLOW, 0, true).size(0.5F * k, 0.22F * k).life(5 + RANDOM.nextInt(3)).physics(0.8F, 0.01F)
                     .tint(1.0F, 1.0F, 1.0F, 0.8F));
             if (i % 2 == 0) {
-                add(new Spark().at(px + jitter(0.1), py + jitter(0.1), pz + jitter(0.1))
+                add(new Spark().at(px + jitter(0.1 * k), py + jitter(0.1 * k), pz + jitter(0.1 * k))
                         .move(jitter(0.03), 0.02, jitter(0.03))
-                        .cell(Flames.WISP, RANDOM.nextInt(8), false).size(0.38F, 0.12F).life(6 + RANDOM.nextInt(4))
+                        .cell(Flames.WISP, RANDOM.nextInt(8), false).size(0.38F * k, 0.12F * k).life(6 + RANDOM.nextInt(4))
                         .physics(0.85F, 0.012F).tint(1.0F, 1.0F, 1.0F, 0.6F));
             }
             if (i == 2) {
-                Spark smoke = new Spark().at(px + jitter(0.1), py + jitter(0.1), pz + jitter(0.1))
+                // only a little wider for a grown ball: seen from behind, the wake lines up in front of
+                // the burst, and a wide one would hide it behind a smudge of smoke
+                float wide = Mth.sqrt(k);
+                Spark smoke = new Spark().at(px + jitter(0.1 * k), py + jitter(0.1 * k), pz + jitter(0.1 * k))
                         .move(jitter(0.02), 0.025, jitter(0.02))
-                        .cell(Flames.SMOKE, 0, true).size(0.32F, 1.3F).life(28 + RANDOM.nextInt(18)).physics(0.9F, 0.003F)
+                        .cell(Flames.SMOKE, 0, true).size(0.32F * wide, 1.3F * wide).life(28 + RANDOM.nextInt(18)).physics(0.9F, 0.003F)
                         .tint(1.0F, 1.0F, 1.0F, 0.75F);
                 smoke.lit = true;
                 smoke.delay = 2;
@@ -262,23 +277,28 @@ public final class FireFx {
         }
     }
 
-    /** The fireball bursts: a ball of flame that blooms out and rolls upward, tongues, embers, then smoke. */
-    private static void blast(Vec3 at, Vec3 motion) {
+    /**
+     * A fireball of {@code size} bursts: a ball of flame that blooms out and rolls upward, tongues, embers,
+     * then smoke. A grown one's blast is that much wider, fuller and longer.
+     */
+    private static void blast(Vec3 at, Vec3 motion, float size) {
         Vec3 dir = motion.lengthSqr() > 1.0E-6 ? motion.normalize() : Vec3.ZERO;
+        float k = size;
+        float more = k * Mth.sqrt(k);                           // how many more pieces: the blast fills its volume
         // the flash
-        Spark flash = new Spark().at(at.x, at.y, at.z).cell(Flames.BITS, Flames.GLOW, false).size(4.5F, 6.5F).life(6)
+        Spark flash = new Spark().at(at.x, at.y, at.z).cell(Flames.BITS, Flames.GLOW, false).size(4.5F * k, 6.5F * k).life(6)
                 .tint(1.0F, 0.75F, 0.4F, 0.0F);
         flash.fadeIn = 0.0F;
         flash.fadeOut = 0.8F;
         add(flash);
         // the fireball itself
-        for (int i = 0; i < 26; i++) {
+        for (int i = 0; i < Math.round(26 * more); i++) {
             Vec3 out = randomDirection().add(dir.scale(-0.35)).normalize();
-            double speed = 0.12 + RANDOM.nextDouble() * 0.2;
-            Spark billow = new Spark().at(at.x + out.x * 0.2, at.y + out.y * 0.2, at.z + out.z * 0.2)
+            double speed = (0.12 + RANDOM.nextDouble() * 0.2) * k;
+            Spark billow = new Spark().at(at.x + out.x * 0.2 * k, at.y + out.y * 0.2 * k, at.z + out.z * 0.2 * k)
                     .move(out.x * speed, out.y * speed * 0.7 + 0.04, out.z * speed)
-                    .cell(Flames.BILLOW, 0, true).size(0.7F + RANDOM.nextFloat() * 0.4F, 1.9F + RANDOM.nextFloat() * 0.9F)
-                    .life(13 + RANDOM.nextInt(10)).physics(0.8F, 0.012F);
+                    .cell(Flames.BILLOW, 0, true).size((0.7F + RANDOM.nextFloat() * 0.4F) * k, (1.9F + RANDOM.nextFloat() * 0.9F) * k)
+                    .life(Math.round((13 + RANDOM.nextInt(10)) * Mth.sqrt(k))).physics(0.8F, 0.012F);
             billow.roll = RANDOM.nextFloat() * Mth.TWO_PI;
             billow.spin = jitter(0.15F);
             billow.fadeIn = 0.0F;
@@ -286,21 +306,23 @@ public final class FireFx {
             add(billow);
         }
         // tongues licking up out of it
-        for (int i = 0; i < 18; i++) {
-            Vec3 p = at.add(randomDirection().scale(0.7 * RANDOM.nextDouble()));
-            add(tongue(p.x, p.y - 0.3, p.z, 0.9F + RANDOM.nextFloat() * 0.8F, 8 + RANDOM.nextInt(6)).move(jitter(0.05), 0.05, jitter(0.05)));
+        for (int i = 0; i < Math.round(18 * more); i++) {
+            Vec3 p = at.add(randomDirection().scale(0.7 * k * RANDOM.nextDouble()));
+            add(tongue(p.x, p.y - 0.3 * k, p.z, (0.9F + RANDOM.nextFloat() * 0.8F) * k, 8 + RANDOM.nextInt(6) + Math.round(4 * (k - 1)))
+                    .move(jitter(0.05), 0.05, jitter(0.05)));
         }
         // embers thrown out
-        for (int i = 0; i < 34; i++) {
+        for (int i = 0; i < Math.round(34 * more); i++) {
             Vec3 out = randomDirection();
-            double speed = 0.25 + RANDOM.nextDouble() * 0.35;
+            double speed = (0.25 + RANDOM.nextDouble() * 0.35) * Mth.sqrt(k);
             ember(at.x, at.y, at.z, out.x * speed, out.y * speed + 0.15, out.z * speed, 18 + RANDOM.nextInt(24));
         }
         // the smoke left behind, rising
-        for (int i = 0; i < 16; i++) {
-            Vec3 p = at.add(randomDirection().scale(0.9 * RANDOM.nextDouble()));
+        float spread = 1.0F + 0.6F * (k - 1.0F);                // the smoke widens less than the fire
+        for (int i = 0; i < Math.round(16 * k); i++) {
+            Vec3 p = at.add(randomDirection().scale(0.9 * k * RANDOM.nextDouble()));
             Spark smoke = new Spark().at(p.x, p.y, p.z).move(jitter(0.05), 0.04 + RANDOM.nextDouble() * 0.04, jitter(0.05))
-                    .cell(Flames.SMOKE, 0, true).size(1.0F, 3.2F + RANDOM.nextFloat()).life(45 + RANDOM.nextInt(35))
+                    .cell(Flames.SMOKE, 0, true).size(1.0F * spread, (3.2F + RANDOM.nextFloat()) * spread).life(45 + RANDOM.nextInt(35))
                     .physics(0.93F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.85F);
             smoke.lit = true;
             smoke.delay = 6 + RANDOM.nextInt(8);
@@ -310,11 +332,12 @@ public final class FireFx {
         }
     }
 
-    /** It went out in water: a hiss of steam and a few dying embers. */
-    private static void steam(Vec3 at) {
-        for (int i = 0; i < 14; i++) {
-            Spark steam = new Spark().at(at.x + jitter(0.3), at.y + 0.1, at.z + jitter(0.3)).move(jitter(0.04), 0.06 + RANDOM.nextDouble() * 0.05, jitter(0.04))
-                    .cell(Flames.STEAM, 0, true).size(0.5F, 2.0F + RANDOM.nextFloat()).life(25 + RANDOM.nextInt(20)).physics(0.9F, 0.004F)
+    /** It went out in water: a hiss of steam (more, from a grown one). */
+    private static void steam(Vec3 at, float size) {
+        for (int i = 0; i < Math.round(14 * size * size); i++) {
+            Spark steam = new Spark().at(at.x + jitter(0.3 * size), at.y + 0.1, at.z + jitter(0.3 * size))
+                    .move(jitter(0.04), 0.06 + RANDOM.nextDouble() * 0.05, jitter(0.04))
+                    .cell(Flames.STEAM, 0, true).size(0.5F * size, (2.0F + RANDOM.nextFloat()) * size).life(25 + RANDOM.nextInt(20)).physics(0.9F, 0.004F)
                     .tint(1.0F, 1.0F, 1.0F, 0.8F);
             steam.lit = true;
             steam.roll = RANDOM.nextFloat() * Mth.TWO_PI;
@@ -323,15 +346,16 @@ public final class FireFx {
         }
     }
 
-    /** It flew too far and burned itself out: the flame shrinks away into smoke. */
-    private static void burnOut(Vec3 at, Vec3 motion) {
-        for (int i = 0; i < 8; i++) {
-            add(new Spark().at(at.x + jitter(0.15), at.y + jitter(0.15), at.z + jitter(0.15)).move(motion.x * 0.1 + jitter(0.03), 0.03, motion.z * 0.1 + jitter(0.03))
-                    .cell(Flames.BILLOW, 0, true).size(0.45F, 0.15F).life(7 + RANDOM.nextInt(5)).physics(0.85F, 0.01F));
+    /** It flew its whole range and burned itself out, wherever it was: the flame shrinks away into smoke. */
+    private static void burnOut(Vec3 at, Vec3 motion, float size) {
+        for (int i = 0; i < Math.round(8 * size); i++) {
+            add(new Spark().at(at.x + jitter(0.15 * size), at.y + jitter(0.15 * size), at.z + jitter(0.15 * size))
+                    .move(motion.x * 0.1 + jitter(0.03), 0.03, motion.z * 0.1 + jitter(0.03))
+                    .cell(Flames.BILLOW, 0, true).size(0.45F * size, 0.15F * size).life(7 + RANDOM.nextInt(5)).physics(0.85F, 0.01F));
         }
-        for (int i = 0; i < 6; i++) {
-            Spark smoke = new Spark().at(at.x + jitter(0.2), at.y + jitter(0.2), at.z + jitter(0.2)).move(jitter(0.02), 0.03, jitter(0.02))
-                    .cell(Flames.SMOKE, 0, true).size(0.4F, 1.4F).life(30 + RANDOM.nextInt(20)).physics(0.92F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.6F);
+        for (int i = 0; i < Math.round(6 * size); i++) {
+            Spark smoke = new Spark().at(at.x + jitter(0.2 * size), at.y + jitter(0.2 * size), at.z + jitter(0.2 * size)).move(jitter(0.02), 0.03, jitter(0.02))
+                    .cell(Flames.SMOKE, 0, true).size(0.4F * size, 1.4F * size).life(30 + RANDOM.nextInt(20)).physics(0.92F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.6F);
             smoke.lit = true;
             smoke.delay = 3;
             add(smoke);
@@ -466,6 +490,82 @@ public final class FireFx {
         return hit.getType() == HitResult.Type.MISS ? entity.getY() : hit.getLocation().y;
     }
 
+    /**
+     * Ground a grown fireball charred (ability.Scorch) smoulders for a while: little flames dying down at
+     * first, then embers and threads of smoke rising off the black.
+     */
+    private static final class Smoulder {
+        static final int TICKS = 90;
+        /** The blocks change a tick or two after the blast's news arrives. */
+        static final int DELAY = 2;
+        final Vec3 at;
+        final double radius;
+        int age;
+
+        Smoulder(Vec3 at, double radius) {
+            this.at = at;
+            this.radius = radius;
+        }
+
+        /** True when it is over. */
+        boolean tick(ClientLevel level) {
+            if (++age < DELAY) {
+                return false;
+            }
+            float left = 1.0F - (age - DELAY) / (float) TICKS;
+            if (left <= 0.0F) {
+                return true;
+            }
+            int tries = Math.round(Mth.clamp((float) (radius * radius) * 0.6F, 2.0F, 18.0F) * left);
+            for (int i = 0; i < tries; i++) {
+                Vec3 top = charredTop(level);
+                if (top == null) {
+                    continue;
+                }
+                double x = top.x, y = top.y + 0.02, z = top.z;
+                if (left > 0.6F && RANDOM.nextInt(3) == 0) {
+                    add(tongue(x, y, z, 0.25F + RANDOM.nextFloat() * 0.35F * left, 6 + RANDOM.nextInt(6)));
+                } else if (RANDOM.nextInt(3) == 0) {
+                    ember(x, y, z, jitter(0.02), 0.03 + RANDOM.nextDouble() * 0.04, jitter(0.02), 12 + RANDOM.nextInt(16));
+                } else {
+                    Spark smoke = new Spark().at(x, y, z).move(jitter(0.01), 0.025 + RANDOM.nextDouble() * 0.02, jitter(0.01))
+                            .cell(Flames.SMOKE, 0, true).size(0.25F, 0.9F + RANDOM.nextFloat() * 0.5F).life(24 + RANDOM.nextInt(20))
+                            .physics(0.94F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.45F + 0.3F * left);
+                    smoke.lit = true;
+                    smoke.roll = RANDOM.nextFloat() * Mth.TWO_PI;
+                    smoke.spin = jitter(0.05F);
+                    add(smoke);
+                }
+            }
+            return false;
+        }
+
+        /** A random point on top of a charred block in its reach (open to the air above), or null. */
+        private Vec3 charredTop(ClientLevel level) {
+            double a = RANDOM.nextDouble() * Mth.TWO_PI;
+            double d = Math.sqrt(RANDOM.nextDouble()) * radius;
+            double x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int y = Mth.floor(at.y + radius); y >= Mth.floor(at.y - radius) - 1; y--) {
+                pos.set(Mth.floor(x), y, Mth.floor(z));
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir()) {
+                    continue;
+                }
+                if (charred(state) && level.getBlockState(pos.above()).isAir()) {
+                    return new Vec3(x, y + 1.0, z);
+                }
+                return null;
+            }
+            return null;
+        }
+
+        private static boolean charred(BlockState state) {
+            return state.is(ModContent.CHARRED_EARTH) || state.is(ModContent.SCORCHED_STONE) || state.is(ModContent.CHARRED_LOG)
+                    || state.is(ModContent.CHARRED_PLANKS);
+        }
+    }
+
     private static Spark tongue(double x, double y, double z, float size, int life) {
         Spark tongue = new Spark().at(x, y, z).move(jitter(0.01), 0.015, jitter(0.01)).cell(Flames.TONGUE, 0, true)
                 .size(size, size * 1.15F).life(life).physics(0.85F, 0.004F);
@@ -526,6 +626,7 @@ public final class FireFx {
             }
         }
         PUDDLES.removeIf(puddle -> ++puddle.age > Puddle.STAYS + Puddle.FADE + Incineration.MELT_TICKS);
+        SMOULDERS.removeIf(smoulder -> smoulder.tick(level));
 
         float sky = level.getSkyDarken(1.0F);
         Iterator<Spark> it = SPARKS.iterator();
@@ -614,7 +715,7 @@ public final class FireFx {
                 p.set((float) (at.x - cam.x), (float) (at.y - cam.y), (float) (at.z - cam.z));
                 // it leaves the hand the size it was there, and swells as it flies
                 float grow = Mth.clamp((ball.tickCount + partial) / 3.0F, 0.5F, 1.0F);
-                Flames.ball(out, pose, p, BALL_RADIUS * grow, ball.tickCount + partial + ball.getId() * 13, WORLD_UP, 1.0F);
+                Flames.ball(out, pose, p, BALL_RADIUS * grow * ball.size(), ball.tickCount + partial + ball.getId() * 13, WORLD_UP, 1.0F);
             }
         }
 

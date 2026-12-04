@@ -42,17 +42,18 @@ import java.util.stream.Stream;
  */
 public class LorienAutotest implements ClientModInitializer {
     static final String WORLD = "lorien_autotest";
-    private static final Map<String, Runnable> SCENARIOS = Map.of(
-            "data", DataScenario::build,
-            "stamina", StaminaScenario::build,
-            "radial", RadialScenario::build,
-            "centre", CentreScenario::build,
-            "art", ArtScenario::build,
-            "flight", FlightScenario::build,
-            "abilities", AbilitiesScenario::build,
-            "hum", HumScenario::build,
-            "drain", DrainScenario::build,
-            "fireball", FireballScenario::build);
+    private static final Map<String, Runnable> SCENARIOS = Map.ofEntries(
+            Map.entry("data", DataScenario::build),
+            Map.entry("stamina", StaminaScenario::build),
+            Map.entry("radial", RadialScenario::build),
+            Map.entry("centre", CentreScenario::build),
+            Map.entry("art", ArtScenario::build),
+            Map.entry("flight", FlightScenario::build),
+            Map.entry("abilities", AbilitiesScenario::build),
+            Map.entry("hum", HumScenario::build),
+            Map.entry("drain", DrainScenario::build),
+            Map.entry("fireball", FireballScenario::build),
+            Map.entry("bigfireball", BigFireballScenario::build));
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());

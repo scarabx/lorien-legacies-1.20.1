@@ -13,7 +13,8 @@ painted icons down as too extravagant, and every icon is now a clean coloured li
 "Built 4 Dec 2026"), waiting for the user's playtest. Piece 4 (ability icons only, no legacy icons; the
 layout unchanged) is built and tested, waiting for the user's playtest. Piece 5 (Lumen's fireball redone: a
 conjure, hover and throw animation, a new fireball, ash and molten deaths, all from scratch) is built
-and tested, waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
+and tested, waiting for the user's playtest. Piece 6 (a held fireball grows: shorter range, bigger
+blast, charred ground) is built and tested, waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -577,6 +578,74 @@ cool, fizzle), all from scratch.
   from the ball on your hand; thrown with the hand against a wall, it bursts at the wall; exhausted, a
   click conjures nothing. Screenshots of every stage (first person, every tick of the throw, third person, the blast,
   the ash, the golem, the puddle). The `radial` scenario's click check now checks the conjure.
+
+### Piece 6 (the user, 4 Dec 2026): a held fireball grows
+
+**The user's words, condensed, every detail kept.**
+- Between the fireball hovering over the hand and the launch click, the longer you wait, the bigger the
+  fireball grows, but not without end. From then on everything is the same as the normal fireball,
+  except:
+  - The bigger the fireball, the shorter its range, shorter than the normal fireball's. If it reaches
+    the end of its range before it hits anything, it burns out, even in mid-air.
+  - When a big fireball lands or hits a target, it does what the normal one does, except that its
+    visuals and effect are bigger, with a bigger area of effect, and the ground at the hit, near it, in
+    the area caught in the blast, burns black: it becomes blackened, burned, charred blocks.
+- The user asked: does the normal fireball have a maximum range where it burns out (if not, add one)?
+  Answer: yes, since piece 5 it burns out in mid-air after 5 seconds, 150 blocks. Kept.
+- The user asked: can the fireball be held on the hand indefinitely before the launch (if not, add it)?
+  Answer: yes, since piece 5 it hovers until the click, however long (it goes out only if you die, switch
+  Fireball off or lose Lumen). Kept.
+
+**Claude's choices, where the user left a detail open (all for playtesting, all easy to change):**
+- It starts growing the moment it hovers and is full grown after 4 seconds: 2.5 times as big (its
+  flames, its reach and its blast). It grows slowly at first, fastest midway, and eases into its full
+  size (half grown after 2 seconds). Growing costs no stamina. A ball thrown the moment it hovers (or by
+  an early click) is the normal one.
+- Range: 150 blocks for the normal ball, falling evenly with its growth to 40 blocks for a full-grown one.
+  Same speed, same aim.
+- A grown ball bursts when it passes within 1 block times its size of a mob (2.5 blocks full grown), and
+  burns every mob within 2 blocks times its size of the burst (5 blocks full grown). It kills the same
+  way; the blast, its flash, flames, embers and smoke, its roar and its sound grow with it.
+- Charring is the grown ball's alone: a ball thrown at once chars nothing (as in piece 5). Every exposed
+  block within the blast's reach times its growth (5 blocks full grown, a ragged edge) turns into a
+  charred block, for good, as fire's damage is: dirt, grass, podzol, mycelium, moss, mud, farmland and
+  paths become Charred Earth; stone, granite, diorite, andesite, deepslate, tuff and cobblestone become
+  Scorched Stone; logs that burn become Charred Logs (their direction kept); planks that burn become
+  Charred Planks. Grass, ferns, flowers, saplings, crops, vines and leaves burn away; snow melts away and
+  ice melts to water. Everything else (sand, gravel, ores, metal, glass, wool...) is left as it is.
+  The charred ground smoulders for a few seconds, embers and smoke rising from it.
+- The four charred blocks are new blocks, drawn from scratch (tools/gen_fire.py). They drop themselves
+  (Scorched Stone needs a pickaxe), are mined with a shovel, pickaxe or axe like what they were, do not
+  burn again, and sit in the creative menu's Natural Blocks tab.
+- It chars only where its thrower may build (not in adventure mode, not in spawn protection).
+
+**Built 4 Dec 2026.** `FireballCast` counts how long the ball has hovered (capped at 4 seconds) and keeps
+that charge through the throw; the packet carries it, so every client grows the ball on the hand in step
+with the server. `LumenFireball` carries its size (synced, saved): its range, reach and hit box follow it.
+`Incineration.blast` widens with the size and calls `Scorch`, which chars the exposed blocks round the
+burst (new: `Scorch`, four blocks in `ModContent` with their models, loot, tool tags and textures painted
+by `tools/gen_fire.py`). On the client the ball on the hand, the ball in flight, its wake, the blast, the
+burn-out and the steam all scale with the size, the two roars grow louder and deeper with it, and
+charred ground smoulders for about 4 seconds (little flames, then embers and threads of smoke).
+
+- **Different from before, to check in playtesting:**
+  - A ball held on the hand grows: half grown after 2 seconds, full grown (2.5 times) after 4. A ball
+    thrown at once is the normal one, as in piece 5.
+  - A grown ball flies a shorter way before it burns out (40 blocks full grown, 150 normal), bursts
+    further from a mob, and its blast reaches further (5 blocks full grown, 2 normal).
+  - A grown ball chars the ground where it bursts (nothing did before); the normal one still chars
+    nothing.
+- **Tests:** the new `bigfireball` scenario: the ball starts as the normal one (1.00), is 1.75 times as
+  big after two seconds and 2.5 after five, and ten seconds later still hovers at 2.5, the same size on
+  the server and the client; thrown straight up full grown, it flies 40.5 blocks and burns out in mid-air,
+  charring nothing; thrown at once, it is the normal ball (1.02) and flies 148.5 blocks. Over a grass
+  floor, a normal ball burns the pig it hits, leaves a pig 4 blocks aside alive and chars nothing (the
+  poppy and short grass beside it stay); a full-grown ball burns both pigs and chars the ground round the
+  burst (47 blocks of Charred Earth in the last run), the stone to Scorched Stone, the log to a Charred
+  Log lying the same way, the planks to Charred Planks, burns the poppy and short grass away without
+  drops, and leaves the grass far off and the player's stone pad as they were. Screenshots of the ball
+  growing (first and third person), its flight, the blast, the smouldering and charred ground, and the
+  char from above. The `fireball` scenario was run again.
 
 ## New features
 

@@ -1,5 +1,6 @@
 package net.scarab.lorienlegacies.content;
 
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -8,11 +9,30 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
 import net.scarab.lorienlegacies.LorienLegacies;
 
-/** The items, entities and sounds the legacies need. Registered when this class loads (LorienLegacies.onInitialize). */
+/** The blocks, items, entities and sounds the legacies need. Registered when this class loads (LorienLegacies.onInitialize). */
 public final class ModContent {
+    // What a grown fireball leaves of the ground it chars (piece 6, ability.Scorch); textures from tools/gen_fire.py.
+    // Already burned, they do not catch fire again.
+    public static final Block CHARRED_EARTH = block("charred_earth", new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).strength(0.5F).sound(SoundType.ROOTED_DIRT)));
+    public static final Block SCORCHED_STONE = block("scorched_stone", new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(1.5F, 6.0F)));
+    public static final Block CHARRED_LOG = block("charred_log", new RotatedPillarBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASS).strength(2.0F).sound(SoundType.WOOD)));
+    public static final Block CHARRED_PLANKS = block("charred_planks", new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(SoundType.WOOD)));
+
     /** Only the flying iceball shows it; not obtainable. */
     public static final Item ICEBALL = item("iceball", new Item(new Item.Properties()));
     public static final Item KINETIC_PROJECTILE = item("kinetic_projectile", new KineticProjectileItem(new Item.Properties().stacksTo(1)));
@@ -64,6 +84,20 @@ public final class ModContent {
 
     public static void register() {
         // the fields above register themselves when the class loads
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> {
+            entries.accept(CHARRED_EARTH);
+            entries.accept(SCORCHED_STONE);
+            entries.accept(CHARRED_LOG);
+            entries.accept(CHARRED_PLANKS);
+        });
+    }
+
+    /** A block and the item that places it. */
+    private static Block block(String name, Block block) {
+        ResourceLocation id = new ResourceLocation(LorienLegacies.MOD_ID, name);
+        Registry.register(BuiltInRegistries.BLOCK, id, block);
+        Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
+        return block;
     }
 
     private static Item item(String name, Item item) {

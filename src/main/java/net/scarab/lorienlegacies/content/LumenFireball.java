@@ -1,9 +1,13 @@
 package net.scarab.lorienlegacies.content;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.ability.Incineration;
 
 import java.util.Optional;
@@ -26,16 +31,21 @@ import java.util.function.Consumer;
  * It flies dead straight at a steady speed and bursts into flames on whatever it hits, or as it passes
  * close by a mob; it goes out in water, and burns itself out after a few seconds. Only the server
  * decides hits; a client moves its copy the same way and draws it, its trail and its roar (client.fire).
+ * <p>
+ * A ball held on the hand grows (piece 6): its size (1 normal, up to FireballCast.MAX_SIZE) widens its
+ * reach and its blast, and shortens its range.
  */
 public class LumenFireball extends Projectile {
     /** Blocks a tick (30 blocks a second). */
     public static final double SPEED = 1.5;
-    /** Ticks before it burns out (5 s, 150 blocks). */
-    public static final int LIFE = 100;
-    /** It bursts as it passes this close to a mob's body ("or near it"). */
+    /** How far the normal ball flies before it burns out (5 s), and a full-grown one (blocks). */
+    public static final double RANGE = 150.0;
+    public static final double GROWN_RANGE = 40.0;
+    /** It bursts as it passes this close to a mob's body ("or near it"), times its size. */
     public static final double NEAR = 1.0;
-    /** The ball's own reach: what it touches directly. */
+    /** The ball's own reach: what it touches directly, times its size. */
     private static final double RADIUS = 0.2;
+    private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(LumenFireball.class, EntityDataSerializers.FLOAT);
 
     /** Set by the client: runs every client tick of every fireball (its trail). Null on a server. */
     public static Consumer<LumenFireball> clientTick;
@@ -55,10 +65,11 @@ public class LumenFireball extends Projectile {
         setNoGravity(true);
     }
 
-    /** A fireball leaving {@code owner}'s hand at {@code from} with {@code velocity}. */
-    public static LumenFireball thrown(Entity owner, Vec3 from, Vec3 velocity) {
+    /** A fireball of {@code size} leaving {@code owner}'s hand at {@code from} with {@code velocity}. */
+    public static LumenFireball thrown(Entity owner, Vec3 from, Vec3 velocity, float size) {
         LumenFireball ball = new LumenFireball(ModContent.LUMEN_FIREBALL, owner.level());
         ball.setOwner(owner);
+        ball.entityData.set(SIZE, Math.max(1.0F, size));
         ball.setPos(from);
         ball.setDeltaMovement(velocity);
         ball.xo = from.x;
@@ -69,6 +80,22 @@ public class LumenFireball extends Projectile {
 
     @Override
     protected void defineSynchedData() {
+        entityData.define(SIZE, 1.0F);
+    }
+
+    /** 1 for the normal ball, up to FireballCast.MAX_SIZE for one grown on the hand. */
+    public float size() {
+        return entityData.get(SIZE);
+    }
+
+    /** How far it flies before it burns out, in blocks: the bigger, the shorter. */
+    public double range() {
+        return Mth.lerp(FireballCast.growthOf(size()), RANGE, GROWN_RANGE);
+    }
+
+    /** Ticks it flies before it burns out. */
+    public int life() {
+        return (int) Math.round(range() / SPEED);
     }
 
     @Override
@@ -99,13 +126,13 @@ public class LumenFireball extends Projectile {
         Vec3 from = position();
         Vec3 move = getDeltaMovement();
         if (level() instanceof ServerLevel serverLevel) {
-            if (tickCount > LIFE) {
-                Incineration.fizzle(serverLevel, from, move, false);
+            if (tickCount > life()) {
+                Incineration.fizzle(serverLevel, from, move, false, size());
                 discard();
                 return;
             }
             if (level().getFluidState(blockPosition()).is(FluidTags.WATER)) {
-                Incineration.fizzle(serverLevel, from, move, true);
+                Incineration.fizzle(serverLevel, from, move, true, size());
                 discard();
                 return;
             }
@@ -145,11 +172,13 @@ public class LumenFireball extends Projectile {
             water = level.getFluidState(block.getBlockPos()).is(FluidTags.WATER);
         }
 
-        AABB sweep = getBoundingBox().expandTowards(move).inflate(NEAR + 0.5);
+        double near = NEAR * size();
+        double radius = RADIUS * size();
+        AABB sweep = getBoundingBox().expandTowards(move).inflate(near + 0.5);
         for (Entity entity : level.getEntities(this, sweep, this::canTouch)) {
             AABB body = entity.getBoundingBox();
-            double reach = entity instanceof Mob ? NEAR : RADIUS;
-            Optional<Vec3> hit = body.inflate(RADIUS).clip(from, to);
+            double reach = entity instanceof Mob ? near : radius;
+            Optional<Vec3> hit = body.inflate(radius).clip(from, to);
             if (hit.isEmpty()) {
                 hit = body.inflate(reach).clip(from, to);
             }
@@ -167,9 +196,9 @@ public class LumenFireball extends Projectile {
             return false;
         }
         if (water) {
-            Incineration.fizzle(level, at, move, true);
+            Incineration.fizzle(level, at, move, true, size());
         } else {
-            Incineration.blast(level, at, move, getOwner(), this, direct);
+            Incineration.blast(level, at, move, getOwner(), this, direct, size());
         }
         discard();
         return true;
@@ -197,11 +226,13 @@ public class LumenFireball extends Projectile {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", tickCount);
+        tag.putFloat("Size", size());
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         tickCount = tag.getInt("Life");
+        entityData.set(SIZE, tag.contains("Size") ? Math.max(1.0F, tag.getFloat("Size")) : 1.0F);
     }
 }

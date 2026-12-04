@@ -80,10 +80,10 @@ public final class Packets {
         }
     }
 
-    /** Server to client: where a player's fireball cast stands (FireballCast), sent when a click changes it. */
-    public record Cast(int player, byte phase, byte age, boolean throwQueued, boolean conjureQueued) implements FabricPacket {
+    /** Server to client: where a player's fireball cast stands (FireballCast), sent when a click changes it; charge is how long the ball grew on the hand. */
+    public record Cast(int player, byte phase, byte age, boolean throwQueued, boolean conjureQueued, byte charge) implements FabricPacket {
         public static final PacketType<Cast> TYPE = PacketType.create(id("cast"), buf ->
-                new Cast(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readBoolean()));
+                new Cast(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readBoolean(), buf.readByte()));
 
         @Override
         public void write(FriendlyByteBuf buf) {
@@ -92,6 +92,7 @@ public final class Packets {
             buf.writeByte(age);
             buf.writeBoolean(throwQueued);
             buf.writeBoolean(conjureQueued);
+            buf.writeByte(charge);
         }
 
         @Override
@@ -117,11 +118,11 @@ public final class Packets {
         }
     }
 
-    /** Server to client: a fireball ended here (Incineration.FX_*), flying along (dx, dy, dz). */
-    public record LumenFx(byte kind, double x, double y, double z, float dx, float dy, float dz) implements FabricPacket {
+    /** Server to client: a fireball of this size (1 normal) ended here (Incineration.FX_*), flying along (dx, dy, dz). */
+    public record LumenFx(byte kind, double x, double y, double z, float dx, float dy, float dz, float size) implements FabricPacket {
         public static final PacketType<LumenFx> TYPE = PacketType.create(id("lumen_fx"), buf ->
                 new LumenFx(buf.readByte(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
-                        buf.readFloat(), buf.readFloat(), buf.readFloat()));
+                        buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
 
         @Override
         public void write(FriendlyByteBuf buf) {
@@ -132,6 +133,7 @@ public final class Packets {
             buf.writeFloat(dx);
             buf.writeFloat(dy);
             buf.writeFloat(dz);
+            buf.writeFloat(size);
         }
 
         @Override

@@ -23,6 +23,10 @@ public final class FireballCast {
     public static final int FOLLOW_TICKS = 5;
     /** Tick of the throw at which the ball leaves the hand. */
     public static final int RELEASE_TICK = WINDUP_TICKS + THRUST_TICKS;
+    /** A ball held over the hand grows for this long, then stays full grown (piece 6). */
+    public static final int GROW_TICKS = 80;
+    /** A full-grown ball is this many times the normal one: its flames, its reach and its blast. */
+    public static final float MAX_SIZE = 2.5F;
 
     public enum Phase {
         NONE, CONJURE, POP, HOVER, THROW;
@@ -55,6 +59,8 @@ public final class FireballCast {
     private boolean throwQueued;
     /** Clicked while throwing: conjure the next one straight after. */
     private boolean conjureQueued;
+    /** How long the ball being thrown grew on the hand (ticks); while it hovers, its age is its growth. */
+    private int charge;
 
     public Phase phase() {
         return phase;
@@ -73,12 +79,42 @@ public final class FireballCast {
         return conjureQueued;
     }
 
+    /** How long the ball has grown (ticks, at most GROW_TICKS): while it hovers, and through its throw. */
+    public int charge() {
+        return phase == Phase.HOVER ? Math.min(age, GROW_TICKS) : phase == Phase.THROW ? charge : 0;
+    }
+
+    /** The ball's size, 1 (normal) to MAX_SIZE, smooth between ticks while it grows. */
+    public float size(float partialTick) {
+        float grown = phase == Phase.HOVER && age < GROW_TICKS ? age + partialTick : charge();
+        return sizeFor(grown);
+    }
+
+    /**
+     * 0 (normal) to 1 (full grown) after {@code charge} ticks on the hand: slowly at first (a ball thrown as
+     * soon as it hovers is the normal one), fastest midway, easing into its full size.
+     */
+    public static float growthFor(float charge) {
+        float x = Math.min(1.0F, Math.max(0.0F, charge / GROW_TICKS));
+        return x * x * (3.0F - 2.0F * x);
+    }
+
+    public static float sizeFor(float charge) {
+        return 1.0F + (MAX_SIZE - 1.0F) * growthFor(charge);
+    }
+
+    /** 0 (normal) to 1 (full grown) for a ball of this size. */
+    public static float growthOf(float size) {
+        return Math.min(1.0F, Math.max(0.0F, (size - 1.0F) / (MAX_SIZE - 1.0F)));
+    }
+
     /** Takes the server's word for where the cast stands (Packets.Cast). */
-    public void set(Phase phase, int age, boolean throwQueued, boolean conjureQueued) {
+    public void set(Phase phase, int age, boolean throwQueued, boolean conjureQueued, int charge) {
         this.phase = phase;
         this.age = age;
         this.throwQueued = throwQueued;
         this.conjureQueued = conjureQueued;
+        this.charge = charge;
     }
 
     public boolean active() {
@@ -91,6 +127,7 @@ public final class FireballCast {
     }
 
     public void start(Phase next) {
+        charge = next == Phase.THROW ? charge() : 0;          // a throw keeps what the ball grew to
         phase = next;
         age = 0;
         if (next == Phase.NONE || next == Phase.CONJURE) {
@@ -148,6 +185,7 @@ public final class FireballCast {
                     return Event.POPPED;
                 }
             }
+            case HOVER -> age = Math.min(age, GROW_TICKS);   // full grown: it stays so, however long it is held
             case THROW -> {
                 if (age == RELEASE_TICK) {
                     return Event.RELEASED;

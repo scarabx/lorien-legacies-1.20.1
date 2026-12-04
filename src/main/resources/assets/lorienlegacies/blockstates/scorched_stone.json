@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "lorienlegacies:block/scorched_stone"
+      },
+      {
+        "model": "lorienlegacies:block/scorched_stone",
+        "y": 90
+      },
+      {
+        "model": "lorienlegacies:block/scorched_stone",
+        "y": 180
+      },
+      {
+        "model": "lorienlegacies:block/scorched_stone",
+        "y": 270
+      }
+    ]
+  }
+}

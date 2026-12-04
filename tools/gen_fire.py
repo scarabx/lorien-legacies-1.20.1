@@ -25,6 +25,9 @@ copied. Written into src/main/resources/assets/lorienlegacies/textures/effect/:
   puddle.png       128 x 128, the iron puddle's shape and surface (premultiplied, tinted in game)
   puddle_glow.png  128 x 128, the puddle's heat (added light, faded as it cools)
 
+And the charred blocks a grown fireball leaves (piece 6), 16 x 16, into textures/block/: charred_earth,
+scorched_stone, charred_log (bark), charred_log_top (the cut end), charred_planks.
+
 Shapes are painted at twice the size and scaled down, so edges are smooth.
 """
 import math
@@ -471,6 +474,149 @@ def puddle_glow():
     return paint(size, fn)
 
 
+# ============================================================================== charred blocks (piece 6)
+# 16 x 16 block textures, one texel per pixel, tiling seamlessly (the noise repeats every 16 pixels).
+
+BLOCK = 16
+
+
+def block_image(fn):
+    img = Image.new("RGBA", (BLOCK, BLOCK))
+    px = img.load()
+    for y in range(BLOCK):
+        for x in range(BLOCK):
+            r, g, b = fn(x, y)
+            px[x, y] = (int(clamp(r) * 255 + 0.5), int(clamp(g) * 255 + 0.5), int(clamp(b) * 255 + 0.5), 255)
+    return img
+
+
+def charred_earth():
+    """Burned soil: near-black crumbs, darker pits, pale flecks of ash."""
+    n = Noise(2101, 4)
+    m = Noise(2102, 8)
+    r_ = random.Random(2103)
+    grain = [[r_.random() for _ in range(BLOCK)] for _ in range(BLOCK)]
+
+    def fn(x, y):
+        clump = n.fbm(x / 4, y / 4, 2)
+        fine = m.fbm(x / 2, y / 2, 2)
+        g = 0.085 + clump * 0.11 + (fine - 0.5) * 0.07 + (grain[y][x] - 0.5) * 0.04
+        if grain[y][x] > 0.93:
+            g = 0.30 + (grain[y][x] - 0.93) * 2.0           # flecks of grey ash
+        elif grain[y][x] < 0.07:
+            g *= 0.45                                       # pits
+        return g * 1.05, g * 0.97, g * 0.92                  # a touch of warm brown in the black
+
+    return block_image(fn)
+
+
+def scorched_stone():
+    """Stone blackened by fire: soot over most of it, grey stone showing in a few worn spots, cracks."""
+    soot = Noise(2201, 8)
+    stone = Noise(2202, 8)
+    r_ = random.Random(2203)
+    grain = [[r_.random() for _ in range(BLOCK)] for _ in range(BLOCK)]
+    pts = [(r_.uniform(0, BLOCK), r_.uniform(0, BLOCK)) for _ in range(6)]
+
+    def fn(x, y):
+        rock = 0.42 + (stone.fbm(x / 2, y / 2, 3) - 0.5) * 0.24 + (grain[y][x] - 0.5) * 0.07
+        cover = smooth(0.40, 0.55, soot.warped(x / 2 + 0.3, y / 2 + 0.7, 0.8, 3))
+        black = 0.10 + (stone.fbm(x / 2 + 4, y / 2, 2) - 0.5) * 0.06 + (grain[y][x] - 0.5) * 0.04
+        g = lerp(rock, black, cover)
+        if cells_edge(x + 0.5, y + 0.5, pts, BLOCK) < 0.5:
+            g *= 0.5
+        return g, g * 0.985, g * 0.97
+
+    return block_image(fn)
+
+
+def charred_log():
+    """Charred bark: alligator char, the wood cracked into plates (wider than tall, the cracks across the
+    grain the deepest), each plate's upper edge catching a dull sheen."""
+    n = Noise(2301, 8)
+    r_ = random.Random(2302)
+    pts = [(r_.uniform(0, BLOCK), r_.uniform(0, BLOCK)) for _ in range(12)]
+    shade = [r_.uniform(-0.025, 0.03) for _ in pts]
+
+    def nearest(x, y):
+        best, second, which = 9e9, 9e9, 0
+        for i, (px_, py_) in enumerate(pts):
+            for ox in (-BLOCK, 0, BLOCK):
+                for oy in (-BLOCK, 0, BLOCK):
+                    d = math.hypot((x - px_ - ox) * 0.75, (y - py_ - oy) * 1.5)   # plates wider than tall
+                    if d < best:
+                        best, second, which = d, best, i
+                    elif d < second:
+                        second = d
+        return second - best, which
+
+    def fn(x, y):
+        edge, cell = nearest(x + 0.5, y + 0.5)
+        if edge < 0.7:
+            g = 0.02
+            return g * 1.7, g, g * 0.8                       # a little red-brown deep in the cracks
+        above, cell_above = nearest(x + 0.5, y - 0.5)
+        g = 0.095 + shade[cell] + (n.fbm(x / 2, y / 2, 2) - 0.5) * 0.04
+        if above < 0.7 or cell_above != cell:
+            g += 0.06                                        # the sheen on each plate's upper edge
+        return g, g * 0.98, g * 1.04                         # charcoal is faintly blue-grey
+
+    return block_image(fn)
+
+
+def charred_log_top():
+    """The cut end of a charred log: dark rings, cracks running out from the heart, a rim of char."""
+    n = Noise(2401, 8)
+    r_ = random.Random(2402)
+    spokes = [r_.uniform(0, math.tau) for _ in range(5)]
+
+    def fn(x, y):
+        cx, cy = x + 0.5 - 8.0, y + 0.5 - 8.0
+        r = max(abs(cx), abs(cy)) + 0.35 * min(abs(cx), abs(cy))     # rings rounded off a square, like a log
+        if x in (0, 15) or y in (0, 15):
+            g = 0.05 + (n.fbm(x / 2, y / 2, 2) - 0.5) * 0.04           # the charred bark rim
+            return g, g, g * 1.04
+        ring = 0.5 + 0.5 * math.cos(r * 2.2)
+        g = 0.16 - r * 0.009 + ring * 0.05 + (n.fbm(x / 2, y / 2, 2) - 0.5) * 0.05
+        ang = math.atan2(cy, cx)
+        for s in spokes:
+            d = abs((ang - s + math.pi) % math.tau - math.pi) * r
+            if d < 0.5 and r > 1.5:
+                g = 0.03
+        return g * 1.18, g * 1.0, g * 0.86                    # brown-black wood under the char
+
+    return block_image(fn)
+
+
+def charred_planks():
+    """Planks burned black: four boards, dark seams, the grain showing faintly, cracks across."""
+    n = Noise(2501, 8)
+    r_ = random.Random(2502)
+    joints = [r_.randrange(2, 14) for _ in range(4)]
+    cracks = {(r_.randrange(0, 16), r_.randrange(0, 16)) for _ in range(7)}
+
+    def fn(x, y):
+        board = y // 4
+        if y % 4 == 3:
+            g = 0.03                                          # the seam under each board
+            return g, g, g
+        if x == joints[board]:
+            g = 0.035                                         # where one board ends and the next starts
+            return g, g, g
+        grain = 0.5 + 0.5 * math.sin(x * 1.3 + board * 2.0 + n.fbm(x / 4, y, 2) * 5.0)
+        g = 0.09 + grain * 0.045 + (n.fbm(x / 2, y / 2, 2) - 0.5) * 0.04
+        if y % 4 == 0:
+            g += 0.03                                         # the upper edge of a board catches the light
+        if (x, y) in cracks:
+            g = 0.03
+        return g * 1.08, g, g * 0.95
+
+    return block_image(fn)
+
+
+BLOCK_OUT = os.path.join(os.path.dirname(OUT), "block")
+
+
 def save(img, name):
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name)
@@ -478,12 +624,24 @@ def save(img, name):
     print("wrote", os.path.relpath(path))
 
 
+def save_block(img, name):
+    os.makedirs(BLOCK_OUT, exist_ok=True)
+    path = os.path.join(BLOCK_OUT, name)
+    img.save(path)
+    print("wrote", os.path.relpath(path))
+
+
 def main():
     files = {"fire_fx": sheet, "ash_skin": ash_skin, "ash_embers": ash_embers, "molten": molten, "puddle": puddle,
              "puddle_glow": puddle_glow}
-    wanted = sys.argv[1:] or list(files)
+    blocks = {"charred_earth": charred_earth, "scorched_stone": scorched_stone, "charred_log": charred_log,
+              "charred_log_top": charred_log_top, "charred_planks": charred_planks}
+    wanted = sys.argv[1:] or list(files) + list(blocks)
     for name in wanted:
-        save(files[name](), name + ".png")
+        if name in blocks:
+            save_block(blocks[name](), name + ".png")
+        else:
+            save(files[name](), name + ".png")
 
 
 if __name__ == "__main__":

@@ -107,5 +107,9 @@
   "subtitles.lorienlegacies.lumen.crumble": "Ash crumbles",
   "subtitles.lorienlegacies.lumen.melt": "Iron melts",
   "subtitles.lorienlegacies.lumen.cool": "Molten iron hardens",
-  "subtitles.lorienlegacies.lumen.fizzle": "Fireball goes out"
+  "subtitles.lorienlegacies.lumen.fizzle": "Fireball goes out",
+  "block.lorienlegacies.charred_earth": "Charred Earth",
+  "block.lorienlegacies.scorched_stone": "Scorched Stone",
+  "block.lorienlegacies.charred_log": "Charred Log",
+  "block.lorienlegacies.charred_planks": "Charred Planks"
 }
