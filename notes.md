@@ -178,15 +178,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_14_45 - changes in eeaa863..2305d3c
+26_12_04_15_37 - changes in 2305d3c..1540cc6
 
-- Lumen's fireball grows while you hold it (piece 6).
-  - Once it hovers over your hand it grows: half grown after 2 seconds, full grown (2.5 times as big) after 4, and it stays that size however long you hold it. A ball thrown at once is the normal one.
-  - The bigger the ball, the shorter its range: 150 blocks for the normal ball, 40 full grown. At the end of its range it burns out, even in mid-air.
-  - A grown ball kills like the normal one, but it bursts further from a mob, its blast reaches further (5 blocks full grown, 2 normal), and its flames, smoke, wake, roar and blast sound grow with it.
-  - Where a grown ball bursts, the ground chars for good: soil turns to Charred Earth, stone to Scorched Stone, logs and planks that burn to Charred Logs and Charred Planks. Plants and leaves burn away, snow melts and ice turns to water. The edge is ragged and the charred ground smoulders for a few seconds. It chars only where the thrower may build.
-  - Four new blocks, drawn from scratch: Charred Earth, Scorched Stone, Charred Log and Charred Planks (Natural Blocks tab).
-- Tested with the new bigfireball autotest and the fireball autotest: 0 failures.
+- The fire on the hand and the fireball are redrawn as flowing flame (piece 7).
+  - The conjure: fire starts small at the wrist and spreads over the whole hand as one continuous covering of flowing flame, its top rising in broad flames that merge together, then draws together into the ball. No separate tongues sticking out of the sides any more.
+  - The ball: one flame, round underneath and at the sides, rising into a single soft tip that sways and flickers, the fire inside it streaming upward around a white-hot heart. No tongues around it. The same on the hand, in third person and in flight, where its flame leans back from the way it flies. A grown ball is the same flame, bigger.
+  - Both are new 16-frame looping flames painted from scratch (tools/gen_fire.py) at twice the old resolution; the fire sheet is now 1024 pixels.
+- Tested with the new handfire autotest (every tick of the conjure, the hover, third person, the flight) and the bigfireball autotest: 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
