@@ -385,6 +385,35 @@ legacies to the inner circle; neither shipped.)
   pointing in each direction lands on, and that choosing Novis turns invisibility on; `art` checks the
   new Accelix picture. Screenshots: radial_all and radial_one_ability (pointing at Novis).
 
+#### Possible options: room for more icons (open question 11, not built)
+
+Written down 4 Dec 2026 at the user's request ("document this as possible options dont add it yet").
+
+**How it works now.** Every icon, on either circle, takes its own slice of the menu. The outer circle grows
+until the slices are far enough apart (32 menu units), and when that is too big for the screen the whole
+menu shrinks. The inner circle never adds room: its icons (the passive legacies and Ximic) each still take
+a slice that stays empty on the outer circle. With every legacy today (24 icons and the gaps between
+legacies) icons are about 89 px on a 2560x1440 window and 69 px on 1080p, each in an 11.6 degree slice.
+With about 20 more abilities they would be about 54 px and 42 px (two thirds of a hotbar item), in 6.7
+degree slices: still usable, about 45 icons in all; fiddly past about 60.
+
+**Options:**
+1. *Leave it as it is* (shrink to fit). Nothing needed for today's 24 icons.
+2. *Smaller step:* the inner circle's icons stop taking a slice of the outer circle, and each circle is
+   spaced on its own; the outer circle then holds only the 18 other abilities. With every legacy, icons
+   come out about a third bigger than now; with 20 more abilities, about three quarters of today's size
+   instead of two thirds.
+3. *Inner circle only when needed (Claude's recommendation for later):* while everything fits at a good
+   size, keep one set of slices as today (only the direction counts, so a quick flick always lands on
+   something: the menu's strength for combat). Instead of shrinking past a set size, fill the inner
+   circle: each circle holds its own icons, spaced on its own, and how far you move from the middle picks
+   the circle. A legacy's abilities always stay together on one circle. Passive and set-and-leave icons
+   (the passive legacies, Ximic) go inside; combat abilities stay outside, where a flick lands. At today's
+   sizes the inner circle has room for about 18 icons and the outer about 31, about 49 in all.
+
+**Cost of 2 and 3:** an icon on the inner circle needs you to stop partway instead of flicking: fine for
+passives you rarely touch, slower for anything used mid-fight.
+
 ## New features
 
 Things the old mod never had. Empty so far.
@@ -403,6 +432,7 @@ Things the old mod never had. Empty so far.
 | 9 | ~~Stamina in the radial menu's centre: a plain number, or a shrinking progress circle or bar?~~ | Answered 3 Dec 2026: the number, no circles, looking cool (see piece 2) |
 | 8 | ~~May Claude install `vorbis-tools` (Homebrew) so the menu's hum is made from scratch?~~ | Answered 3 Dec 2026: "make from scratch the hum sound" (piece 3) |
 | 10 | The legacy cap without Ximic: 3 or 5 legacies? | Raised 3 Dec 2026: the user said "you can only have 3. Or I think it's 5". The old mod stops situational bestowal at 5 (stress bestowal had no cap); 5 stays until the user says. For when bestowal is rebuilt (question 5) |
+| 11 | How should the radial menu make room for more icons: keep shrinking, or use the inner circle? | Raised 4 Dec 2026, with about 20 more abilities possible later. Options written down, nothing built (the user: "document this as possible options dont add it yet"): see "Possible options: room for more icons" under piece 4 |
 
 ## Inventory of the current mod (as of `be88d2f`)
 
