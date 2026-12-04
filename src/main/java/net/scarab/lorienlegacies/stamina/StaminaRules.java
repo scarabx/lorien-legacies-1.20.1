@@ -43,13 +43,15 @@ public final class StaminaRules {
     /** Intangibility while on, per tick; pushing through solid blocks costs this much more. */
     public static final float INTANGIBLE_PER_TICK = 0.05F;          // about 100 s in the open
     public static final float INTANGIBLE_IN_BLOCKS_FACTOR = 2.0F;   // about 50 s inside blocks
-    /** Novis invisibility, per tick, plus more while moving. */
-    public static final float NOVIS_PER_TICK = 0.02F;
+    /** Novis invisibility standing still, per tick: slow (the user, 4 Dec 2026; was 0.02): about 10 minutes. */
+    public static final float NOVIS_STILL_PER_TICK = 0.008F;
+    /** Novis while moving (faster than this many blocks a tick), per tick: unchanged since piece 1, a base plus more the faster you go. */
+    public static final double NOVIS_MOVING_SPEED = 0.02;
+    public static final float NOVIS_MOVING_PER_TICK = 0.02F;
     public static final float NOVIS_PER_SPEED = 0.05F;
     /** Regeneras: stamina per half heart healed. */
     public static final float REGENERAS_PER_HEALTH = 1.5F;
-    /** Submari breathing underwater, per tick (about 10 minutes underwater). */
-    public static final float SUBMARI_PER_TICK = 0.008F;
+    // Submari's water breathing and Noxen's night vision cost nothing (the user, 4 Dec 2026).
 
     // ---------------------------------------------------------------- fire, ice, storm
     public static final float FIREBALL = 6.0F;

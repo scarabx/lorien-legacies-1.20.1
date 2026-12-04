@@ -49,7 +49,9 @@ public class LorienAutotest implements ClientModInitializer {
             "centre", CentreScenario::build,
             "art", ArtScenario::build,
             "flight", FlightScenario::build,
-            "abilities", AbilitiesScenario::build);
+            "abilities", AbilitiesScenario::build,
+            "hum", HumScenario::build,
+            "drain", DrainScenario::build);
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());

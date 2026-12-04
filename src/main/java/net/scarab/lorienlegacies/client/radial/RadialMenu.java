@@ -75,6 +75,9 @@ public final class RadialMenu {
     /** Room kept above the menu for the caption (two lines of text). */
     private static final float CAPTION_ROOM = 26.0F;
 
+    /** The hum's pitch when the menu opens, and when it closes without choosing anything. */
+    private static final float OPEN_PITCH = 1.0F;
+    private static final float CLOSE_PITCH = 0.9F;
     private static boolean open;
     private static long openedAt;
     private static long closedAt = -1;
@@ -252,8 +255,12 @@ public final class RadialMenu {
             // a button held when the menu opened must not stay held: the menu takes the clicks now
             mc.options.keyAttack.setDown(false);
             mc.options.keyUse.setDown(false);
+            hum(mc, OPEN_PITCH);
         } else if (!keyDown && open) {
-            choose(mc, hovered);
+            // letting go on an icon chooses it, and its hum is the closing hum: one hum, not two
+            if (!choose(mc, hovered)) {
+                hum(mc, CLOSE_PITCH);
+            }
             close();
         }
     }
@@ -310,16 +317,22 @@ public final class RadialMenu {
         hovered = pick(layout, x, y);
     }
 
-    /** Sends the choice and hums: a lower hum when it switches something off. */
-    private static void choose(Minecraft mc, @Nullable Entry entry) {
+    /** Sends the choice and hums: a lower hum when it switches something off. False when nothing was chosen. */
+    private static boolean choose(Minecraft mc, @Nullable Entry entry) {
         if (entry == null || entry.ability() == null) {
-            return;
+            return false;
         }
         Ability ability = entry.ability();
         boolean switchingOff = ability.kind != Ability.Kind.ONE_SHOT && Legacies.data(mc.player).isOn(ability);
         ClientPlayNetworking.send(new Packets.Choose(ability.id));
-        float pitch = (switchingOff ? 0.8F : 1.0F) + (mc.player.getRandom().nextFloat() - 0.5F) * 0.06F;
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(ModContent.MENU_CHOOSE, pitch, 1.0F));
+        hum(mc, switchingOff ? 0.8F : 1.0F);
+        return true;
+    }
+
+    /** The menu's hum (also on opening and closing, the user, 4 Dec 2026), a touch of random pitch each time. */
+    private static void hum(Minecraft mc, float pitch) {
+        float varied = pitch + (mc.player.getRandom().nextFloat() - 0.5F) * 0.06F;
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(ModContent.MENU_CHOOSE, varied, 1.0F));
     }
 
     // ===================================================================== drawing

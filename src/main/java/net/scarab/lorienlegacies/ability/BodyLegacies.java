@@ -13,8 +13,8 @@ import net.scarab.lorienlegacies.stamina.StaminaRules;
 
 /**
  * The small legacies that change your own body: Novis (invisible while on), Regeneras (heals as fast
- * as Regeneration V while hurt), Submari (breathes underwater, LivingEntityMixin) and Glacen's
- * never-freezing. Noxen's sight is VanillaEffects (night vision, client side).
+ * as Regeneration V while hurt), Submari (breathes underwater, LivingEntityMixin; free) and Glacen's
+ * never-freezing. Noxen's sight is VanillaEffects (night vision, client side; free).
  */
 public final class BodyLegacies {
     /** Regeneration V heals half a heart every 3 ticks. */
@@ -29,13 +29,14 @@ public final class BodyLegacies {
                 && player.tickCount % REGENERAS_INTERVAL == 0 && Stamina.spend(player, StaminaRules.REGENERAS_PER_HEALTH)) {
             player.heal(1.0F);
         }
-        if (Legacies.active(player, Ability.SUBMARI_BREATHING) && player.isUnderWater()) {
-            Stamina.spend(player, StaminaRules.SUBMARI_PER_TICK);
-        }
+        // Submari's water breathing costs no stamina (LivingEntityMixin asks breathesUnderwater)
     }
 
+    /** Invisible while on: slow to keep up standing still, faster while moving. */
     private static void novis(ServerPlayer player, LegacyData data) {
-        float cost = StaminaRules.NOVIS_PER_TICK + StaminaRules.NOVIS_PER_SPEED * (float) Math.min(data.speed, 1.0);
+        float cost = data.speed > StaminaRules.NOVIS_MOVING_SPEED
+                ? StaminaRules.NOVIS_MOVING_PER_TICK + StaminaRules.NOVIS_PER_SPEED * (float) Math.min(data.speed, 1.0)
+                : StaminaRules.NOVIS_STILL_PER_TICK;
         if (Legacies.active(player, Ability.NOVIS_INVISIBILITY) && Stamina.spend(player, cost)) {
             player.setInvisible(true);
             data.novisApplied = true;

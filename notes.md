@@ -103,11 +103,14 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 
 ## Autotest (`src/autotest`)
 
-- **Scenarios: `data`, `stamina`, `radial`, `centre`, `flight`, `abilities`** (`./gradlew runAutotest
+- **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the
   server stops**; the harness's `busy` flag keeps its tick handler from running inside that.
+- **A sound listener (`SoundManager.addListener`) still hears sounds in a muted test game**: only the
+  master volume is 0, and `SoundEngine.play` skips a sound for zero volume using the sound's own category
+  volume, not the master's. That is how the `hum` scenario counts the menu's hums.
 - **A NoAI mob does not move at all**, not even from a push (`isEffectiveAi` gates `travel`); the
   ability tests use plain pigs. The player's eye is 1.62 up: looking level passes over a pig.
 

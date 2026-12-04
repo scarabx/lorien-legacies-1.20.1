@@ -2,7 +2,7 @@
   "menu.choose": {
     "subtitle": "subtitles.lorienlegacies.menu.choose",
     "sounds": [
-      {"name": "lorienlegacies:menu/choose", "volume": 0.25}
+      {"name": "lorienlegacies:menu/choose", "volume": 0.35}
     ]
   }
 }

@@ -11,7 +11,9 @@ icons drawn from scratch) is built and tested. Piece 3 (the stamina number style
 level, a hum made from scratch, every icon redrawn) is built and tested; on 4 Dec 2026 the user turned the
 painted icons down as too extravagant, and every icon is now a clean coloured line icon (piece 3,
 "Built 4 Dec 2026"), waiting for the user's playtest. Piece 4 (ability icons only, no legacy icons; the
-layout unchanged) is built and tested, waiting for the user's playtest. Then whatever the user picks from "Order of work" at the bottom.
+layout unchanged) is built and tested, waiting for the user's playtest. Piece 5 (Lumen's fireball redone: a
+conjure, hover and throw animation, a new fireball, ash and molten deaths, all from scratch) is being
+built. Then whatever the user picks from "Order of work" at the bottom.
 
 **Where the user's specifics go:**
 - A change to something the old mod has: its row's "Your call" column in the inventory (or, when it is
@@ -154,6 +156,13 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   0.2/s plus 0.5 a block frozen; Kinetic Detonation 8 a charge; Push and Pull 3 plus 0.8 per "block of
   volume" moved (capped at 20); Move 0.6/s plus 0.8/s per block of volume held; Deflect 4; Teleport 4
   plus 0.6 a block.
+  **Changed 4 Dec 2026 (the user):** "keep regeneras, accelix and invisibility that they drain stamina
+  but make invisibility drain slowly and keep the faster drain when moving and make it so that noxen and
+  water breathing doesnt use any stamina at all". Novis now costs 0.16/s standing still (was 0.4/s,
+  about 10 minutes of a full bar), and while moving exactly what it cost before (0.4/s plus 1/s per block
+  a tick of speed, about 0.6/s walking). Submari's water breathing is free (was about 0.16/s under
+  water). Noxen was already free. Regeneras and Accelix are unchanged. Both free ones still stop while
+  exhausted, like every legacy.
 - *Radial menu:* hold R; the camera holds still and you keep walking; the mouse steers a pointer; let go
   of R to choose, or left-click to choose and keep it open; it closes only when R is let go (the user,
   1 Dec 2026: no right-click to close, R already closes it). Each legacy owns a
@@ -396,6 +405,11 @@ legacies to the inner circle; neither shipped.)
   picture, which Water Breathing shares, is a simple fish (body, forked tail, an eye) with two bubbles
   rising from its mouth, in Submari's aqua. Then "turn the fish around so its front points to the left":
   the fish is mirrored, facing left, with the bubbles rising on the left.
+  Then the hum: "make radial menu hum little bit louder and make it also hum when opened and closed".
+  Built: the hum plays at volume 0.35 (was 0.25, about 3 dB louder). It also plays when the menu opens,
+  and when it closes on nothing, a touch lower (pitch 0.9; choosing hums at 1.0, switching off at 0.8).
+  Letting go of R on an icon chooses it, and that choice's hum is also the closing hum, so it hums once,
+  not twice.
 - **Different from before, to check in playtesting:**
   - The eight legacy icons above are gone, and with them the caption with the legacy's name and
     description; pointing there (inside a legacy's abilities) now points at nothing, which also chose
@@ -413,6 +427,8 @@ legacies to the inner circle; neither shipped.)
     over a ring.
   - Ximic's picture: an infinity sign in the legacies' colours, instead of a prism splitting light.
   - Water Breathing's (and Submari's) picture: a fish facing left breathing out bubbles, instead of three bubbles.
+  - The menu hums when it opens and when it closes on nothing (it hummed only when choosing), and every
+    hum is a little louder (0.35, was 0.25).
   - Novis and Kinetic Detonation show the legacy's picture (the dashed player, the burst) instead of
     Invisibility's and Charge's (their own drawings stay in the tool, unused). Teleport keeps its own.
 - Tests: the `radial` scenario checks that every ability has exactly one icon and no legacy has an icon
@@ -449,6 +465,50 @@ degree slices: still usable, about 45 icons in all; fiddly past about 60.
 
 **Cost of 2 and 3:** an icon on the inner circle needs you to stop partway instead of flicking: fine for
 passives you rarely touch, slower for anything used mid-fight.
+
+### Piece 5 (the user, 4 Dec 2026): Lumen's fireball redone (the first legacy revamp)
+
+**The user's words, condensed, every detail kept.** The fire abilities are being redone, starting with
+the fireball ("This is all for now for fire legacy revamp"). This is the first legacy revamp: "code this
+first and later i will tell you what other legacies to revamp".
+- No vanilla Minecraft fireball.
+- With Fireball chosen on the radial menu, a (left) click does not throw a fireball at once: an animation
+  plays. It uses the normal first-person arm position. Fire appears from the wrist to the hand, expands
+  up and around the hand and engulfs it, coalescing from wrist to hand, with a fiery whoosh. Then the
+  fireball pops off the hand and hovers a very short distance above the top of the hand.
+- A new hand movement: with the fireball hovering, click again. The hand moves upward, back and towards
+  you, then forward until it is almost flat and pointing away, and the fireball is launched with a
+  fiery whoosh.
+- In flight it leaves a fiery, smoky trail (a wake) behind it. It makes a fiery whoosh, as fire flying
+  through the air would really sound.
+- When it hits a mob, directly or near it, it explodes into flames that engulf the whole mob and turn it
+  to ash, very impressively. The mob keeps its shape and model but turns black with an ash texture, then
+  bursts apart into an ash cloud that falls to the ground.
+- Timing: the fire grows from wrist to hand progressively, not instantly: very fast, but slow enough to
+  see the whole animation. The growing, the pop-off, and the second click with the launch are also very
+  fast but visible, fast enough not to lose the combat advantage.
+- It kills every mob instantly except the Warden, the Wither and the Ender Dragon. Fire-resistant Nether
+  mobs are not resistant to it: it would be unrealistic, and this is a special, biological,
+  superpowered fire. The user asked whether Claude agrees; the answer is below.
+- The iron golem has its own death animation. It does not turn to ash: from top to bottom it
+  progressively becomes molten, and it ends as a puddle of molten iron that hardens, stays for a while,
+  then disappears.
+- The look is made from scratch, high quality, realistic and visually stunning:
+  - The fire growing on the hand is new custom fire, not Minecraft's, licking around the arm in all
+    directions in tongues of fire.
+  - The fireball is a round flame that is alive, with upward-facing tongues.
+  - When it pops off, only the fireball shows, with no fire left on the hand or arm.
+  - The explosion's flames look alive.
+- All sounds are realistic, high quality and made from scratch.
+- Nothing vanilla anywhere in it, except perhaps the hand's position at the start of the animation.
+- Learn from the Drones mod which tools it uses for sounds and visuals, and how. Do not copy it: match
+  its quality and realism.
+
+**Fire-resistant mobs (the user asked whether Claude agrees): yes, agreed.** Blazes, magma cubes,
+ghasts, striders, wither skeletons and zombified piglins shrug off ordinary fire, but Lumen's fire is a
+power, not ordinary burning. If the one attack meant to kill outright left them standing, the Nether
+would be the one place Lumen does not work. So the fireball's damage is the mod's own kind, not fire,
+and vanilla's fire immunity never applies to it.
 
 ## New features
 
