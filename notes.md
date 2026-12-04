@@ -194,17 +194,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_18_31 - changes in 472da06..cb5f891
+26_12_04_18_37 - changes in cb5f891..9a362e2
 
-- Stamina settings (piece 8): a new file, config/lorienlegacies.properties, written with the defaults the first time the game starts and read again whenever a world starts (in multiplayer the server's file counts).
-  - Stamina loss: a multiplier on what abilities drain while they work (flight, Accelix, Novis, Skin's upkeep, Intangibility, Human Fireball, Move, Freeze Water).
-  - Stamina use: a multiplier on what an ability costs each time it is used (fireballs and their growth, iceballs, teleports, Push and Pull, Deflect, lightning, weather, kinetic charges, hand-ability hits, Skin's share of each hit it stops, Regeneras).
-  - Stamina return: how much comes back each second (5) and after how many seconds of rest (1.5).
-  - The defaults are the mod's own numbers; a value that cannot be read falls back to its default.
-- Overexertion: past an empty bar, abilities keep working and cost health instead, 1 heart for every 10 stamina, never below 3 hearts. At that floor every legacy stops and you are exhausted until 20 stamina, as before. It is paid as a cost, not a hit: no flash or knockback, and armour does not take it. Regeneras never pays in health. All three numbers are settings, and it can be switched off.
-- Tuned for the user's pack (GVCR3 guerrillas, read from its code): loss 0.75, use 0.5, return 7.5 a second. Found: Impenetrable Skin pays for every bullet of a burst, even those the normal half-second hit window would have ignored, which is what empties the bar against a squad (raised as a question, not changed).
-- Docs: ability leveling and stamina growth written into the plan as the next piece, to be designed together. Pieces 3, 4, 5, 6 and 7 recorded as playtested and approved.
-- Tested with the new overexertion autotest and the stamina and bigfireball autotests: every check passed except two in the overexertion test, where the test's empty bar had begun to refill before the click (a test setup slip, since fixed, not run again).
+- Docs only: the Skin fix is planned in REBORN_PLAN.md ("Order of work"), at the user's word to fix it later. Impenetrable Skin pays for every hit of a burst, even those vanilla's half-second hit window would have ignored. The planned fix makes Skin pay only for what would have landed (further hits in the next half second cost only what they exceed the last one by). The piece 8 section and notes.md now point there.
+- No code changed; the jar is the same as the last backup's.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
