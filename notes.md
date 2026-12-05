@@ -194,10 +194,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_04_18_37 - changes in cb5f891..9a362e2
+26_12_05_09_37 - changes in 9a362e2..9231932
 
-- Docs only: the Skin fix is planned in REBORN_PLAN.md ("Order of work"), at the user's word to fix it later. Impenetrable Skin pays for every hit of a burst, even those vanilla's half-second hit window would have ignored. The planned fix makes Skin pay only for what would have landed (further hits in the next half second cost only what they exceed the last one by). The piece 8 section and notes.md now point there.
-- No code changed; the jar is the same as the last backup's.
+- Every fireball chars the ground now, small ones too (piece 9). It chars round where it bursts, on a mob, the ground or a wall, as far as its blast reaches: about 2 blocks for a ball thrown at once, growing with the ball to 5 when full grown (unchanged). The same blocks change as before (Charred Earth, Scorched Stone, Charred Log, Charred Planks; plants burn away), with the same ragged edge, and the ground smoulders over the smaller area. A part-grown ball now chars its whole blast (half grown about 3.5 blocks, was about 1.8).
+- Not tested by Claude, at the user's word: the user play-tests it. The bigfireball autotest was updated for it but not run.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
