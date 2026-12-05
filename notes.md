@@ -149,7 +149,10 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - Overexertion pays with `setHealth`, never `hurt()`: a hurt would give the player half a second of
   invulnerability per payment (flying while overexerting would make them immune to bullets), plus a flash,
   knockback and armour taking it. Regeneras uses `spendForHealing` (never overexerts): healing paid in
-  health would be a free heal loop at the floor.
+  health would be a free heal loop at the floor. With overexertion on it must not exhaust either: it
+  heals on the tick after overexertion takes health, and exhausting you there ended overexertion after
+  one payment (the user's playtest, 5 Dec 2026: "no damage", "super little xtra use"). So at an empty bar
+  it just stops healing.
 - Impenetrable Skin blocks at `Player.hurt` HEAD, before vanilla's half-second hit window, so it pays for
   every bullet of a burst, even those the window would have ignored (GVCR3 squads: 6-12 stamina a second).
   Not changed yet: the user wants it fixed later ("The Skin fix", REBORN_PLAN.md "Order of work").
@@ -163,9 +166,13 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 ## Autotest (`src/autotest`)
 
 - **Scenarios: `data`, `stamina`, `radial`, `centre`, `art`, `flight`, `abilities`, `hum`, `drain`, `fireball`,
-  `bigfireball`, `handfire`, `freepassives`, `overexertion`** (`./gradlew runAutotest
+  `bigfireball`, `handfire`, `freepassives`, `overexertion`, `charring`** (`./gradlew runAutotest
   -PautotestOnly=<a,b>` on Temurin 17). Screenshots land in `run-autotest/screenshots/`; a screenshot
   taken in a step shows the frame drawn BEFORE that step's changes, so take it a few ticks later.
+- **Steps run on client ticks, which drift from server ticks** (a server tick can run 0 or 2 of a
+  step's `server(...)` actions). For anything counted per tick (a hit every 6 ticks, where a ball was on
+  its last tick) set `LorienAutotest.serverTick`, a watcher run at the end of every server tick; clear it
+  after.
 - **`saveAndReload` quits through `Minecraft.clearLevel`, which runs client ticks of its own while the
   server stops**; the harness's `busy` flag keeps its tick handler from running inside that.
 - **A sound listener (`SoundManager.addListener`) still hears sounds in a muted test game**: only the

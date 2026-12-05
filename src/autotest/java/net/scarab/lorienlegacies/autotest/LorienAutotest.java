@@ -2,12 +2,14 @@ package net.scarab.lorienlegacies.autotest;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -56,13 +58,16 @@ public class LorienAutotest implements ClientModInitializer {
             Map.entry("bigfireball", BigFireballScenario::build),
             Map.entry("handfire", HandFireScenario::build),
             Map.entry("freepassives", FreePassivesScenario::build),
-            Map.entry("overexertion", OverexertionScenario::build));
+            Map.entry("overexertion", OverexertionScenario::build),
+            Map.entry("charring", CharringScenario::build));
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<String> FAILURES = Collections.synchronizedList(new ArrayList<>());
     /** Numbers shared between steps and the server thread. */
     static final Map<String, Double> NUM = new ConcurrentHashMap<>();
     static BlockPos origin;
+    /** A scenario's watcher, run at the end of every server tick while set (exact per tick, unlike a step). */
+    static volatile Consumer<MinecraftServer> serverTick;
     private static int index;
     private static int wait;
     private static int untilTicks;
@@ -103,6 +108,12 @@ public class LorienAutotest implements ClientModInitializer {
         finish();
         wait = STEPS.get(0).delay;
         ClientTickEvents.END_CLIENT_TICK.register(LorienAutotest::tick);
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            Consumer<MinecraftServer> watcher = serverTick;
+            if (watcher != null) {
+                watcher.accept(server);
+            }
+        });
     }
 
     private static void tick(Minecraft mc) {

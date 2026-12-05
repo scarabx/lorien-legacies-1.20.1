@@ -30,11 +30,19 @@ public final class Stamina {
     }
 
     /**
-     * Regeneras: a use, but never paid in health (it would heal you with your own health); an empty bar
-     * exhausts you, as without overexertion.
+     * Regeneras: a use, but never paid in health (it would heal you with your own health). With
+     * overexertion on, it heals only while the bar can pay and otherwise just stops, without exhausting
+     * you: it heals the moment overexertion takes health, and exhausting you there would end overexertion
+     * at once (found in the user's playtest, 5 Dec 2026). With overexertion off, an empty bar exhausts you,
+     * as before.
      */
     public static boolean spendForHealing(Player player, float amount) {
-        return pay(player, amount * StaminaSettings.get().useMultiplier(), false);
+        float cost = amount * StaminaSettings.get().useMultiplier();
+        if (StaminaSettings.get().overexertion() && !player.getAbilities().instabuild && !player.level().isClientSide()
+                && Legacies.data(player).stamina() <= cost) {
+            return false;
+        }
+        return pay(player, cost, false);
     }
 
     private static boolean pay(Player player, float amount, boolean mayOverexert) {

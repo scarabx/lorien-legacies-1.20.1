@@ -14,7 +14,7 @@ layout unchanged) is built, tested and playtested: the user is happy with it (4 
 redone, a held fireball grows, the fire on the hand and the ball redrawn as flowing flame) are built,
 tested and playtested: "I'm happy with how the fireballs work and look" (the user, 4 Dec 2026). Piece 8
 (stamina settings and overexertion) is built and tested, waiting for the user's playtest. Piece 9 (small
-fireballs char the ground too) is built, not tested by Claude at the user's word, waiting for the user's playtest; ability leveling
+fireballs char the ground too) is built and tested (5 Dec 2026, with piece 8's Regeneras fix), waiting for the user's playtest; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -763,8 +763,14 @@ the fire spreads to the fingertips.
   reaches the floor still goes through (as the last payment into an empty bar always has), and then you
   are exhausted until 20 stamina, Night Vision and Water Breathing still working. Already at or under the
   floor when the bar empties, you are exhausted at once. Regeneras never overexerts (it would heal you with
-  your own health): at an empty bar it exhausts you, as before. With `overexertion.enabled = false`
+  your own health): with overexertion on, at an empty bar it just stops healing and never exhausts you;
+  with overexertion off an empty bar exhausts you, as before. With `overexertion.enabled = false`
   everything is as before. The stamina bar shows nothing new while you overexert; your hearts go down.
+- **Fixed from the user's playtest (5 Dec 2026: "i dont take any damage during overexertion and the
+  overexertion gives super little xtra use"):** with Regeneras on (it was, in the user's world), the
+  moment overexertion took health Regeneras tried to heal it back from the empty bar and exhausted you,
+  which ended overexertion after one payment. Now Regeneras at an empty bar just stops (above), so
+  overexertion runs its course down to the floor with Regeneras on.
 
 **Tuned for the user's pack (GVCR3, read from its code, 4 Dec 2026):** a guerrilla has 20 health and an
 AK-47 (6 a bullet, bursts of 3 every 1.8 s, 30 blocks), an Uzi (4 a bullet, bursts of 3, 20 blocks) or an
@@ -779,7 +785,9 @@ would land, the user said (4 Dec 2026): "we can change/fix skin later just make 
 documented". Planned: "The Skin fix" under "Order of work". The pack's file (in the Prism instance's `config` folder): loss 0.75, use 0.5, return
 7.5 a second after 1.5 s, overexertion on at 10 a heart down to 3 hearts. Skin under a squad's fire then
 lasts about 15 to 28 s on the bar and 10 to 19 s more overexerting; a fireball costs 6 (up to 18 grown);
-flight costs a quarter less; an empty bar refills in about 13 s.
+flight costs a quarter less; an empty bar refills in about 15 s (1.5 s, then 13.3 s). Measured by the
+test (5 Dec 2026), against a squad's AK bullets of 6, one every 6 ticks, with Skin on: the bar lasts 18 s
+and overexertion 12.6 s more, Skin stopping every bullet until you are exhausted at 3 hearts.
 
 - **Different from before, to check in playtesting:** past zero, abilities keep working and cost health
   (1 heart per 10 stamina) down to 3 hearts, instead of stopping at once; only then are you exhausted.
@@ -799,6 +807,13 @@ flight costs a quarter less; an empty bar refills in about 13 s.
   and after the growth (13.0 for 12.8): the test's empty bar had begun to come back (1 stamina) before
   the click, so the fireball's 12 cost 11 in health, as the code should. The setup now holds the bar
   empty; at the user's word ("leave tests i will test") it was not run again.
+  Run again 5 Dec 2026 ("you test the list of 20"), every check passing, with new checks: a changed file
+  is read when the world is reopened; the pack's values (a fireball 6, full grown 18, nothing more held
+  on; Avex hovering 0.92 in 41 ticks against 1.23 as made; empty to full in 14.85 s); overexertion is a
+  cost (no hurt time, invulnerability, knockback or red flash); at the floor the ball is still thrown and
+  you stay exhausted until 20 (19.63 exhausted, 20.13 back); Regeneras at an empty bar neither heals nor
+  exhausts, and with it on a fireball is paid in health (12 to 9.6, then 7.91 growing) with no exhaustion;
+  the squad (above). `freepassives` passed again.
 
 ### Piece 9 (the user, 5 Dec 2026): small fireballs char the ground too
 
@@ -818,10 +833,17 @@ smaller area (`FireFx`).
   plants away within about 2 blocks of its burst. A part-grown ball chars a little further than before
   (its whole blast instead of a share of it: half grown about 3.5 blocks, was about 1.8); a full-grown
   one is unchanged (5).
-- **Tests:** at the user's word ("dont test but tell me what to test"), none run; the user play-tests
-  from a list. The `bigfireball` scenario was updated for it (a normal ball chars at least 3 blocks, all
-  within 3.5 blocks of the pig it hit, the grass far off untouched; a grown ball chars more than twice
-  as much), not run yet.
+- **Tests:** first left to the user ("dont test but tell me what to test"), then run by Claude at the
+  user's word (5 Dec 2026: "you test the list of 20"). The new `charring` scenario measures from the
+  burst point (worked out from the ball's last tick as the ball does): thrown at the ground, a normal ball
+  (size 1.00, blast 2.0) charred 8 blocks, the farthest 1.89 blocks off; half grown (1.81, blast 3.6) 26,
+  farthest 3.38; full grown (2.50, blast 5.0) 49, farthest 4.50: each within its blast's ragged edge, each
+  further than the last. A full-grown ball on a pig 8 blocks up burst 7 up and charred nothing; on a pig
+  2 blocks up it burst 2.25 up and charred 27, all within its reach of the burst. In adventure mode it
+  burst and charred nothing (spawn protection exists only on a dedicated server; it goes through the same
+  `mayInteract` check). `bigfireball` passed with its new checks (a normal ball on a pig: 3 blocks, all
+  within 2.24; grown: 50). Screenshots `charring_1_normal` .. `charring_6_adventure` (the smoke still
+  hides much of the ground in them).
 
 ## New features
 

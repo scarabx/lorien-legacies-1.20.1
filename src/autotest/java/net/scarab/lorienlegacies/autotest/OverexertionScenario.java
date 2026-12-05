@@ -7,7 +7,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.AABB;
 import net.scarab.lorienlegacies.ability.FireballCast;
+import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
@@ -19,6 +21,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 
 import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 
@@ -28,12 +31,21 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * its default. The use setting halves a fireball's cost, the loss setting doubles Novis's drain, the return
  * settings change how soon and how fast the bar comes back. Past an empty bar a fireball is paid in health
  * (1 heart per 10 stamina), and so is its growth; at the floor (3 hearts) the payment stops there and you
- * are exhausted; under the floor you are exhausted at once; Regeneras never pays in health; with
- * overexertion off an empty bar exhausts you as before. Screenshot: overexertion_hearts.
+ * are exhausted; under the floor you are exhausted at once; Regeneras never pays in health and, with
+ * overexertion on, never exhausts you; with overexertion off an empty bar exhausts you as before.
+ * Also (the user, 5 Dec 2026: "you test the list of 20"): a changed file is read when the world is reopened;
+ * the user's pack values (a fireball 6, full grown 18; Avex a quarter slower; back after 1.5 s, empty to
+ * full at 7.5 a second); overexertion is a cost, not a hit; at the floor the ball is still thrown and you
+ * stay exhausted until 20; and a GVCR3 squad against Impenetrable Skin at the pack's values (how long the
+ * bar and overexertion last). Screenshot: overexertion_hearts.
  */
 final class OverexertionScenario {
     private static final String T0 = "overexertion t0";
     private static final String S0 = "overexertion s0";
+    /** The user's GVCR3 pack (piece 8): loss 0.75, use 0.5, return 7.5 a second after 1.5 s. */
+    private static final StaminaSettings PACK = new StaminaSettings(0.75F, 0.5F, 7.5F, 1.5F, true, 10.0F, 3.0F);
+    /** The game's settings file as it was before the reopening test changed it. */
+    private static volatile String original = "";
 
     private OverexertionScenario() {
     }
@@ -69,6 +81,27 @@ final class OverexertionScenario {
         }));
         waitUntil("overexertion: " + name + ": ready on the client", 60, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL)
                 && !clientCast(mc).active() && !Legacies.data(mc.player).exhausted());
+    }
+
+    /** The server's player, read from the client thread (for a waitUntil). */
+    private static ServerPlayer serverPlayer(Minecraft mc) {
+        return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+    }
+
+    private static Path gameFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve(StaminaSettings.FILE_NAME);
+    }
+
+    /** Puts the game's settings file back as it was, and reads it. */
+    private static void restoreGameFile() {
+        if (!original.isEmpty()) {
+            try {
+                Files.writeString(gameFile(), original, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                check("the game's settings file could be put back (" + e + ")", false);
+            }
+        }
+        StaminaSettings.load();
     }
 
     private static String read(Path file) {
@@ -121,6 +154,27 @@ final class OverexertionScenario {
             }
             Path game = FabricLoader.getInstance().getConfigDir().resolve(StaminaSettings.FILE_NAME);
             check("the game wrote its own file (" + game + ")", Files.exists(game));
+        });
+
+        // --- a changed value is read when the world is opened again
+        step("overexertion: change the game's file", 0, mc -> {
+            original = read(gameFile());
+            check("the game's file has the use setting (" + original.length() + " characters)", original.contains("stamina.use_multiplier"));
+            try {
+                Files.writeString(gameFile(), original + "\n# the reopening test\nstamina.use_multiplier = 0.25\n", StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                check("the game's file could be changed (" + e + ")", false);
+            }
+            check("before reopening, the use in force is still the old one (" + StaminaSettings.get().useMultiplier() + ")",
+                    StaminaSettings.get().useMultiplier() != 0.25F);
+        });
+        saveAndReload("overexertion: reopen the world");
+        step("overexertion: reopened", 10, mc -> {
+            check("reopening the world read the changed value (use " + StaminaSettings.get().useMultiplier() + ")",
+                    StaminaSettings.get().useMultiplier() == 0.25F);
+            restoreGameFile();
+            check("the file put back (use " + StaminaSettings.get().useMultiplier() + ")", StaminaSettings.get().useMultiplier() != 0.25F
+                    && read(gameFile()).equals(original));
         });
 
         step("overexertion: set up", 5, mc -> {
@@ -189,6 +243,85 @@ final class OverexertionScenario {
             StaminaSettings.set(StaminaSettings.DEFAULTS);
         }));
 
+        // --- the user's pack: a fireball costs 6, full grown 18 in all, nothing more held on
+        reset("pack", StaminaRules.MAX, 20.0F);
+        step("overexertion: the pack's values", 0, mc -> StaminaSettings.set(PACK));
+        click("overexertion: conjure at the pack's values");
+        waitUntil("overexertion: conjuring at the pack's values", 20, mc -> clientCast(mc).phase() == FireballCast.Phase.CONJURE);
+        step("overexertion: the pack's conjure", 0, mc -> server(mc, (level, player) -> {
+            float used = StaminaRules.MAX - Legacies.data(player).stamina();
+            check("at the pack's use 0.5 a fireball costs 6 (" + fmt(used) + ")", Math.abs(used - 6.0F) < 0.01F);
+        }));
+        waitUntil("overexertion: full grown at the pack's values", 140, mc -> serverCast(serverPlayer(mc)).charge() >= FireballCast.GROW_TICKS);
+        step("overexertion: the pack's full-grown ball", 0, mc -> server(mc, (level, player) -> {
+            float used = StaminaRules.MAX - Legacies.data(player).stamina();
+            check("full grown it cost 18 in all (" + fmt(used) + ")", Math.abs(used - 18.0F) < 0.05F);
+            NUM.put(S0, (double) Legacies.data(player).stamina());
+        }));
+        step("overexertion: held on full grown", 25, mc -> server(mc, (level, player) -> {
+            float stamina = Legacies.data(player).stamina();
+            check("held on full grown, it costs nothing more (" + fmt(stamina) + ", was " + fmt(NUM.get(S0)) + ")",
+                    Math.abs(stamina - NUM.get(S0).floatValue()) < 0.001F);
+        }));
+
+        // --- the pack: Avex hovering drains a quarter less
+        step("overexertion: Avex at the pack's loss", 0, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            data.setOn(Ability.LUMEN_FIREBALL, false);
+            data.add(Legacy.AVEX);
+            data.setOn(Ability.AVEX_FLIGHT, true);
+        }));
+        waitUntil("overexertion: Avex on the client", 60, mc -> Legacies.active(mc.player, Ability.AVEX_FLIGHT) && !clientCast(mc).active());
+        step("overexertion: up and flying", 0, mc -> server(mc, (level, player) -> {
+            player.connection.teleport(origin.getX() + 0.5, origin.getY() + 4.0, origin.getZ() + 0.5, 0.0F, 0.0F);
+            player.getAbilities().mayfly = true;
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }));
+        step("overexertion: hovering", 20, mc -> server(mc, (level, player) -> {
+            check("Avex: flying on the server", player.getAbilities().flying);
+            LegacyData data = Legacies.data(player);
+            data.setStamina(StaminaRules.MAX);
+            NUM.put(T0, (double) player.tickCount);
+            NUM.put(S0, (double) data.stamina());
+        }));
+        step("overexertion: Avex drained", 40, mc -> server(mc, (level, player) -> {
+            int ticks = player.tickCount - NUM.get(T0).intValue();
+            float used = NUM.get(S0).floatValue() - Legacies.data(player).stamina();
+            float full = ticks * StaminaRules.AVEX_BASE_PER_TICK;
+            check("still flying (" + fmt(player.getY() - origin.getY()) + " up)", player.getAbilities().flying);
+            check("at the pack's loss 0.75, hovering drains a quarter less: " + fmt(used) + " in " + ticks + " ticks, "
+                    + fmt(full * 0.75F) + " expected, " + fmt(full) + " as made", Math.abs(used - full * 0.75F) < 0.05F);
+        }));
+        step("overexertion: Avex down", 0, mc -> server(mc, (level, player) -> {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+            player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
+            Legacies.data(player).remove(Legacy.AVEX);
+        }));
+
+        // --- the pack: back after 1.5 s, empty to full at 7.5 a second
+        step("overexertion: empty at the pack's values", 10, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            check("Avex gone (" + player.getAbilities().flying + ")", !player.getAbilities().flying && !Legacies.has(player, Legacy.AVEX));
+            player.setHealth(20.0F);
+            player.getFoodData().setFoodLevel(20);
+            data.setExhausted(false);
+            data.setStamina(0.0F);
+            data.lastDrainTick = player.tickCount;
+            NUM.put(T0, (double) player.tickCount);
+        }));
+        step("overexertion: resting at the pack's values", 26, mc -> server(mc, (level, player) ->
+                check("1.3 s later nothing has come back (" + fmt(Legacies.data(player).stamina()) + " after "
+                        + (player.tickCount - NUM.get(T0).intValue()) + " ticks)", Legacies.data(player).stamina() == 0.0F)));
+        waitUntil("overexertion: full again at the pack's values", 400, mc -> Legacies.data(serverPlayer(mc)).stamina() >= StaminaRules.MAX);
+        step("overexertion: the pack's return", 0, mc -> server(mc, (level, player) -> {
+            int ticks = player.tickCount - NUM.get(T0).intValue();
+            check("empty to full in " + fmt(ticks / 20.0) + " s: 1.5 s before it starts, then 13.3 s at 7.5 a second ("
+                    + ticks + " ticks, 297 expected)", ticks >= 293 && ticks <= 302);
+            StaminaSettings.set(StaminaSettings.DEFAULTS);
+        }));
+
         // --- overexertion: past an empty bar a fireball is paid in health, its growth too
         reset("past empty", 0.0F, 20.0F);
         click("overexertion: conjure at an empty bar");
@@ -198,7 +331,13 @@ final class OverexertionScenario {
             check("at an empty bar the fireball is still conjured (" + serverCast(player).phase() + ")", serverCast(player).active());
             check("its 12 paid in health: 1.2 hearts (" + fmt(player.getHealth()) + " health)", Math.abs(player.getHealth() - 17.6F) < 0.01F);
             check("not exhausted (" + fmt(data.stamina()) + " stamina)", !data.exhausted() && data.stamina() == 0.0F);
+            check("a cost, not a hit: no hurt time, no invulnerability, no knockback (" + player.hurtTime + ", "
+                    + player.invulnerableTime + ", " + fmt(player.getDeltaMovement().horizontalDistance()) + ")",
+                    player.hurtTime == 0 && player.invulnerableTime == 0 && player.getDeltaMovement().horizontalDistance() < 0.01);
+            check("no damage taken (" + player.getLastDamageSource() + ")", player.getLastDamageSource() == null);
         }));
+        step("overexertion: no red flash", 2, mc -> check("no red flash on the client (hurt time " + mc.player.hurtTime + ")",
+                mc.player.hurtTime == 0));
         waitUntil("overexertion: full grown", 140, mc -> {
             ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
             return serverCast(player).charge() >= FireballCast.GROW_TICKS;
@@ -224,6 +363,21 @@ final class OverexertionScenario {
             check("a second and a half later, nothing more paid (" + fmt(player.getHealth()) + " health)", player.getHealth() == 6.0F);
             check("the ball stopped growing (" + fmt(serverCast(player).size(0.0F)) + ")", serverCast(player).stalled());
         }));
+        click("overexertion: throw at the floor");
+        waitUntil("overexertion: the throw at the floor done", 30, mc -> !serverCast(serverPlayer(mc)).active());
+        step("overexertion: thrown at the floor", 0, mc -> server(mc, (level, player) -> {
+            check("exhausted at the floor, the ball on the hand is still thrown (" + serverCast(player).phase() + ")",
+                    !level.getEntitiesOfClass(LumenFireball.class, player.getBoundingBox().inflate(40.0)).isEmpty());
+            check("still exhausted, still 3 hearts (" + fmt(player.getHealth()) + ")", Legacies.data(player).exhausted() && player.getHealth() == 6.0F);
+        }));
+        waitUntil("overexertion: back to 19.5", 320, mc -> Legacies.data(serverPlayer(mc)).stamina() >= 19.5F);
+        step("overexertion: at 19.5", 0, mc -> server(mc, (level, player) ->
+                check("exhausted until the bar is back to 20 (" + fmt(Legacies.data(player).stamina()) + ")",
+                        Legacies.data(player).exhausted() && Legacies.data(player).stamina() < 20.0F)));
+        waitUntil("overexertion: recovered", 40, mc -> !Legacies.data(serverPlayer(mc)).exhausted());
+        step("overexertion: recovered at 20", 0, mc -> server(mc, (level, player) ->
+                check("legacies back at 20 (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).stamina() >= 20.0F
+                        && Legacies.data(player).stamina() < 21.0F && !Legacies.data(player).exhausted())));
 
         // --- under the floor: exhausted at once, no health paid
         reset("under the floor", 0.0F, 4.0F);
@@ -233,18 +387,99 @@ final class OverexertionScenario {
             check("you are exhausted at once", Legacies.data(player).exhausted());
         }));
 
-        // --- Regeneras never pays in health
+        // --- Regeneras at an empty bar just stops: never paid in health, and with overexertion on it never
+        // exhausts you (it did, which ended overexertion the moment it took health: the user's playtest, 5 Dec 2026)
         reset("regeneras", 0.0F, 12.0F);
         step("overexertion: Regeneras on", 0, mc -> server(mc, (level, player) -> {
             Legacies.data(player).setOn(Ability.LUMEN_FIREBALL, false);
             Legacies.data(player).setOn(Ability.REGENERAS_HEALING, true);
         }));
         step("overexertion: Regeneras at an empty bar", 15, mc -> server(mc, (level, player) -> {
-            check("Regeneras at an empty bar exhausts you", Legacies.data(player).exhausted());
-            check("having healed at most once, never paid in health (" + fmt(player.getHealth()) + ")",
-                    player.getHealth() >= 12.0F && player.getHealth() <= 13.0F);
+            check("Regeneras at an empty bar does not exhaust you", !Legacies.data(player).exhausted());
+            check("it neither heals nor is paid in health (" + fmt(player.getHealth()) + ")", player.getHealth() == 12.0F);
+        }));
+        reset("regeneras overexerting", 0.0F, 12.0F);
+        step("overexertion: Regeneras on while overexerting", 0, mc -> server(mc, (level, player) ->
+                Legacies.data(player).setOn(Ability.REGENERAS_HEALING, true)));
+        click("overexertion: conjure with Regeneras on");
+        waitUntil("overexertion: conjuring with Regeneras on", 20, mc -> clientCast(mc).phase() == FireballCast.Phase.CONJURE);
+        step("overexertion: overexerting with Regeneras on", 0, mc -> server(mc, (level, player) -> {
+            check("with Regeneras on, the fireball is paid in health (" + fmt(player.getHealth()) + ", 9.6 expected)",
+                    Math.abs(player.getHealth() - 9.6F) < 0.01F);
+            check("and you are not exhausted", !Legacies.data(player).exhausted());
+        }));
+        step("overexertion: growing with Regeneras on", 40, mc -> server(mc, (level, player) -> {
+            check("its growth is paid in health too, Regeneras healing none of it back (" + fmt(player.getHealth()) + ")",
+                    player.getHealth() < 9.5F && player.getHealth() > 6.0F);
+            check("still not exhausted, the ball still growing", !Legacies.data(player).exhausted() && !serverCast(player).stalled());
             Legacies.data(player).setOn(Ability.REGENERAS_HEALING, false);
         }));
+
+        // --- a GVCR3 squad against Impenetrable Skin at the pack's values: AK bullets of 6, one every 6 ticks
+        // (three guerrillas' bursts), Skin paying its share of each; then overexertion, then exhausted
+        step("overexertion: squad set up", 0, mc -> server(mc, (level, player) -> {
+            StaminaSettings.set(PACK);
+            LegacyData data = Legacies.data(player);
+            data.setOn(Ability.LUMEN_FIREBALL, false);
+            data.add(Legacy.PONDUS);
+            data.setOn(Ability.PONDUS_SKIN, true);
+            data.setOn(Ability.PONDUS_INTANGIBILITY, false);
+            data.setExhausted(false);
+            data.setStamina(StaminaRules.MAX);
+            player.setHealth(20.0F);
+            player.getFoodData().setFoodLevel(20);
+            UUID id = player.getUUID();
+            NUM.put("squad t0", (double) player.tickCount);
+            NUM.put("squad hits", 0.0);
+            NUM.put("squad landed", 0.0);
+            NUM.remove("squad empty");
+            NUM.remove("squad exhausted");
+            serverTick = server -> {
+                ServerPlayer p = server.getPlayerList().getPlayer(id);
+                if (p == null || NUM.containsKey("squad exhausted")) {
+                    return;
+                }
+                LegacyData d = Legacies.data(p);
+                int t = p.tickCount - NUM.get("squad t0").intValue();
+                if (t > 0 && t % 6 == 0) {
+                    NUM.merge("squad hits", 1.0, Double::sum);
+                    if (p.hurt(p.level().damageSources().thrown(null, null), 6.0F)) {
+                        NUM.merge("squad landed", 1.0, Double::sum);
+                    }
+                }
+                if (!NUM.containsKey("squad empty") && d.stamina() <= 0.0F) {
+                    NUM.put("squad empty", (double) t);
+                }
+                if (d.exhausted()) {
+                    NUM.put("squad health", (double) p.getHealth());
+                    NUM.put("squad exhausted", (double) t);
+                }
+            };
+        }));
+        waitUntil("overexertion: the squad fight", 900, mc -> NUM.containsKey("squad exhausted"));
+        step("overexertion: the squad fight's numbers", 0, mc -> {
+            serverTick = null;
+            int empty = NUM.getOrDefault("squad empty", -1.0).intValue();
+            int exhausted = NUM.get("squad exhausted").intValue();
+            int hits = NUM.get("squad hits").intValue();
+            NUM.put("squad bar seconds", empty / 20.0);
+            NUM.put("squad overexertion seconds", (exhausted - empty) / 20.0);
+            check("against the squad the bar lasted " + fmt(empty / 20.0) + " s (" + empty + " ticks, 357 expected)", empty >= 345 && empty <= 370);
+            check("overexertion then lasted " + fmt((exhausted - empty) / 20.0) + " s more (" + (exhausted - empty) + " ticks, 250 expected; "
+                    + hits + " bullets in all)", exhausted - empty >= 240 && exhausted - empty <= 262);
+            check("Skin stopped every bullet until then (" + NUM.get("squad landed").intValue() + " landed)", NUM.get("squad landed") == 0.0);
+            check("exhausted at the floor of 3 hearts (" + fmt(NUM.get("squad health")) + ")", NUM.get("squad health") == 6.0);
+            server(mc, (level, player) -> {
+                check("exhausted, Skin is off", !Legacies.active(player, Ability.PONDUS_SKIN));
+                boolean landed = player.hurt(level.damageSources().thrown(null, null), 1.0F);
+                check("so the next bullet lands (" + fmt(player.getHealth()) + ")", landed && player.getHealth() == 5.0F);
+                LegacyData data = Legacies.data(player);
+                data.setOn(Ability.PONDUS_SKIN, false);
+                data.remove(Legacy.PONDUS);
+                player.setHealth(20.0F);
+                StaminaSettings.set(StaminaSettings.DEFAULTS);
+            });
+        });
 
         // --- overexertion off: an empty bar exhausts you, as before
         step("overexertion: off", 0, mc -> overexertion(false));
@@ -256,7 +491,8 @@ final class OverexertionScenario {
         }));
 
         step("overexertion: done", 0, mc -> {
-            StaminaSettings.load();
+            serverTick = null;
+            restoreGameFile();
             server(mc, (level, player) -> {
                 level.getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(true, level.getServer());
                 LegacyData data = Legacies.data(player);
