@@ -13,7 +13,8 @@ playtested: the user is happy with it (4 Dec 2026). Piece 4 (ability icons only,
 layout unchanged) is built, tested and playtested: the user is happy with it (4 Dec 2026). Pieces 5, 6 and 7 (Lumen's fireball
 redone, a held fireball grows, the fire on the hand and the ball redrawn as flowing flame) are built,
 tested and playtested: "I'm happy with how the fireballs work and look" (the user, 4 Dec 2026). Piece 8
-(stamina settings and overexertion) is built and tested, waiting for the user's playtest; ability leveling
+(stamina settings and overexertion) is built and tested, waiting for the user's playtest. Piece 9 (small
+fireballs char the ground too) is built, not tested by Claude at the user's word, waiting for the user's playtest; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -644,7 +645,8 @@ cool, fizzle), all from scratch.
 - A grown ball bursts when it passes within 1 block times its size of a mob (2.5 blocks full grown), and
   burns every mob within 2 blocks times its size of the burst (5 blocks full grown). It kills the same
   way; the blast, its flash, flames, embers and smoke, its roar and its sound grow with it.
-- Charring is the grown ball's alone: a ball thrown at once chars nothing (as in piece 5). Every exposed
+- Charring is the grown ball's alone: a ball thrown at once chars nothing (as in piece 5; changed 5 Dec
+  2026, piece 9: every ball chars as far as its blast reaches). Every exposed
   block within the blast's reach times its growth (5 blocks full grown, a ragged edge) turns into a
   charred block, for good, as fire's damage is: dirt, grass, podzol, mycelium, moss, mud, farmland and
   paths become Charred Earth; stone, granite, diorite, andesite, deepslate, tuff and cobblestone become
@@ -671,7 +673,7 @@ charred ground smoulders for about 4 seconds (little flames, then embers and thr
     thrown at once is the normal one, as in piece 5.
   - A grown ball flies a shorter way before it burns out (40 blocks full grown, 150 normal), bursts
     further from a mob, and its blast reaches further (5 blocks full grown, 2 normal).
-  - A grown ball chars the ground where it bursts (nothing did before); the normal one still chars
+  - (Since piece 9, the normal one chars too.) A grown ball chars the ground where it bursts (nothing did before); the normal one still chars
     nothing.
 - **Tests:** the new `bigfireball` scenario: the ball starts as the normal one (1.00), is 1.75 times as
   big after two seconds and 2.5 after five, and ten seconds later still hovers at 2.5, the same size on
@@ -797,6 +799,29 @@ flight costs a quarter less; an empty bar refills in about 13 s.
   and after the growth (13.0 for 12.8): the test's empty bar had begun to come back (1 stamina) before
   the click, so the fireball's 12 cost 11 in health, as the code should. The setup now holds the bar
   empty; at the user's word ("leave tests i will test") it was not run again.
+
+### Piece 9 (the user, 5 Dec 2026): small fireballs char the ground too
+
+**The user's words.** Asking whether the latest jar had "the small fireballs also burn the ground" (it
+had not: since piece 6 only a grown ball chars). Claude proposed a small ball charring the ground within
+its own blast, about 2 blocks, a grown one further, up to 5 as now; the user: "Yes, build it", and then:
+"all sizes must burn ground and scale according to size of fireball explosion/target/ground hit".
+
+**Built 5 Dec 2026.** Every fireball, of every size, chars the ground round where it bursts (on a mob, on
+the ground or on a wall) as far as its blast reaches: 2 blocks for a ball thrown at once, growing with the
+ball to 5 full grown (`Incineration.blast` passes its blast radius to
+`Scorch`; before, the radius times the ball's growth, so nothing for a normal ball). The same blocks
+change as in piece 6, with the same ragged edge, and the ground smoulders the same way, over the
+smaller area (`FireFx`).
+
+- **Different from before, to check in playtesting:** a normal fireball now chars the ground and burns
+  plants away within about 2 blocks of its burst. A part-grown ball chars a little further than before
+  (its whole blast instead of a share of it: half grown about 3.5 blocks, was about 1.8); a full-grown
+  one is unchanged (5).
+- **Tests:** at the user's word ("dont test but tell me what to test"), none run; the user play-tests
+  from a list. The `bigfireball` scenario was updated for it (a normal ball chars at least 3 blocks, all
+  within 3.5 blocks of the pig it hit, the grass far off untouched; a grown ball chars more than twice
+  as much), not run yet.
 
 ## New features
 

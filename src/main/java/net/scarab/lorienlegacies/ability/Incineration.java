@@ -106,7 +106,8 @@ public final class Incineration {
 
     /**
      * A fireball of {@code size} bursts at {@code at}, flying along {@code motion}; {@code direct} is what it
-     * struck, if anything. A grown ball's blast reaches further, and it chars the ground (Scorch).
+     * struck, if anything. A grown ball's blast reaches further; every ball chars the ground as far as its
+     * blast reaches (Scorch; the user, 5 Dec 2026: small fireballs too).
      */
     public static void blast(ServerLevel level, Vec3 at, Vec3 motion, @Nullable Entity owner, Entity fireball, @Nullable Entity direct,
                              float size) {
@@ -129,7 +130,7 @@ public final class Incineration {
                 strike(level, entity, source);
             }
         }
-        Scorch.around(level, at, radius * FireballCast.growthOf(size), owner);
+        Scorch.around(level, at, radius, owner);
     }
 
     /** A fireball of {@code size} went out: in water (steam), or it flew its whole range and burned itself out. */

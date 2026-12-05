@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A grown fireball chars what its blast catches (piece 6), for good, as fire's damage is: soil turns to
+ * A fireball chars what its blast catches (piece 6; small ones too since piece 9), for good, as fire's damage is: soil turns to
  * Charred Earth, stone to Scorched Stone, logs and planks that burn to Charred Logs and Planks; plants and
  * leaves burn away, snow melts away and ice to water. Only blocks the blast can reach (with a face open to
  * the air) change, inside a ragged ball round the burst, and only where the thrower may build.

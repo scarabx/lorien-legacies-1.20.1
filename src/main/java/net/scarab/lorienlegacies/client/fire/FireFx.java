@@ -20,7 +20,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.content.ModContent;
@@ -218,10 +217,8 @@ public final class FireFx {
         switch (kind) {
             case Incineration.FX_BLAST -> {
                 blast(at, motion, size);
-                float growth = FireballCast.growthOf(size);
-                if (growth > 0.0F) {
-                    SMOULDERS.add(new Smoulder(at, Incineration.RADIUS * size * growth));
-                }
+                // the ground it charred (as far as its blast reaches) smoulders
+                SMOULDERS.add(new Smoulder(at, Incineration.RADIUS * size));
             }
             case Incineration.FX_STEAM -> steam(at, size);
             default -> burnOut(at, motion, size);
@@ -493,7 +490,7 @@ public final class FireFx {
     }
 
     /**
-     * Ground a grown fireball charred (ability.Scorch) smoulders for a while: little flames dying down at
+     * Ground a fireball charred (ability.Scorch) smoulders for a while: little flames dying down at
      * first, then embers and threads of smoke rising off the black.
      */
     private static final class Smoulder {
