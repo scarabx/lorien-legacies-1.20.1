@@ -201,10 +201,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_05_09_37 - changes in 9a362e2..9231932
+26_12_05_10_05 - changes in 9231932..9cd1e38
 
-- Every fireball chars the ground now, small ones too (piece 9). It chars round where it bursts, on a mob, the ground or a wall, as far as its blast reaches: about 2 blocks for a ball thrown at once, growing with the ball to 5 when full grown (unchanged). The same blocks change as before (Charred Earth, Scorched Stone, Charred Log, Charred Planks; plants burn away), with the same ragged edge, and the ground smoulders over the smaller area. A part-grown ball now chars its whole blast (half grown about 3.5 blocks, was about 1.8).
-- Not tested by Claude, at the user's word: the user play-tests it. The bigfireball autotest was updated for it but not run.
+- Fixed from the user's playtest: with Regeneras on, overexertion ended after one payment (Regeneras tried to heal from the empty bar and exhausted you), so it took almost no health and gave little extra use. Now Regeneras at an empty bar just stops healing while overexertion is on, and overexertion runs down to the 3-heart floor.
+- Tested by Claude at the user's word (all checks pass): the settings file (defaults, pack values, bad values, read again when a world is reopened); the pack's values (a fireball 6, full grown 18; Avex hovering a quarter cheaper; empty to full in 14.85 s); overexertion as a cost with no red flash; the floor, the throw at the floor, exhausted until 20; Regeneras; overexertion off; a GVCR3 squad against Skin (bar 18 s, then 12.6 s of overexertion, no bullet landing); charring at every ball size (farthest 1.89, 3.38 and 4.50 blocks), on pigs in the air, and none in adventure mode; free passives while exhausted.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
