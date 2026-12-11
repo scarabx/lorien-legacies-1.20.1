@@ -219,10 +219,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_11_18_42 - changes in 8fa6d19..f57c123
+26_12_11_19_00 - changes in f57c123..3456967
 
-- Plan only, no code: VR (piece 10) is playtested by the user and accepted.
-- Plan only, no code: the VR menu should follow where you look instead of staying where it was opened; the cause, the fix and its tests are written into REBORN_PLAN.md, not built yet.
+Documentation only, no code changes. BACKUP_PROTOCOL.md: the friendly changelog is written only for CurseForge and Modrinth (store-page/release-notes-<ver>.md) and never goes into a backup's or release folder's changelog.md.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
