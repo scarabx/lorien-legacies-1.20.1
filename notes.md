@@ -219,10 +219,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_05_10_05 - changes in 9231932..9cd1e38
+26_12_11_11_39 - changes in 9cd1e38..8fa6d19
 
-- Fixed from the user's playtest: with Regeneras on, overexertion ended after one payment (Regeneras tried to heal from the empty bar and exhausted you), so it took almost no health and gave little extra use. Now Regeneras at an empty bar just stops healing while overexertion is on, and overexertion runs down to the 3-heart floor.
-- Tested by Claude at the user's word (all checks pass): the settings file (defaults, pack values, bad values, read again when a world is reopened); the pack's values (a fireball 6, full grown 18; Avex hovering a quarter cheaper; empty to full in 14.85 s); overexertion as a cost with no red flash; the floor, the throw at the floor, exhausted until 20; Regeneras; overexertion off; a GVCR3 squad against Skin (bar 18 s, then 12.6 s of overexertion, no bullet landing); charring at every ball size (farthest 1.89, 3.38 and 4.50 blocks), on pigs in the air, and none in adventure mode; free passives while exhausted.
+- VR with Vivecraft: the radial menu no longer sits on the wrist HUD. It hangs in the air in front of you, where you looked when you opened it, and your main hand points at it: let go of the button on an icon to choose, or pull the trigger; a quick tap of the button leaves it open.
+- VR with Vivecraft: Lumen's fireball now shows on your real hand (the flames, the ball, its growth), and the thrown ball leaves from that hand.
+- One reusable system for coming legacies: an effect on the hand is written once with a flat-screen drawing and a VR drawing. Made for every 1.20.1 Fabric version of Vivecraft; only one file knows Vivecraft, so it ports easily.
+- Nothing changes without Vivecraft, or with its VR off.
+- Tested without a headset, on Vivecraft 1.3.19's own test driver: the menu, choosing with the hand, the fireball on the hand, the throw; the same through the link for older Vivecraft versions; the menu and the hand fire on a normal PC with and without Vivecraft. Not yet tested in a real headset.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
