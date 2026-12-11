@@ -4,17 +4,23 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.scarab.lorienlegacies.LorienLegacies;
 import net.scarab.lorienlegacies.client.StaminaBarTexture;
+import net.scarab.lorienlegacies.client.vr.Vr;
+import net.scarab.lorienlegacies.client.vr.VrPanel;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
@@ -22,6 +28,8 @@ import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
 import net.scarab.lorienlegacies.network.Packets;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector2f;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -41,6 +49,10 @@ import java.util.Map;
  * point at, and what is switched on, glows softly in the legacy's colour. It opens like a ripple from
  * the centre outward and closes back into the centre, quickly, and never holds up the controls: you can
  * choose while it opens, and the camera is free the moment R is let go. Choosing hums.
+ *
+ * <p>In VR (REBORN_PLAN.md, piece 10) the same menu hangs in the air in front of you (a {@link VrPanel}), not
+ * on the HUD, and your main hand points at it. A quick tap of the key leaves it open, for controller buttons
+ * that cannot be held (Vivecraft's own button menu): then the trigger chooses and closes it, or on nothing just closes it.
  *
  * <p>Sizes are in "menu units" (GUI pixels before the menu is fitted to the screen).
  */
@@ -78,6 +90,16 @@ public final class RadialMenu {
     /** The hum's pitch when the menu opens, and when it closes without choosing anything. */
     private static final float OPEN_PITCH = 1.0F;
     private static final float CLOSE_PITCH = 0.9F;
+    /** VR: blocks to a menu unit, and the most the menu may reach from its middle (blocks). */
+    public static final float VR_UNIT = 0.0058F;
+    public static final float VR_REACH = 0.62F;
+    /** VR: pointing further out than this, in menu extents, points at nothing. */
+    private static final float VR_POINTING = 1.5F;
+    /** VR: the key let go this soon was a tap: the menu stays open. */
+    private static final long VR_TAP_MS = 300;
+    /** VR: text is this much bigger than on the screen, but a line no wider than this (menu units). */
+    private static final float VR_TEXT = 1.35F;
+    private static final float VR_TEXT_WIDTH = 290.0F;
     private static boolean open;
     private static long openedAt;
     private static long closedAt = -1;
@@ -87,6 +109,14 @@ public final class RadialMenu {
     @Nullable
     private static Entry hovered;
     private static final Map<String, Float> HOVER = new HashMap<>();
+    /** The pointer is on the menu (always, but in VR when the hand points elsewhere). */
+    private static boolean pointing;
+    private static final VrPanel PANEL = new VrPanel();
+    /** VR: this opening's key press has not been let go yet; and the menu stays open without the key. */
+    private static boolean firstPress;
+    private static boolean staysOpen;
+    /** The menu is being drawn in the world (VR), not on the screen. */
+    private static boolean inWorld;
 
     private RadialMenu() {
     }
@@ -251,12 +281,23 @@ public final class RadialMenu {
             pointerX = 0.0;
             pointerY = 0.0;
             hovered = null;
+            pointing = true;
+            firstPress = true;
+            staysOpen = false;
+            PANEL.placeInFront();
             HOVER.clear();
             // a button held when the menu opened must not stay held: the menu takes the clicks now
             mc.options.keyAttack.setDown(false);
             mc.options.keyUse.setDown(false);
             hum(mc, OPEN_PITCH);
-        } else if (!keyDown && open) {
+        } else if (keyDown) {
+            staysOpen = false; // pressed again: let go to choose
+        } else if (open && !staysOpen) {
+            if (firstPress && Vr.active() && Util.getMillis() - openedAt < VR_TAP_MS) {
+                firstPress = false;
+                staysOpen = true;
+                return;
+            }
             // letting go on an icon chooses it, and its hum is the closing hum: one hum, not two
             if (!choose(mc, hovered)) {
                 hum(mc, CLOSE_PITCH);
@@ -270,13 +311,36 @@ public final class RadialMenu {
             closedAt = Util.getMillis();
         }
         open = false;
+        staysOpen = false;
+    }
+
+    /**
+     * VR, start of every client tick: controller buttons can press the game's attack and use keys without a mouse
+     * button, so while the menu is open their presses are taken here, before the game acts on them.
+     */
+    public static void takeVrPresses(Minecraft mc) {
+        if (!open || !Vr.active()) {
+            return;
+        }
+        boolean trigger = false;
+        while (mc.options.keyAttack.consumeClick()) {
+            trigger = true;
+        }
+        while (mc.options.keyUse.consumeClick()) {
+            // swallowed
+        }
+        mc.options.keyAttack.setDown(false);
+        mc.options.keyUse.setDown(false);
+        if (trigger) {
+            click(0);
+        }
     }
 
     /** Mouse movement while open (MouseHandlerMixin): steers the pointer instead of the camera. */
     public static void onMouseMove(double dx, double dy) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            return;
+        if (mc.player == null || Vr.active()) {
+            return; // in VR the hand points
         }
         double sensitivity = mc.options.sensitivity().get() * 0.6 + 0.2;
         double speed = sensitivity * sensitivity * sensitivity * 8.0 * POINTER_SPEED;
@@ -285,11 +349,20 @@ public final class RadialMenu {
 
     /**
      * A mouse button while open (MouseHandlerMixin): left chooses and the menu stays open. Every button
-     * is swallowed while the menu is open, so none attacks or uses an item; only letting go of R closes it.
+     * is swallowed while the menu is open, so none attacks or uses an item; only letting go of R closes it
+     * (or, left open by a tap in VR, this does).
      */
     public static void click(int button) {
-        if (button == 0) {
-            choose(Minecraft.getInstance(), hovered);
+        if (button != 0) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        boolean chosen = choose(mc, hovered);
+        if (staysOpen) {
+            if (!chosen) {
+                hum(mc, CLOSE_PITCH);
+            }
+            close();
         }
     }
 
@@ -337,13 +410,71 @@ public final class RadialMenu {
 
     // ===================================================================== drawing
 
+    /** On the screen, with the HUD. */
     public static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!isVisible() || mc.player == null) {
+        if (!isVisible() || mc.player == null || Vr.active()) {
             return;
         }
+        Layout layout = layout(Legacies.data(mc.player));
+        float scale = Math.min(1.0F, Math.min(g.guiWidth() / 2.0F - 4.0F, g.guiHeight() / 2.0F - CAPTION_ROOM) / layout.extent());
+        int captionY = Math.max(2, (int) (g.guiHeight() / 2.0F - layout.extent() * scale - CAPTION_ROOM + 2.0F));
+        PoseStack pose = g.pose();
+        pose.pushPose();
+        pose.translate(g.guiWidth() / 2.0F, g.guiHeight() / 2.0F, 0.0F);
+        pose.scale(scale, scale, 1.0F);
+        float whole = drawMenu(g, mc, layout);
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(g.guiWidth() / 2, captionY, 400.0F);
+        drawCaption(g, mc.font, Legacies.data(mc.player), layout, whole);
+        pose.popPose();
+        endDrawing();
+    }
+
+    /** VR: in the world, in front of the player; drawn over everything, once for each eye (and mirror). */
+    public static void renderInVr(WorldRenderContext context) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!isVisible() || mc.player == null || !Vr.active()) {
+            return;
+        }
+        Layout layout = layout(Legacies.data(mc.player));
+        float unit = Math.min(VR_UNIT, VR_REACH / layout.extent());
+        Matrix4f panel = PANEL.matrix(context.camera().getPosition(), unit);
+        if (panel == null) {
+            return;
+        }
+        if (open && Vr.ownEyes()) {
+            pointWithHand(layout, unit);
+        }
+        mc.renderBuffers().bufferSource().endBatch();
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        PoseStack pose = g.pose();
+        pose.mulPoseMatrix(context.matrixStack().last().pose());
+        pose.mulPoseMatrix(panel);
+        inWorld = true;
+        RenderSystem.disableCull();
+        float whole = drawMenu(g, mc, layout);
+        pose.translate(0.0F, -layout.extent() - CAPTION_ROOM * VR_TEXT + 2.0F, 0.0F);
+        drawCaption(g, mc.font, Legacies.data(mc.player), layout, whole);
+        RenderSystem.enableCull();
+        inWorld = false;
+        endDrawing();
+    }
+
+    private static void pointWithHand(Layout layout, float unit) {
+        Entry before = hovered;
+        Vector2f at = PANEL.pointedAt(unit);
+        pointing = at != null && at.length() < layout.extent() * VR_POINTING;
+        movePointer(pointing ? at.x : 0.0, pointing ? at.y : 0.0);
+        if (hovered != null && !hovered.equals(before)) {
+            Vr.buzz(InteractionHand.MAIN_HAND, 0.01F, 0.3F);
+        }
+    }
+
+    /** The menu round the origin, in menu units. Returns how far it has appeared, 0 to 1. */
+    private static float drawMenu(GuiGraphics g, Minecraft mc, Layout layout) {
         LegacyData data = Legacies.data(mc.player);
-        Layout layout = layout(data);
         if (open) {
             hovered = pick(layout, pointerX, pointerY);
         }
@@ -353,15 +484,10 @@ public final class RadialMenu {
         lastFrame = now;
         float whole = open ? easeOut(Mth.clamp((now - openedAt) / (RIPPLE_IN_MS + APPEAR_MS), 0.0F, 1.0F))
                 : 1.0F - Mth.clamp((now - closedAt) / (RIPPLE_OUT_MS + VANISH_MS), 0.0F, 1.0F);
-        float scale = Math.min(1.0F, Math.min(g.guiWidth() / 2.0F - 4.0F, g.guiHeight() / 2.0F - CAPTION_ROOM) / layout.extent());
         for (ResourceLocation texture : new ResourceLocation[]{GLOW, HAZE, POINTER}) {
             mc.getTextureManager().getTexture(texture).setFilter(true, false);
         }
 
-        PoseStack pose = g.pose();
-        pose.pushPose();
-        pose.translate(g.guiWidth() / 2.0F, g.guiHeight() / 2.0F, 0.0F);
-        pose.scale(scale, scale, 1.0F);
         RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -376,12 +502,13 @@ public final class RadialMenu {
             drawEntry(g, data, layout, hovered, dt, now);
         }
         drawCentre(g, mc.font, data, whole);
-        if (open) {
+        if (open && pointing) {
             additive(() -> sprite(g, POINTER, 32, (float) pointerX, (float) pointerY, 10.0F, 0xFFFFFF, 0.7F * whole));
         }
-        pose.popPose();
+        return whole;
+    }
 
-        drawCaption(g, mc.font, data, layout, scale, whole);
+    private static void endDrawing() {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
@@ -451,7 +578,7 @@ public final class RadialMenu {
         pose.popPose();
         pose.translate(0.0F, 6.0F, 0.0F);
         pose.scale(0.5F, 0.5F, 1.0F);
-        g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.stamina"), 0, 0, alphaColor(0x8090A8, whole));
+        centred(g, font, Component.translatable("menu.lorienlegacies.stamina"), 0, alphaColor(0x8090A8, whole));
         pose.popPose();
         RenderSystem.enableBlend();
     }
@@ -460,40 +587,34 @@ public final class RadialMenu {
     private static void outlined(GuiGraphics g, Font font, String text, int rgb, float alpha) {
         int x = -font.width(text) / 2;
         int outline = alphaColor(0x000000, alpha);
-        g.drawString(font, text, x + 1, 0, outline, false);
-        g.drawString(font, text, x - 1, 0, outline, false);
-        g.drawString(font, text, x, 1, outline, false);
-        g.drawString(font, text, x, -1, outline, false);
-        g.drawString(font, text, x, 0, alphaColor(rgb, alpha), false);
+        text(g, font, text, x + 1, 0, outline, false);
+        text(g, font, text, x - 1, 0, outline, false);
+        text(g, font, text, x, 1, outline, false);
+        text(g, font, text, x, -1, outline, false);
+        text(g, font, text, x, 0, alphaColor(rgb, alpha), false);
     }
 
-    /** Above the menu: what the pointer is on, whether it is on, what it does. */
-    private static void drawCaption(GuiGraphics g, Font font, LegacyData data, Layout layout, float scale, float whole) {
-        int x = g.guiWidth() / 2;
-        int y = Math.max(2, (int) (g.guiHeight() / 2.0F - layout.extent() * scale - CAPTION_ROOM + 2.0F));
-        PoseStack pose = g.pose();
-        pose.pushPose();
-        pose.translate(0.0F, 0.0F, 400.0F);
+    /** Above the menu: what the pointer is on, whether it is on, what it does. Two lines, from the origin down. */
+    private static void drawCaption(GuiGraphics g, Font font, LegacyData data, Layout layout, float whole) {
         if (layout.isEmpty()) {
-            g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.none"), x, y + 11, alphaColor(0xC0C8D8, whole));
+            centred(g, font, Component.translatable("menu.lorienlegacies.none"), 11, alphaColor(0xC0C8D8, whole));
         } else if (data.exhausted()) {
             // two lines, as for what the pointer is on: one line of it would not fit a small window
             List<Component> lines = exhaustedCaption(data);
-            g.drawCenteredString(font, lines.get(0).copy().withStyle(ChatFormatting.RED), x, y, alphaColor(0xFFFFFF, whole));
+            centred(g, font, lines.get(0).copy().withStyle(ChatFormatting.RED), 0, alphaColor(0xFFFFFF, whole));
             if (lines.size() > 1) {
-                g.drawCenteredString(font, lines.get(1), x, y + 11, alphaColor(0xC8D0DE, whole));
+                centred(g, font, lines.get(1), 11, alphaColor(0xC8D0DE, whole));
             }
         } else if (hovered == null || !open) {
-            g.drawCenteredString(font, Component.translatable("menu.lorienlegacies.hint"), x, y, alphaColor(0x9AA4B8, whole));
+            centred(g, font, Component.translatable(inWorld ? "menu.lorienlegacies.hint.vr" : "menu.lorienlegacies.hint"), 0, alphaColor(0x9AA4B8, whole));
         } else {
             Ability ability = hovered.ability();
-            g.drawCenteredString(font, hovered.name().copy().withStyle(ChatFormatting.BOLD), x, y, alphaColor(hovered.legacy().color, whole));
+            centred(g, font, hovered.name().copy().withStyle(ChatFormatting.BOLD), 0, alphaColor(hovered.legacy().color, whole));
             Component detail = ability == null
                     ? Component.translatable("legacy.lorienlegacies." + hovered.legacy().id + ".desc")
                     : Component.translatable("menu.lorienlegacies.state." + state(data, ability)).append(" · ").append(ability.description());
-            g.drawCenteredString(font, detail, x, y + 11, alphaColor(0xC8D0DE, whole));
+            centred(g, font, detail, 11, alphaColor(0xC8D0DE, whole));
         }
-        pose.popPose();
     }
 
     private static String state(LegacyData data, Ability ability) {
@@ -507,6 +628,40 @@ public final class RadialMenu {
     }
 
     // ===================================================================== helpers
+
+    /** A line of text centred on x 0. */
+    private static void centred(GuiGraphics g, Font font, Component line, int y, int color) {
+        if (!inWorld) {
+            g.drawCenteredString(font, line, 0, y, color);
+            return;
+        }
+        int width = font.width(line);
+        float fit = Math.min(VR_TEXT, VR_TEXT_WIDTH / width);
+        PoseStack pose = g.pose();
+        pose.pushPose();
+        pose.translate(0.0F, y * VR_TEXT, 0.0F);
+        pose.scale(fit, fit, 1.0F);
+        seenThrough(g, font, line, -width / 2, 0, color, true);
+        pose.popPose();
+    }
+
+    private static void text(GuiGraphics g, Font font, String text, int x, int y, int color, boolean shadow) {
+        if (inWorld) {
+            seenThrough(g, font, Component.literal(text), x, y, color, shadow);
+        } else {
+            g.drawString(font, text, x, y, color, shadow);
+        }
+    }
+
+    /** Text in the world, over whatever is in front of it (the screen's own text hides behind things). */
+    private static void seenThrough(GuiGraphics g, Font font, Component text, int x, int y, int color, boolean shadow) {
+        MultiBufferSource.BufferSource buffers = g.bufferSource();
+        font.drawInBatch(text, x, y, color, shadow, g.pose().last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+        buffers.endBatch();
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+    }
 
     /** A square texture centred on (x, y), {@code size} across, tinted and faded. */
     private static void sprite(GuiGraphics g, ResourceLocation texture, int textureSize, float x, float y, float size, int rgb, float alpha) {

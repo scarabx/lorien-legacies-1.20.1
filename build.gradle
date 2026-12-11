@@ -58,6 +58,20 @@ tasks.matching { it.name == "runAutotest" }.configureEach {
 		options.parentFile.mkdirs()
 		def kept = options.exists() ? options.readLines().findAll { !it.startsWith("soundCategory_master:") && !it.startsWith("pauseOnLostFocus:") } : []
 		options.text = (kept + ["soundCategory_master:0.0", "pauseOnLostFocus:false"]).join("\n") + "\n"
+		// VR tests: -Pvivecraft=<a Vivecraft jar> puts it in that test game, on its driver that needs no headset
+		// (-PvivecraftFlat: there, but VR off). In its mods folder, as a player has it: as a dependency Loom
+		// drops the libraries inside its jar. The mod itself never needs it (client/vr/VrLink).
+		delete fileTree("run-autotest/mods") { include "vivecraft*.jar" }
+		if (project.hasProperty("vivecraft")) {
+			copy {
+				from project.property("vivecraft")
+				into "run-autotest/mods"
+			}
+			file("run-autotest/config").mkdirs()
+			file("run-autotest/config/vivecraft-client-config.json").text = groovy.json.JsonOutput.toJson([
+				vrEnabled: project.hasProperty("vivecraftFlat") ? "false" : "true", stereoProviderPluginID: "NULLVR",
+				seated: "false", disableGarbageCollectorMessage: "true"])
+		}
 	}
 }
 

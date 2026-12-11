@@ -15,12 +15,17 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.FireballCast;
+import net.scarab.lorienlegacies.client.hand.HandEffect;
+import net.scarab.lorienlegacies.client.hand.VrHand;
+import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.data.Legacies;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -37,12 +42,13 @@ import java.util.WeakHashMap;
  *   <li>Throw: the hand rises and comes back towards you, then drives forward until it is almost flat,
  *   pointing away; the ball leaves at the end of the drive.</li>
  * </ul>
- * In first person this replaces the main hand's draw while it lasts; in third person the arm is raised and
- * swung (HumanoidModelMixin) and the same fire is drawn on the model's hand (a layer).
+ * In first person this replaces the main hand's draw while it lasts; in VR (piece 10) the hand is the player's
+ * own and only the fire is added to it; in third person the arm is raised and swung (HumanoidModelMixin) and
+ * the same fire is drawn on the model's hand (a layer).
  * Positions on the arm are in the arm model's own pixels: the box runs from the shoulder (y -2) to the
  * fingertips (y 10); the wrist is about y 6.
  */
-public final class HandFire {
+public final class HandFire implements HandEffect {
     /** The fireball's radius while on the hand (blocks). */
     private static final float BALL_RADIUS = 0.15F;
     private static final float WRIST = 5.5F;
@@ -59,7 +65,15 @@ public final class HandFire {
     /** Set while this class draws the first-person arm, so the third-person arm pose stays out of it. */
     private static boolean drawingFirstPerson;
 
-    private HandFire() {
+    /**
+     * In VR the hand is drawn at its real size, far smaller than the flat screen's: the ball (and how far from the
+     * hand it floats) is this big, and the flames this much bigger than the hand's own shrinking makes them, as
+     * the hand is seen from all sides, along its length too.
+     */
+    private static final float VR_BALL = 0.65F;
+    private static final float VR_FLAMES = 1.6F;
+
+    HandFire() {
     }
 
     private static final class Hand {
@@ -120,15 +134,15 @@ public final class HandFire {
 
     // ================================================================== first person
 
-    /**
-     * Draws the main arm in first person while a cast is on it, in place of the game's own draw (with or
-     * without an item). True when it drew.
-     */
-    public static boolean firstPerson(AbstractClientPlayer player, float partial, PoseStack poseStack, MultiBufferSource buffers, int light) {
+    @Override
+    public boolean isOn(AbstractClientPlayer player, InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND && Legacies.data(player).fireball.active();
+    }
+
+    @Override
+    public void drawFlat(AbstractClientPlayer player, InteractionHand castingHand, float partial, PoseStack poseStack,
+                         MultiBufferSource buffers, int light) {
         FireballCast cast = Legacies.data(player).fireball;
-        if (!cast.active()) {
-            return false;
-        }
         Minecraft mc = Minecraft.getInstance();
         HumanoidArm arm = player.getMainArm();
         float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
@@ -162,12 +176,29 @@ public final class HandFire {
         Matrix4f armPose = new Matrix4f(poseStack.last().pose());
         poseStack.popPose();
 
-        Vector3f ball = draw(player, cast, hand, partial, armPose, buffers, worldUpInView(mc.gameRenderer.getMainCamera()), side);
-        if (ball != null && cast.phase() == FireballCast.Phase.THROW && mc.level != null) {
-            ownBall = toWorld(mc, ball);
+        Vector3f ball = draw(player, cast, hand, partial, Place.plain(armPose, worldUpInView(mc.gameRenderer.getMainCamera())), buffers, side);
+        sawOwnBall(cast, ball == null ? null : toWorld(mc, ball));
+    }
+
+    /** The real hand keeps still for no animation: the ball rides on it, and is gone when it is thrown. */
+    @Override
+    public void drawInVr(AbstractClientPlayer player, InteractionHand castingHand, float partial, VrHand where, MultiBufferSource buffers) {
+        FireballCast cast = Legacies.data(player).fireball;
+        boolean slim = "slim".equals(player.getModelName());
+        // the arm model's hand sits beside its shoulder; the real one is centred
+        Matrix4f arm = new Matrix4f(where.arm()).translate(-centreX(slim, 1.0F) / 16.0F, 0.0F, 0.0F);
+        Place place = new Place(arm, where.view(), new Vector3f(0.0F, 1.0F, 0.0F), where.size(), VR_FLAMES * where.size(), VR_BALL * Vr.scale());
+        Vector3f ball = draw(player, cast, HANDS.get(player), partial, place, buffers, 1.0F);
+        sawOwnBall(cast, ball == null ? null : where.inWorld(ball));
+    }
+
+    /** Remembers where the ball showed as it is thrown: the real one leaves from there. */
+    private static void sawOwnBall(FireballCast cast, @Nullable Vec3 at) {
+        Minecraft mc = Minecraft.getInstance();
+        if (at != null && cast.phase() == FireballCast.Phase.THROW && mc.level != null) {
+            ownBall = at;
             ownBallTime = mc.level.getGameTime();
         }
-        return true;
     }
 
     /**
@@ -315,13 +346,16 @@ public final class HandFire {
             if (!cast.active() || player.isInvisible()) {
                 return;
             }
+            if (player == Minecraft.getInstance().player && Vr.ownEyes()) {
+                return; // your own body in VR: the fire is on your real hand (drawInVr)
+            }
             HumanoidArm arm = player.getMainArm();
             poseStack.pushPose();
             getParentModel().translateToHand(arm, poseStack);
             Matrix4f armPose = new Matrix4f(poseStack.last().pose());
             poseStack.popPose();
-            draw(player, cast, HANDS.get(player), partial, armPose, buffers, worldUpInView(Minecraft.getInstance().gameRenderer.getMainCamera()),
-                    arm == HumanoidArm.RIGHT ? 1.0F : -1.0F);
+            draw(player, cast, HANDS.get(player), partial, Place.plain(armPose, worldUpInView(Minecraft.getInstance().gameRenderer.getMainCamera())),
+                    buffers, arm == HumanoidArm.RIGHT ? 1.0F : -1.0F);
         }
     }
 
@@ -332,19 +366,39 @@ public final class HandFire {
         return new Vector3f(-camera.getLeftVector().y(), camera.getUpVector().y(), -camera.getLookVector().y()).normalize();
     }
 
-    /** The flames and the ball, given the arm's pose (its pixels to the view). Returns where the ball is drawn (view), if it is. */
-    private static Vector3f draw(Player player, FireballCast cast, Hand hand, float partial, Matrix4f armPose, MultiBufferSource buffers,
-                             Vector3f up, float side) {
+    /**
+     * Where the fire is drawn: in a space with the camera at the origin ({@code view} takes it to what is drawn).
+     *
+     * @param arm  the arm's pose: its pixels / 16 to that space
+     * @param up   the world's up there
+     * @param hand how big the hand is there, 1 on a flat screen and on player models
+     * @param flames how big the flames over the hand are there, likewise
+     * @param ball how big the ball is there, likewise
+     */
+    private record Place(Matrix4f arm, Matrix4f view, Vector3f up, float hand, float flames, float ball) {
+        /** In the view itself, at the usual size: the flat screen's hand, or a player model. */
+        static Place plain(Matrix4f arm, Vector3f up) {
+            return new Place(arm, new Matrix4f(), up, 1.0F, 1.0F, 1.0F);
+        }
+    }
+
+    /** The flames and the ball on an arm. Returns where the ball is drawn, if it is. */
+    @Nullable
+    private static Vector3f draw(Player player, FireballCast cast, @Nullable Hand hand, float partial, Place place, MultiBufferSource buffers,
+                                 float side) {
+        Matrix4f armPose = place.arm();
+        Vector3f up = place.up();
         boolean slim = player instanceof AbstractClientPlayer client && "slim".equals(client.getModelName());
         VertexConsumer out = buffers.getBuffer(FireRender.fx(FireRender.SHEET));
-        Matrix4f none = new Matrix4f();
+        Matrix4f view = place.view();
         float time = player.tickCount + partial;
         FireballCast.Phase phase = cast.phase();
         float t = cast.time(partial);
 
         // where the ball floats: past the fingertips and a little above the hand
         float cx = centreX(slim, side);
-        Vector3f hover = armPose.transformPosition(cx / 16.0F, (FINGERTIPS + BALL_PAST) / 16.0F, 0.0F, new Vector3f()).fma(BALL_LIFT, up);
+        Vector3f hover = armPose.transformPosition(cx / 16.0F, (FINGERTIPS + BALL_PAST * place.ball() / place.hand()) / 16.0F, 0.0F, new Vector3f())
+                .fma(BALL_LIFT * place.ball(), up);
         Vector3f tips = armPose.transformPosition(cx / 16.0F, (FINGERTIPS + 0.5F) / 16.0F, 0.0F, new Vector3f());
         Vector3f middle = armPose.transformPosition(cx / 16.0F, (WRIST + FINGERTIPS) / 32.0F, 0.0F, new Vector3f());
 
@@ -352,7 +406,7 @@ public final class HandFire {
         if (hand != null && (phase == FireballCast.Phase.CONJURE || phase == FireballCast.Phase.POP)) {
             float gather = phase == FireballCast.Phase.POP ? smooth(0.0F, 1.0F, t / (FireballCast.POP_TICKS * 0.6F)) : 0.0F;
             float p = phase == FireballCast.Phase.CONJURE ? Mth.clamp(t / FireballCast.CONJURE_TICKS, 0.0F, 1.0F) : 1.0F;
-            Flames.sprite(out, none, middle, up, 0.0F, 0.55F * (0.4F + 0.6F * p) * (1.0F - gather),
+            Flames.sprite(out, view, middle, up, 0.0F, place.ball() * 0.55F * (0.4F + 0.6F * p) * (1.0F - gather),
                     Flames.GLOW, Flames.BITS, 0.5F * p, 0.24F * p, 0.06F * p, 0.0F);
             // the covering: sheets of flowing flame laid along the burning part of the hand, overlapping so
             // they read as one, wider than the hand so it is covered all round, just in front of the faces the
@@ -361,12 +415,12 @@ public final class HandFire {
             float bottom = burnBottom(p) - 1.2F;
             float top = burnTop(p);
             // small at the wrist at first, growing as it spreads
-            float width = ((slim ? 3.0F : 4.0F) * 1.3F + 2.6F) / 16.0F * (0.35F + 0.65F * p);
+            float width = ((slim ? 3.0F : 4.0F) * 1.3F + 2.6F) / 16.0F * (0.35F + 0.65F * p) * place.flames();
             for (int i = 0; i < MANTLE_SHEETS; i++) {
                 float along = (i + 0.5F) / MANTLE_SHEETS;
                 float y = Mth.lerp(along, bottom, top);
                 armPose.transformPosition(cx / 16.0F, y / 16.0F, 0.0F, base);
-                float towardEye = 0.17F / Math.max(0.05F, base.length());
+                float towardEye = 0.17F * place.flames() / Math.max(0.05F, base.length());
                 base.mul(1.0F - towardEye);
                 float size = width;
                 // the top sheet rises higher: the flames streaming up off the hand
@@ -380,13 +434,14 @@ public final class HandFire {
                 }
                 float c = smooth(0.0F, 0.3F, p) * (1.0F - 0.5F * gather);
                 float roll = 0.12F * Flames.wobble(time * 0.1F, i * 2.7F);
-                Flames.flowing(out, none, base, up, roll, size, height, Flames.MANTLE,
+                Flames.flowing(out, view, base, up, roll, size, height, Flames.MANTLE,
                         time * MANTLE_FLOW + Flames.hash(i) * Flames.FLOW_FRAMES, c, c, c, c);
             }
         }
 
         // the ball
-        float radius = BALL_RADIUS;
+        float ballRadius = BALL_RADIUS * place.ball();
+        float radius = ballRadius;
         Vector3f at = new Vector3f(hover);
         float alpha = 1.0F;
         switch (phase) {
@@ -409,7 +464,7 @@ public final class HandFire {
             case HOVER -> {
                 // held, it grows (piece 6), its bottom staying just above the hand
                 radius *= cast.size(partial);
-                at.fma(radius - BALL_RADIUS + 0.012F * Mth.sin(time * 0.28F), up);
+                at.fma(radius - ballRadius + 0.012F * place.ball() * Mth.sin(time * 0.28F), up);
             }
             case THROW -> {
                 // it goes when its real fireball appears (the server lets go at RELEASE_TICK, and that news
@@ -418,7 +473,7 @@ public final class HandFire {
                     return null;
                 }
                 radius *= cast.size(partial);
-                at.fma(radius - BALL_RADIUS, up);
+                at.fma(radius - ballRadius, up);
             }
             default -> {
                 return null;
@@ -426,9 +481,9 @@ public final class HandFire {
         }
         float flash = hand == null ? 0.0F : Math.max(0.0F, hand.flash - partial * 0.34F);
         if (flash > 0.0F) {
-            Flames.sprite(out, none, at, up, 0.0F, radius * 9.0F * flash, Flames.GLOW, Flames.BITS, 0.9F * flash, 0.6F * flash, 0.3F * flash, 0.0F);
+            Flames.sprite(out, view, at, up, 0.0F, radius * 9.0F * flash, Flames.GLOW, Flames.BITS, 0.9F * flash, 0.6F * flash, 0.3F * flash, 0.0F);
         }
-        Flames.ball(out, none, at, radius, time + player.getId() * 7, up, alpha);
+        Flames.ball(out, view, at, radius, time + player.getId() * 7, up, alpha);
         return at;
     }
 

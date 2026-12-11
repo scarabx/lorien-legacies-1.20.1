@@ -14,7 +14,9 @@ layout unchanged) is built, tested and playtested: the user is happy with it (4 
 redone, a held fireball grows, the fire on the hand and the ball redrawn as flowing flame) are built,
 tested and playtested: "I'm happy with how the fireballs work and look" (the user, 4 Dec 2026). Piece 8
 (stamina settings and overexertion) is built and tested, waiting for the user's playtest. Piece 9 (small
-fireballs char the ground too) is built and tested (5 Dec 2026, with piece 8's Regeneras fix), waiting for the user's playtest; ability leveling
+fireballs char the ground too) is built and tested (5 Dec 2026, with piece 8's Regeneras fix), waiting for the user's playtest. Piece 10 (VR with
+Vivecraft: the menu in front of you, the fireball on the real hand) is built and tested without a headset
+(11 Dec 2026), waiting for the user's playtest in VR; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -844,6 +846,52 @@ smaller area (`FireFx`).
   `mayInteract` check). `bigfireball` passed with its new checks (a normal ball on a pig: 3 blocks, all
   within 2.24; grown: 50). Screenshots `charring_1_normal` .. `charring_6_adventure` (the smoke still
   hides much of the ground in them).
+
+### Piece 10 (the user, 11 Dec 2026): VR with Vivecraft
+
+**The user's words.** "The mod is incompatible with VR. Using Vivecraft. ... I can see the radial menu, but
+it is on my HUD, on my wrist, and I can't interact with it. Can't select buttons. ... Make it so that the
+radial menu isn't attached to your arm, but in front of you in your look direction. Basically then overlaid
+with the world, not your arm. Then the other issue is, you see the fireball flying through the air and
+exploding. But you don't see the fireball on your hand. Fix this. Make the mod compatible with VR. But do it
+in such a way that it must be able to work with or without VR. It must not break without VR. ... also make it
+a reusable hook/system that can be used for fixing all animation related things for upcoming legacies." And:
+it must "work for any 1.20.1 fabric version" of Vivecraft "and be easy portable"; "It is just the rendering of
+the fireball on the hand that has a problem. The flying through the air and aiming and exploding, that works."
+
+**Now or after the port?** (the user asked) Now: the user wants to play it on 1.20.1, and nothing is wasted.
+Vivecraft has an official API whose names are the same on 1.20.1 and 26.3, and only one file of the mod knows
+Vivecraft at all (`client/vr/VrLink`). A port keeps that file as it is (and can drop its half for old versions);
+only drawing code changes, as it does for everything drawn.
+
+**Built 11 Dec 2026.**
+- **The menu in VR** hangs in the air 1.2 blocks in front of you, where you looked as you opened it, upright,
+  drawn over everything. It stays there as you turn your head and comes along as you move. Your main hand points
+  at it (a small buzz on each icon): hold the button, point, let go to choose; the trigger chooses and keeps
+  it open, as a left click does. A quick tap (under 0.3 s) leaves it open, for a button that cannot be held
+  (Vivecraft's own button menu): then the trigger chooses and closes it, on nothing it just closes it, and so
+  does the button pressed again. Pointing well off the menu chooses nothing.
+- **The fireball in VR** is on your real hand: the flames over it, the ball floating at its fingertips, growing,
+  and gone when it is thrown; the real ball leaves from there. The hand is yours, so no arm animation is played.
+  A held item is not drawn while a ball is on the hand, as on a flat screen.
+- **The system for coming legacies:** `client/vr/Vr` (is it VR, where are the head and the hands, buzz),
+  `client/hand/HandEffect` (something on your hand: one method for a flat screen, one for VR, registered
+  once) and `client/vr/VrPanel` (a menu in front of you to point at). Every legacy with something on the
+  hand uses `HandEffect` from now on.
+- **Without VR nothing is different**: no Vivecraft, Vivecraft with VR off, or a Vivecraft that does not answer as
+  expected all leave the flat-screen mod.
+- **To check in playtesting (Claude's choices):** the menu's distance and size; the ball's size on the hand (20 cm
+  across at first); the tap; the menu following as you walk.
+- **Not done:** the stamina bar stays with Vivecraft's HUD on the wrist (the user did not mention it). A
+  throw is still a click, not a throwing motion.
+- **Tests (11 Dec 2026):** the new `vr` scenario plays Vivecraft 1.3.19 on its own driver that needs no
+  headset, moving the head and the hand: all pass (the menu opens in front, the hand picks Fireball and Skin,
+  nothing in the middle or far off, the menu stays put as the head turns, letting go chooses, tap and trigger,
+  the thrown ball leaves 0.06 blocks off the hand's line). The same through the link for versions before 1.3
+  (`vrold`): all pass, on 1.3.19; the names it uses were checked in Vivecraft's source for 1.0.0, 1.1.0, 1.1.14,
+  1.2.0 and 1.2.5, but no jar that old was run. `radial` and `handfire` without Vivecraft: all pass; with
+  Vivecraft and VR off: all pass (one `handfire` check, the server's cast against the client's on the same tick,
+  failed once and passed when run again: test timing). Not tested: a real headset, seated mode, shaders.
 
 ## New features
 

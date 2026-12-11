@@ -81,6 +81,7 @@
   "ability.lorienlegacies.teletras.teleport": "Teleport",
   "ability.lorienlegacies.teletras.teleport.desc": "Right click teleports you onto the block you look at; more the further",
   "menu.lorienlegacies.hint": "Move the mouse to choose, then let go of the key (or left click)",
+  "menu.lorienlegacies.hint.vr": "Point your hand at an ability, then let go of the button (or pull the trigger)",
   "menu.lorienlegacies.none": "You have no legacies yet",
   "menu.lorienlegacies.exhausted": "Exhausted: your legacies come back at 20 stamina",
   "menu.lorienlegacies.exhausted.until": "Exhausted until 20 stamina",

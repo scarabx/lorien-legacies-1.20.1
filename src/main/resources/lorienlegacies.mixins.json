@@ -17,7 +17,8 @@
     "client.ItemInHandRendererMixin",
     "client.LightTextureMixin",
     "client.LivingEntityRendererMixin",
-    "client.MouseHandlerMixin"
+    "client.MouseHandlerMixin",
+    "client.VrBareHandMixin"
   ],
   "injectors": {
     "defaultRequire": 1

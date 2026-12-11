@@ -8,10 +8,12 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.server.packs.PackType;
 import net.scarab.lorienlegacies.client.fire.LumenClient;
+import net.scarab.lorienlegacies.client.hand.HandEffects;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -37,6 +39,7 @@ public class LorienLegaciesClient implements ClientModInitializer {
             data.setExhausted(packet.exhausted());
         });
 
+        ClientTickEvents.START_CLIENT_TICK.register(RadialMenu::takeVrPresses);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             RadialMenu.tick(mc, RADIAL_MENU.isDown());
             ClientInput.tick(mc);
@@ -52,5 +55,8 @@ public class LorienLegaciesClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.THROWN_KINETIC_PROJECTILE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModContent.ICICLES, IciclesRenderer::new);
         LumenClient.init();
+        // VR, over the world: what is on the hands, then the menu in front of you
+        WorldRenderEvents.LAST.register(HandEffects::drawInVr);
+        WorldRenderEvents.LAST.register(RadialMenu::renderInVr);
     }
 }

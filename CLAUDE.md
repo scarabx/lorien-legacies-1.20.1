@@ -71,6 +71,11 @@ experiences (what it does, how it feels, its numbers); only the code behind it i
 and robust. A different result only where the user asks for it or to fix a plain bug, and every such
 difference is listed in `REBORN_PLAN.md` for the user to check in playtesting.
 
+**Everything the player sees or does must work both in VR (Vivecraft, any 1.20.1 Fabric version) and without it**
+(the user, 11 Dec 2026), and nothing may break when Vivecraft is absent. Something on the hand is a
+`client/hand/HandEffect` (a flat-screen draw and a VR draw), a menu in front of the player a `client/vr/VrPanel`,
+anything else asks `client/vr/Vr`; only `client/vr/VrLink` may name Vivecraft (REBORN_PLAN.md, piece 10).
+
 **notes.md is gotchas only, with exactly one exception.** Read it at the start of a chat and
 after a context clear, before doing anything else - it holds gotchas and hard-won constraints,
 things that look like bugs but are deliberate. Write to it only for those: non-obvious root causes,

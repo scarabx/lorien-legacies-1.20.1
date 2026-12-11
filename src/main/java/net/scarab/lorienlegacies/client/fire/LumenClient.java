@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.FireballCast;
+import net.scarab.lorienlegacies.client.hand.HandEffects;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -33,6 +34,8 @@ public final class LumenClient {
                 helper.register(new HandFire.Layer(player));
             }
         });
+
+        HandEffects.register(new HandFire());
 
         ClientPlayNetworking.registerGlobalReceiver(Packets.Cast.TYPE, (packet, player, sender) -> {
             Entity entity = player.level().getEntity(packet.player());

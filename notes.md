@@ -190,6 +190,24 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **The range floats in the sky**: a camera spot off its floor and pad needs the player flying, or the
   player falls out of the shot (the `bigfireball` scenario lets them fly for its camera spots).
 
+## VR (Vivecraft) - `client/vr`, `client/hand`
+
+- **Only `client/vr/VrLink` may name Vivecraft, and only by reflection.** That is what lets one jar work with no
+  Vivecraft and with every 1.20.1 version of it (the official API exists only from 1.3.0; `Internals` covers
+  1.0 to 1.2.5), and keeps a port to that one file. Any failure there turns VR off, never the mod.
+- **Vivecraft replaces `ItemInHandRenderer.renderArmWithItem` at HEAD (mixin priority 999)**, so in VR a normal
+  inject there never runs: the fireball was invisible on the hand. What is on the hand is drawn at
+  `WorldRenderEvents.LAST` at the tracked hand instead (`HandEffects.drawInVr`). `VrBareHandMixin` is priority 900
+  to run before Vivecraft's.
+- **Vivecraft renders the HUD once into a picture it hangs on the wrist**, so nothing in `HudRenderCallback` can be
+  in front of the player; the world is drawn once per eye (and mirror), `LAST` firing in each.
+- **In VR the player's rotation is NOT where they look**: Vivecraft turns the player towards the hand's crosshair
+  (which is why thrown balls fly where the hand points). Where they look is `Vr.head()`.
+- **Vivecraft feeds its hand's turning into `MouseHandler.accumulatedDX/DY`**: the menu ignores mouse movement in VR.
+- **VR tests need no headset:** Vivecraft's NullVR driver (`-Pvivecraft=<jar>`, scenario `vr`), its devices moved by
+  reflection. The eye's picture is `vrRenderer.framebufferEye`, not the main target. The jar goes in the test
+  game's `mods` folder: as a Gradle dependency Loom strips the libraries inside it and the game does not start.
+
 ## Last shipped changelog
 
 The `changelog.md` from this project's most recent backup, verbatim - replaced wholesale each
