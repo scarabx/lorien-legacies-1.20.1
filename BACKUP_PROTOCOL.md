@@ -413,6 +413,17 @@ The release folder is also the only place a loose jar is archived - the backup r
 `_jar` folder, and that has not changed. Everything else is identical: same build-then-commit-then-
 zip order, same exclusions, same changelog.
 
+### The friendly changelog: only for the mod pages
+
+The user's rule, 3 December 2026, for every mod: the friendly changelog "is for the changelog on the mod page ... when
+we upload it", and "there shouldn't be a friendly changelog in the normal backups and releases".
+
+- **For players, when a release goes onto CurseForge or Modrinth:** a friendly changelog, in
+  `store-page/release-notes-<ver>.md`. It says by name every new feature and fix, what works with which other mods, and
+  any known issue the user wants named. Uploading is done only when the user asks, every time.
+- **In OneDrive** (a backup's or a release folder's `changelog.md`, and "Last shipped changelog"): the protocol's own
+  changelog, as below. **The friendly text never goes there.**
+
 ## Changelog
 
 Each backup folder carries a `changelog.md` describing **only what changed since the previous
