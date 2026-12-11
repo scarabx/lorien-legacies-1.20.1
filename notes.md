@@ -219,13 +219,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_11_11_39 - changes in 9cd1e38..8fa6d19
+26_12_11_18_42 - changes in 8fa6d19..f57c123
 
-- VR with Vivecraft: the radial menu no longer sits on the wrist HUD. It hangs in the air in front of you, where you looked when you opened it, and your main hand points at it: let go of the button on an icon to choose, or pull the trigger; a quick tap of the button leaves it open.
-- VR with Vivecraft: Lumen's fireball now shows on your real hand (the flames, the ball, its growth), and the thrown ball leaves from that hand.
-- One reusable system for coming legacies: an effect on the hand is written once with a flat-screen drawing and a VR drawing. Made for every 1.20.1 Fabric version of Vivecraft; only one file knows Vivecraft, so it ports easily.
-- Nothing changes without Vivecraft, or with its VR off.
-- Tested without a headset, on Vivecraft 1.3.19's own test driver: the menu, choosing with the hand, the fireball on the hand, the throw; the same through the link for older Vivecraft versions; the menu and the hand fire on a normal PC with and without Vivecraft. Not yet tested in a real headset.
+- Plan only, no code: VR (piece 10) is playtested by the user and accepted.
+- Plan only, no code: the VR menu should follow where you look instead of staying where it was opened; the cause, the fix and its tests are written into REBORN_PLAN.md, not built yet.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
