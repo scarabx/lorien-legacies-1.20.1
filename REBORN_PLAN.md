@@ -16,8 +16,8 @@ tested and playtested: "I'm happy with how the fireballs work and look" (the use
 (stamina settings and overexertion) is built and tested, waiting for the user's playtest. Piece 9 (small
 fireballs char the ground too) is built and tested (5 Dec 2026, with piece 8's Regeneras fix), waiting for the user's playtest. Piece 10 (VR with
 Vivecraft: the menu in front of you, the fireball on the real hand) is built, tested and
-playtested in VR: "First time correct ... everything works" (the user, 11 Dec 2026); one thing is left for it, planned and
-not built: the menu should follow where you look ("The VR menu follows your look", end of piece 10); ability leveling
+playtested in VR: "First time correct ... everything works" (the user, 11 Dec 2026); piece 11 (the VR menu curved round you and following
+your look) is built and tested without a headset (12 Dec 2026), waiting for the user's playtest in VR; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -884,7 +884,7 @@ only drawing code changes, as it does for everything drawn.
 - **Playtested in VR (the user, 11 Dec 2026), accepted as it is:** the menu "looks nice, looks big, feels
   immersive, selection works, fireball rendering, everything works". So Claude's choices stand: the menu's
   distance and size, the ball's size on the hand (20 cm across at first), the tap, the menu following as you walk.
-  Not its staying put as you look round: see "The VR menu follows your look" below.
+  Not its staying put as you look round: see piece 11.
 - **Not done:** the stamina bar stays with Vivecraft's HUD on the wrist (the user did not mention it). A
   throw is still a click, not a throwing motion.
 - **Tests (11 Dec 2026):** the new `vr` scenario plays Vivecraft 1.3.19 on its own driver that needs no
@@ -896,29 +896,50 @@ only drawing code changes, as it does for everything drawn.
   Vivecraft and VR off: all pass (one `handfire` check, the server's cast against the client's on the same tick,
   failed once and passed when run again: test timing). Not tested: seated mode, shaders.
 
-**The VR menu follows your look (the user, 11 Dec 2026; planned, NOT built: "Don't code anything yet, don't
-fix it yet ... just document it").** The user: "it is still just in front of me. It still acts like when you
-just turn ... your show HUD on wrist to head ... It doesn't really feel like in the world. ... Make it attached to
-my look direction and that where I look the menu goes because I can like activate the menu and look to the
-side and stop seeing it. So make it ... really an element in front of you, following you in the world. Like
-basically how it would be without a menu when you just walk around and look around". And: "I can look around,
-the menu just stays behind."
-- **Cause:** Claude's own choice, not a Vivecraft limit. `VrPanel.placeInFront` takes the look direction once, as the
-  menu opens, and keeps it; only the position follows the head. So turning the head or turning with the stick
-  leaves the menu behind.
-- **Can be fixed: yes, and it is small.** The mod already reads where the head looks every frame (`Vr.head()`), on
-  every Vivecraft version. `VrPanel` gets a step, run once a frame (not once an eye, or the two eyes would see it
-  in different places), that turns its direction towards the look, upright as now; `RadialMenu` calls it while the menu
-  shows. `VrLink` is not touched, and nothing changes without VR.
-- **How it should feel (Claude's proposal, to tune in playtesting):** it glides along with your look, catching up
-  in about a quarter of a second, sideways and up and down, by head or by stick. Not nailed to the face: that
-  is the HUD-on-the-head feeling the user dislikes. A small still zone (about 10 degrees) before it
-  follows: otherwise the icon you turn your head towards always slides away from you.
-- **Unchanged:** the hand points and chooses as now, walking and turning work as without a menu, and size,
-  distance and being drawn over the world stay.
-- **Tests when built:** the `vr` scenario's "the menu stays put as the head turns" becomes its opposite (the head
-  turns, the menu is in front again), plus: turning with the stick, a small head movement leaves it still, both
-  eyes see it in one place, and the hand still picks the right icon after a turn.
+### Piece 11 (the user, 11-12 Dec 2026): the VR menu curved round you, following your look
+
+**The user's words.** 11 Dec, after playtesting piece 10: "it is still just in front of me. It still acts like
+when you just turn ... your show HUD on wrist to head ... It doesn't really feel like in the world. ... Make it
+attached to my look direction and that where I look the menu goes because I can like activate the menu and look
+to the side and stop seeing it. So make it ... really an element in front of you, following you in the world.
+Like basically how it would be without a menu when you just walk around and look around"; "I can look around,
+the menu just stays behind". 12 Dec, on a voice call (speech recognition, so roughly): the menu is "the control
+center to your mind" and must feel organic and immersive; on PC it pops up and "you feel like it's part of you",
+but in VR "it feels like a poster in the world you are looking at". Asked whether it should curve around you
+or be attached to the hand: attached to the hand "is a very bad idea ... I don't have strong arms and hands,
+and I don't have the ability to use room scale ... movements. I need to just use the controller. So ... try the
+curved and gaze following, and ... the like it currently is, and using the ... controller to select." Then
+"Yeah, do that, and then I will test". And: "The current system for PC should be still the same when you are
+PC only. But both should be possible, both should work ... It shouldn't be one prevents the other."
+
+**Why it stayed behind:** Claude's own choice in piece 10, not a Vivecraft limit: `VrPanel.placeInFront` took
+the look direction once, as the menu opened, and kept it; only the position followed the head.
+
+**Built 12 Dec 2026, VR only:**
+- **It follows your look**, by head or by stick, sideways and up and down: it glides after you and catches up in
+  about a quarter of a second, upright. A small still zone (10 degrees): looking less far than that from its
+  middle does not move it, so looking over the icons does not slide them away; past that it comes along until
+  it is in front of you again. The following runs once per game tick and is smoothed between ticks, so both
+  eyes always see it in the same place.
+- **It curves round you** like the inside of a bowl at arm's length (1.2 blocks, as before), so every icon
+  is as far from your eyes as its middle and faces you, instead of a flat poster. Its circles stay round (the
+  menu is wrapped onto the bowl from its middle outward); the caption above it curves with it, its ends
+  bending down a little like a gentle arch.
+- **Choosing stays as it is:** point the controller (no arm reach needed, it is a pointer) and let go of the
+  button, or pull the trigger; the tap. Not on the hand.
+- **The PC menu is unchanged**, and nothing changes without VR: the curve and the following are only in the
+  VR drawing (`RadialMenu.renderInVr`, `VrPanel`). `VrLink` is not touched, so every Vivecraft version is
+  as before.
+- **To check in playtesting (Claude's choices):** how fast it follows, the still zone's size, how strongly it
+  curves (a bowl round your eyes), the arched caption.
+- **Tests (12 Dec 2026), all pass:** `vr` (Vivecraft 1.3.19 on its headset-less driver): the hand, aimed from
+  low at the side of the body at where an icon lies on the bowl (worked out in the test on its own), lands on
+  it 0.00 units off; a 6 degree look aside leaves the menu still (0.00 units); one tick after a 45 degree look
+  it has moved but is not in front yet (it glides); after half a second it is in front again (Skin 2.6 units
+  off), also looking 30 degrees up (Fireball 3.0 off) and after a 60 degree stick turn (Fireball 2.4 off);
+  then the rest of piece 10's checks (choosing, the tap, the fireball on the hand). `vrold`, the same through
+  the link for old Vivecraft versions: all pass. `radial` without Vivecraft: all 70 checks pass and the PC menu
+  looks as before. Not tested: a real headset, seated mode, shaders.
 
 ## New features
 
@@ -1128,7 +1149,7 @@ backup. The user picks the order of what is left.
    every legacy rebuilt, the stamina bar and the radial menu, the autotest harness in the new names.
 2. **Built, waiting for playtest (piece 2, 3 Dec 2026):** the radial menu's look, sound and icons (see
    "Specifics").
-3. **Left, in the order the user picks:** the VR menu following your look (end of piece 10); ability leveling and stamina growth, together (see "New
+3. **Left, in the order the user picks:** ability leveling and stamina growth, together (see "New
    features"); the Skin fix (below); stress and bestowal (with Telekinesis for everyone on joining);
    inhibitors; inheritance items and the other items; chimaera; blocks, loot and recipes; the help
    command, the README and the store descriptions; any change the user wants to a single legacy.

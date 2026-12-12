@@ -28,7 +28,6 @@ import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
 import net.scarab.lorienlegacies.network.Packets;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import org.joml.Vector2f;
 
 import java.util.ArrayList;
@@ -50,8 +49,8 @@ import java.util.Map;
  * the centre outward and closes back into the centre, quickly, and never holds up the controls: you can
  * choose while it opens, and the camera is free the moment R is let go. Choosing hums.
  *
- * <p>In VR (REBORN_PLAN.md, piece 10) the same menu hangs in the air in front of you (a {@link VrPanel}), not
- * on the HUD, and your main hand points at it. A quick tap of the key leaves it open, for controller buttons
+ * <p>In VR (REBORN_PLAN.md, pieces 10 and 11) the same menu hangs in the air in front of you (a {@link VrPanel}),
+ * not on the HUD, curved round your eyes and following your look, and your main hand points at it. A quick tap of the key leaves it open, for controller buttons
  * that cannot be held (Vivecraft's own button menu): then the trigger chooses and closes it, or on nothing just closes it.
  *
  * <p>Sizes are in "menu units" (GUI pixels before the menu is fitted to the screen).
@@ -115,8 +114,9 @@ public final class RadialMenu {
     /** VR: this opening's key press has not been let go yet; and the menu stays open without the key. */
     private static boolean firstPress;
     private static boolean staysOpen;
-    /** The menu is being drawn in the world (VR), not on the screen. */
-    private static boolean inWorld;
+    /** While the menu is drawn in the world (VR), not on the screen: the panel it is bent onto. */
+    @Nullable
+    private static VrPanel.Curve world;
 
     private RadialMenu() {
     }
@@ -274,6 +274,9 @@ public final class RadialMenu {
             close();
             return;
         }
+        if (isVisible() && Vr.active()) {
+            PANEL.follow();
+        }
         if (keyDown && !open) {
             open = true;
             openedAt = Util.getMillis();
@@ -371,6 +374,11 @@ public final class RadialMenu {
         movePointer(entry.x(), entry.y());
     }
 
+    /** Where the pointer is, in menu units (tests). */
+    public static Vector2f pointer() {
+        return new Vector2f((float) pointerX, (float) pointerY);
+    }
+
     @Nullable
     public static Entry hovered() {
         return hovered;
@@ -432,7 +440,10 @@ public final class RadialMenu {
         endDrawing();
     }
 
-    /** VR: in the world, in front of the player; drawn over everything, once for each eye (and mirror). */
+    /**
+     * VR: in the world, in front of the player, curved round the eyes; drawn over everything, once for each eye (and
+     * mirror). The menu is drawn in its own units and bent onto the panel point by point ({@link VrPanel.Curve}).
+     */
     public static void renderInVr(WorldRenderContext context) {
         Minecraft mc = Minecraft.getInstance();
         if (!isVisible() || mc.player == null || !Vr.active()) {
@@ -440,31 +451,31 @@ public final class RadialMenu {
         }
         Layout layout = layout(Legacies.data(mc.player));
         float unit = Math.min(VR_UNIT, VR_REACH / layout.extent());
-        Matrix4f panel = PANEL.matrix(context.camera().getPosition(), unit);
-        if (panel == null) {
+        VrPanel.Curve curve = PANEL.curve(context.camera().getPosition(), context.matrixStack().last().pose(), unit, context.tickDelta());
+        if (curve == null) {
             return;
         }
         if (open && Vr.ownEyes()) {
-            pointWithHand(layout, unit);
+            pointWithHand(layout, curve);
         }
         mc.renderBuffers().bufferSource().endBatch();
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        PoseStack pose = g.pose();
-        pose.mulPoseMatrix(context.matrixStack().last().pose());
-        pose.mulPoseMatrix(panel);
-        inWorld = true;
+        world = curve;
         RenderSystem.disableCull();
-        float whole = drawMenu(g, mc, layout);
-        pose.translate(0.0F, -layout.extent() - CAPTION_ROOM * VR_TEXT + 2.0F, 0.0F);
-        drawCaption(g, mc.font, Legacies.data(mc.player), layout, whole);
-        RenderSystem.enableCull();
-        inWorld = false;
+        try {
+            float whole = drawMenu(g, mc, layout);
+            g.pose().translate(0.0F, -layout.extent() - CAPTION_ROOM * VR_TEXT + 2.0F, 0.0F);
+            drawCaption(g, mc.font, Legacies.data(mc.player), layout, whole);
+        } finally {
+            RenderSystem.enableCull();
+            world = null;
+        }
         endDrawing();
     }
 
-    private static void pointWithHand(Layout layout, float unit) {
+    private static void pointWithHand(Layout layout, VrPanel.Curve curve) {
         Entry before = hovered;
-        Vector2f at = PANEL.pointedAt(unit);
+        Vector2f at = curve.pointedAt(Vr.hand(InteractionHand.MAIN_HAND));
         pointing = at != null && at.length() < layout.extent() * VR_POINTING;
         movePointer(pointing ? at.x : 0.0, pointing ? at.y : 0.0);
         if (hovered != null && !hovered.equals(before)) {
@@ -606,7 +617,7 @@ public final class RadialMenu {
                 centred(g, font, lines.get(1), 11, alphaColor(0xC8D0DE, whole));
             }
         } else if (hovered == null || !open) {
-            centred(g, font, Component.translatable(inWorld ? "menu.lorienlegacies.hint.vr" : "menu.lorienlegacies.hint"), 0, alphaColor(0x9AA4B8, whole));
+            centred(g, font, Component.translatable(world != null ? "menu.lorienlegacies.hint.vr" : "menu.lorienlegacies.hint"), 0, alphaColor(0x9AA4B8, whole));
         } else {
             Ability ability = hovered.ability();
             centred(g, font, hovered.name().copy().withStyle(ChatFormatting.BOLD), 0, alphaColor(hovered.legacy().color, whole));
@@ -631,7 +642,7 @@ public final class RadialMenu {
 
     /** A line of text centred on x 0. */
     private static void centred(GuiGraphics g, Font font, Component line, int y, int color) {
-        if (!inWorld) {
+        if (world == null) {
             g.drawCenteredString(font, line, 0, y, color);
             return;
         }
@@ -646,17 +657,17 @@ public final class RadialMenu {
     }
 
     private static void text(GuiGraphics g, Font font, String text, int x, int y, int color, boolean shadow) {
-        if (inWorld) {
+        if (world != null) {
             seenThrough(g, font, Component.literal(text), x, y, color, shadow);
         } else {
             g.drawString(font, text, x, y, color, shadow);
         }
     }
 
-    /** Text in the world, over whatever is in front of it (the screen's own text hides behind things). */
+    /** Text in the world, bent onto the panel, over whatever is in front of it (the screen's own text hides behind things). */
     private static void seenThrough(GuiGraphics g, Font font, Component text, int x, int y, int color, boolean shadow) {
         MultiBufferSource.BufferSource buffers = g.bufferSource();
-        font.drawInBatch(text, x, y, color, shadow, g.pose().last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+        font.drawInBatch(text, x, y, color, shadow, g.pose().last().pose(), world.bend(buffers), Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
         buffers.endBatch();
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
@@ -671,7 +682,12 @@ public final class RadialMenu {
         pose.pushPose();
         pose.translate(x, y, 0.0F);
         pose.scale(size / textureSize, size / textureSize, 1.0F);
-        g.blit(texture, -textureSize / 2, -textureSize / 2, 0, 0, textureSize, textureSize, textureSize, textureSize);
+        if (world != null) {
+            float half = textureSize / 2.0F;
+            world.blit(pose.last().pose(), texture, -half, -half, half, half);
+        } else {
+            g.blit(texture, -textureSize / 2, -textureSize / 2, 0, 0, textureSize, textureSize, textureSize, textureSize);
+        }
         pose.popPose();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     }

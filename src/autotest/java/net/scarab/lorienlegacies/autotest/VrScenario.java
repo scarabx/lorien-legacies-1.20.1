@@ -20,6 +20,7 @@ import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
 import org.joml.Quaternionf;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import java.lang.reflect.Array;
@@ -37,6 +38,10 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 final class VrScenario {
     private static VrPose thrownFrom;
     private static Field oldLink;
+    /** Where the test driver's head looks, in the room (degrees). */
+    private static float headYaw;
+    private static float headPitch;
+    private static Vector2f pointerBefore;
 
     private VrScenario() {
     }
@@ -76,17 +81,65 @@ final class VrScenario {
         move(0, 0.22, 1.4, -0.5, 0.0F, 20.0F);
     }
 
-    /** Points the hand, held level, at (x, y) of the menu's units. */
-    private static void pointAt(Minecraft mc, double x, double y) {
+    private static void turnHead(float yaw, float pitch) {
+        headYaw = yaw;
+        headPitch = pitch;
+        move(2, 0, 1.62, 0, yaw, pitch);
+    }
+
+    private static double unit(Minecraft mc) {
         double extent = RadialMenu.layout(Legacies.data(mc.player)).outerRadius() + RadialMenu.OUTER_SIZE / 2.0 + 6.0;
-        double unit = Math.min(RadialMenu.VR_UNIT, RadialMenu.VR_REACH / extent);
-        move(0, x * unit, 1.62 - y * unit, -0.3, 0.0F, 0.0F);
+        return Math.min(RadialMenu.VR_UNIT, RadialMenu.VR_REACH / extent);
+    }
+
+    /**
+     * Points the hand, from low at the right of the body, at (x, y) of the menu's units: the menu in front of where
+     * the head looks, wrapped on a bowl 1.2 blocks round the eyes (worked out here on its own, to check VrPanel).
+     */
+    private static void pointAt(Minecraft mc, double x, double y) {
+        double unit = unit(mc);
+        double yaw = Math.toRadians(headYaw);
+        double pitch = Math.toRadians(headPitch);
+        Vec3 forward = new Vec3(-Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), -Math.cos(pitch) * Math.cos(yaw));
+        Vec3 right = new Vec3(Math.cos(yaw), 0.0, -Math.sin(yaw));
+        Vec3 up = right.cross(forward);
+        double across = Math.hypot(x, y) * unit;
+        double angle = across / 1.2;
+        Vec3 way = across < 1.0E-6 ? forward : forward.scale(Math.cos(angle))
+                .add(right.scale(x * unit / across * Math.sin(angle)))
+                .add(up.scale(-y * unit / across * Math.sin(angle)));
+        Vec3 target = new Vec3(0.0, 1.62, 0.0).add(way.scale(1.2));
+        Vec3 hand = new Vec3(0.22, 1.35, -0.3);
+        Vec3 aim = target.subtract(hand).normalize();
+        move(0, hand.x, hand.y, hand.z, (float) Math.toDegrees(Math.atan2(-aim.x, -aim.z)), (float) Math.toDegrees(Math.asin(aim.y)));
+    }
+
+    private static RadialMenu.Entry entry(Minecraft mc, Ability ability) {
+        return RadialMenu.layout(Legacies.data(mc.player)).entries().stream()
+                .filter(e -> e.ability() == ability).findFirst().orElseThrow();
     }
 
     private static void pointAt(Minecraft mc, Ability ability) {
-        RadialMenu.Entry entry = RadialMenu.layout(Legacies.data(mc.player)).entries().stream()
-                .filter(e -> e.ability() == ability).findFirst().orElseThrow();
+        RadialMenu.Entry entry = entry(mc, ability);
         pointAt(mc, entry.x(), entry.y());
+    }
+
+    /** The hand is on this ability, and the pointer within a few units of its middle. */
+    private static void onIcon(Minecraft mc, String what, Ability ability) {
+        RadialMenu.Entry entry = entry(mc, ability);
+        float off = RadialMenu.pointer().distance(entry.x(), entry.y());
+        check(what + ": the hand is on " + ability.displayName().getString() + " (" + hovered() + ", the pointer " + fmt(off) + " units off its middle)",
+                RadialMenu.hovered() != null && RadialMenu.hovered().ability() == ability && off < 8.0F);
+    }
+
+    private static void turnTheWorld(float degrees) {
+        try {
+            Object settings = get(holder(), "vrSettings");
+            Field rotation = settings.getClass().getField("worldRotation");
+            rotation.setFloat(settings, rotation.getFloat(settings) + degrees);
+        } catch (ReflectiveOperationException e) {
+            fail("turning with the stick: " + e);
+        }
     }
 
     private static void eyeShot(Minecraft mc, String name) {
@@ -157,7 +210,7 @@ final class VrScenario {
                     head.position().distanceTo(mc.player.position().add(0, 1.62, 0)) < 0.5);
             check("the head faces level", Math.abs(head.forward().y) < 0.05 && head.up().y > 0.99);
             restHand();
-            move(2, 0, 1.62, 0, 0.0F, 0.0F);
+            turnHead(0.0F, 0.0F);
         });
 
         // --- the menu: held, pointed at, let go
@@ -172,23 +225,51 @@ final class VrScenario {
         });
         step("vr: point at Fireball", 0, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));
         step("vr: on Fireball", 6, mc -> {
-            check("the hand points at Fireball (" + hovered() + ")", RadialMenu.hovered() != null && RadialMenu.hovered().ability() == Ability.LUMEN_FIREBALL);
+            onIcon(mc, "pointing at the curved menu", Ability.LUMEN_FIREBALL);
             eyeShot(mc, "vr_2_menu_fireball");
         });
         step("vr: point far off", 0, mc -> move(0, 0.3, 1.2, -0.3, -80.0F, 0.0F));
         step("vr: far off", 6, mc -> check("pointing far off is on nothing (" + hovered() + ")", RadialMenu.hovered() == null));
-        // the head turns: the menu stays where it opened
-        step("vr: turn the head", 0, mc -> {
-            move(2, 0, 1.62, 0, 25.0F, 0.0F);
-            pointAt(mc, Ability.PONDUS_SKIN);
+        // a small look aside: the menu stays where it is (the still zone)
+        step("vr: point at Skin", 0, mc -> pointAt(mc, Ability.PONDUS_SKIN));
+        step("vr: on Skin", 4, mc -> {
+            onIcon(mc, "before the look aside", Ability.PONDUS_SKIN);
+            pointerBefore = RadialMenu.pointer();
+            turnHead(6.0F, 0.0F);
         });
-        step("vr: the head turned", 6, mc -> {
-            check("the menu stays put as the head turns: the hand is on Skin (" + hovered() + ")",
-                    RadialMenu.hovered() != null && RadialMenu.hovered().ability() == Ability.PONDUS_SKIN);
-            eyeShot(mc, "vr_3_menu_head_turned");
-            move(2, 0, 1.62, 0, 0.0F, 0.0F);
+        step("vr: looked a little aside", 10, mc -> check("a small look aside leaves the menu where it is (the pointer moved "
+                + fmt(RadialMenu.pointer().distance(pointerBefore)) + " units)", RadialMenu.pointer().distance(pointerBefore) < 1.0F));
+        // a big look aside: the menu comes along and is in front again
+        step("vr: look far aside", 0, mc -> turnHead(45.0F, 0.0F));
+        step("vr: just after", 1, mc -> check("it glides, it does not jump: one tick after a big look aside it is not in front yet (the pointer moved "
+                + fmt(RadialMenu.pointer().distance(pointerBefore)) + " units)", RadialMenu.pointer().distance(pointerBefore) > 5.0F));
+        step("vr: looked far aside", 9, mc -> {
+            pointAt(mc, Ability.PONDUS_SKIN);
+            eyeShot(mc, "vr_3_menu_followed_the_head");
+        });
+        step("vr: in front again", 3, mc -> onIcon(mc, "the menu came along with the head (pointing where Skin is in front of the head)", Ability.PONDUS_SKIN));
+        // looking up: it comes along up too
+        step("vr: look up", 0, mc -> turnHead(45.0F, 30.0F));
+        step("vr: looked up", 10, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));
+        step("vr: up with it", 3, mc -> {
+            onIcon(mc, "the menu came along up", Ability.LUMEN_FIREBALL);
+            eyeShot(mc, "vr_3_menu_looking_up");
+        });
+        // turning with the stick (Vivecraft turns the world round you): it comes along too
+        step("vr: look level", 0, mc -> turnHead(0.0F, 0.0F));
+        step("vr: level", 10, mc -> pointerBefore = new Vector2f(Vr.head().forward().x, Vr.head().forward().z));
+        step("vr: turn with the stick", 0, mc -> turnTheWorld(60.0F));
+        step("vr: turned", 10, mc -> {
+            Vector3f now = Vr.head().forward();
+            float turned = (float) Math.toDegrees(Math.abs(Math.atan2(now.x * pointerBefore.y - now.z * pointerBefore.x, now.x * pointerBefore.x + now.z * pointerBefore.y)));
+            check("the stick turned the player (" + fmt(turned) + " degrees)", Math.abs(turned - 60.0F) < 5.0F);
             pointAt(mc, Ability.LUMEN_FIREBALL);
         });
+        step("vr: after the stick", 3, mc -> {
+            onIcon(mc, "the menu came along with the stick turn", Ability.LUMEN_FIREBALL);
+            turnTheWorld(-60.0F);
+        });
+        step("vr: back", 10, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));
         step("vr: let go of the key", 6, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
         step("vr: the menu is shut", 2, mc -> check("letting go shuts the menu", !RadialMenu.isOpen()));
         waitUntil("vr: letting go on Fireball chose it", 60, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL));

@@ -204,6 +204,13 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **In VR the player's rotation is NOT where they look**: Vivecraft turns the player towards the hand's crosshair
   (which is why thrown balls fly where the hand points). Where they look is `Vr.head()`.
 - **Vivecraft feeds its hand's turning into `MouseHandler.accumulatedDX/DY`**: the menu ignores mouse movement in VR.
+- **The VR menu (`VrPanel`) follows the look in the game tick, smoothed by the partial tick, never per draw:**
+  the world is drawn per eye (and mirror) in one frame, and moving it per draw would put it somewhere else for
+  each eye. Its curve cannot be a matrix (a matrix keeps flat things flat): the menu is drawn in its own units
+  and every point is bent onto the bowl (`Curve.place`): text through a `VertexConsumer` that bends what goes
+  through it, pictures cut into pieces (`Curve.blit`) so big ones bend too. It is wrapped from its middle
+  outward (the same angle along the bowl as the distance from the middle), which keeps the rings round;
+  straight lines away from the middle (the caption) arch a little.
 - **VR tests need no headset:** Vivecraft's NullVR driver (`-Pvivecraft=<jar>`, scenario `vr`), its devices moved by
   reflection. The eye's picture is `vrRenderer.framebufferEye`, not the main target. The jar goes in the test
   game's `mods` folder: as a Gradle dependency Loom strips the libraries inside it and the game does not start.
