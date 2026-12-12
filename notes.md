@@ -226,9 +226,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_11_19_00 - changes in f57c123..3456967
+26_12_12_10_33 - changes in 3456967..5bcf111
 
-Documentation only, no code changes. BACKUP_PROTOCOL.md: the friendly changelog is written only for CurseForge and Modrinth (store-page/release-notes-<ver>.md) and never goes into a backup's or release folder's changelog.md.
+- VR with Vivecraft: the radial menu curves round you like a bowl at arm's length instead of hanging flat like a poster, every icon facing you, its circles still round.
+- VR with Vivecraft: the menu follows where you look, by head or by stick, up and down too: it glides after you and is in front again in about a quarter of a second; a small look aside (under 10 degrees) leaves it still, so the icons do not slide away while you look over them.
+- Choosing stays the same: point the controller and let go of the button, or pull the trigger; the tap.
+- The PC menu is unchanged, and nothing changes without VR.
+- Tested without a headset on Vivecraft 1.3.19's own driver (pointing at the curved menu, the still zone, following the head sideways and up, following a stick turn, then all of the earlier VR checks), the same through the link for older Vivecraft versions, and the PC menu without Vivecraft. Not yet tested in a real headset.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
