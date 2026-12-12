@@ -13,6 +13,7 @@ import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.client.LorienLegaciesClient;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.client.vr.Vr;
+import net.scarab.lorienlegacies.client.vr.VrPanel;
 import net.scarab.lorienlegacies.client.vr.VrPose;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -42,6 +43,12 @@ final class VrScenario {
     private static float headYaw;
     private static float headPitch;
     private static Vector2f pointerBefore;
+    private static Vector3f facingBefore;
+    private static VrPanel testPanel;
+    private static float slowYaw;
+    private static int stopped;
+    private static int longestStop;
+    private static boolean moving;
 
     private VrScenario() {
     }
@@ -93,8 +100,8 @@ final class VrScenario {
     }
 
     /**
-     * Points the hand, from low at the right of the body, at (x, y) of the menu's units: the menu in front of where
-     * the head looks, wrapped on a bowl 1.2 blocks round the eyes (worked out here on its own, to check VrPanel).
+     * Points the hand, from low at the right of the body, at (x, y) of the menu's units: the menu flat, 1.2 blocks in
+     * front of where the head looks (worked out here on its own, to check VrPanel).
      */
     private static void pointAt(Minecraft mc, double x, double y) {
         double unit = unit(mc);
@@ -103,12 +110,7 @@ final class VrScenario {
         Vec3 forward = new Vec3(-Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), -Math.cos(pitch) * Math.cos(yaw));
         Vec3 right = new Vec3(Math.cos(yaw), 0.0, -Math.sin(yaw));
         Vec3 up = right.cross(forward);
-        double across = Math.hypot(x, y) * unit;
-        double angle = across / 1.2;
-        Vec3 way = across < 1.0E-6 ? forward : forward.scale(Math.cos(angle))
-                .add(right.scale(x * unit / across * Math.sin(angle)))
-                .add(up.scale(-y * unit / across * Math.sin(angle)));
-        Vec3 target = new Vec3(0.0, 1.62, 0.0).add(way.scale(1.2));
+        Vec3 target = new Vec3(0.0, 1.62, 0.0).add(forward.scale(1.2)).add(right.scale(x * unit)).add(up.scale(-y * unit));
         Vec3 hand = new Vec3(0.22, 1.35, -0.3);
         Vec3 aim = target.subtract(hand).normalize();
         move(0, hand.x, hand.y, hand.z, (float) Math.toDegrees(Math.atan2(-aim.x, -aim.z)), (float) Math.toDegrees(Math.asin(aim.y)));
@@ -225,7 +227,7 @@ final class VrScenario {
         });
         step("vr: point at Fireball", 0, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));
         step("vr: on Fireball", 6, mc -> {
-            onIcon(mc, "pointing at the curved menu", Ability.LUMEN_FIREBALL);
+            onIcon(mc, "pointing at the menu", Ability.LUMEN_FIREBALL);
             eyeShot(mc, "vr_2_menu_fireball");
         });
         step("vr: point far off", 0, mc -> move(0, 0.3, 1.2, -0.3, -80.0F, 0.0F));
@@ -239,15 +241,62 @@ final class VrScenario {
         });
         step("vr: looked a little aside", 10, mc -> check("a small look aside leaves the menu where it is (the pointer moved "
                 + fmt(RadialMenu.pointer().distance(pointerBefore)) + " units)", RadialMenu.pointer().distance(pointerBefore) < 1.0F));
-        // a big look aside: the menu comes along and is in front again
+        // how it follows, frame by frame: a panel of its own, given exact frame times (100 a second)
+        step("vr: a test panel", 0, mc -> {
+            testPanel = new VrPanel();
+            testPanel.placeInFront();
+            turnHead(6.0F + 45.0F, 0.0F);
+        });
+        step("vr: follow frame by frame", 2, mc -> {
+            Vector3f look = Vr.head().forward();
+            float start = (float) Math.toDegrees(testPanel.facing().angle(look));
+            float[] off = new float[101];
+            for (int frame = 0; frame <= 100; frame++) {
+                testPanel.follow(1000.0 + frame * 0.2); // 0.2 ticks: a hundredth of a second
+                off[frame] = (float) Math.toDegrees(testPanel.facing().angle(look));
+            }
+            float first = start - off[1];
+            float third = off[2] - off[3];
+            boolean steady = true;
+            for (int frame = 1; frame <= 100; frame++) {
+                steady &= off[frame] <= off[frame - 1] + 0.05F; // an angle this small reads a few hundredths off
+            }
+            check("frame by frame, a " + fmt(start) + " degree look: it sets off gently (" + fmt(first) + " degrees in the first hundredth of a second, "
+                    + fmt(third) + " in the third), after a twentieth " + fmt(start - off[5]) + " turned (was 20), never back or past the look", first < third && start - off[5] < 12.0F && steady);
+            check("...in front again: " + fmt(off[33]) + " degrees off after a third of a second, " + fmt(off[100]) + " after a second", off[33] < 2.5F && off[100] < 0.1F);
+        });
+        // a big look aside, in the game: the menu comes along and is in front again
         step("vr: look far aside", 0, mc -> turnHead(45.0F, 0.0F));
-        step("vr: just after", 1, mc -> check("it glides, it does not jump: one tick after a big look aside it is not in front yet (the pointer moved "
-                + fmt(RadialMenu.pointer().distance(pointerBefore)) + " units)", RadialMenu.pointer().distance(pointerBefore) > 5.0F));
         step("vr: looked far aside", 9, mc -> {
+            float left = (float) Math.toDegrees(RadialMenu.vrFacing().angle(Vr.head().forward()));
+            check("half a second after, it faces where the head looks (" + fmt(left) + " degrees off)", left < 1.5F);
             pointAt(mc, Ability.PONDUS_SKIN);
             eyeShot(mc, "vr_3_menu_followed_the_head");
         });
         step("vr: in front again", 3, mc -> onIcon(mc, "the menu came along with the head (pointing where Skin is in front of the head)", Ability.PONDUS_SKIN));
+        // a slow, steady head turn: once it follows, it keeps following, never stopping and setting off again
+        step("vr: start a slow turn", 0, mc -> {
+            slowYaw = 45.0F;
+            stopped = 0;
+            longestStop = 0;
+            moving = false;
+            facingBefore = RadialMenu.vrFacing();
+        });
+        repeat("vr: turning slowly", 120, mc -> {
+            slowYaw += 0.25F;
+            turnHead(slowYaw, 0.0F);
+            Vector3f now = RadialMenu.vrFacing();
+            float moved = (float) Math.toDegrees(now.angle(facingBefore));
+            facingBefore = now;
+            stopped = moving && moved < 0.03F ? stopped + 1 : 0;
+            longestStop = Math.max(longestStop, stopped);
+            moving |= moved > 0.1F;
+        });
+        step("vr: turned slowly", 2, mc -> {
+            float behind = (float) Math.toDegrees(RadialMenu.vrFacing().angle(Vr.head().forward()));
+            check("a slow, steady head turn (5 degrees a second): once it follows, the menu never stops and sets off again (longest stop "
+                    + longestStop + " ticks) and keeps up (" + fmt(behind) + " degrees behind)", moving && longestStop < 3 && behind < 2.5F);
+        });
         // looking up: it comes along up too
         step("vr: look up", 0, mc -> turnHead(45.0F, 30.0F));
         step("vr: looked up", 10, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));

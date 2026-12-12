@@ -17,7 +17,8 @@ tested and playtested: "I'm happy with how the fireballs work and look" (the use
 fireballs char the ground too) is built and tested (5 Dec 2026, with piece 8's Regeneras fix), waiting for the user's playtest. Piece 10 (VR with
 Vivecraft: the menu in front of you, the fireball on the real hand) is built, tested and
 playtested in VR: "First time correct ... everything works" (the user, 11 Dec 2026); piece 11 (the VR menu curved round you and following
-your look) is built and tested without a headset (12 Dec 2026), waiting for the user's playtest in VR; ability leveling
+your look) is built and playtested: the following is right, the curve is taken out again and the following made
+completely smooth (12 Dec 2026), waiting for the user's playtest of that; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -940,6 +941,31 @@ the look direction once, as the menu opened, and kept it; only the position foll
   then the rest of piece 10's checks (choosing, the tap, the fireball on the hand). `vrold`, the same through
   the link for old Vivecraft versions: all pass. `radial` without Vivecraft: all 70 checks pass and the PC menu
   looks as before. Not tested: a real headset, seated mode, shaders.
+
+**The user's playtest (12 Dec 2026):** "everything works. It follows you, it is smooth, it is curved ... I realized
+curving is not needed. Remove a curve and make it how it was. Just keep the follow your look, and then the angles of
+when it should follow your look and all that is correct and fine, and it is smooth, but it is a bit too jerky ... When
+I move it a bit, it jerks that way and is then smooth ... So fix the jerky, make it completely smooth, and remove the
+curve, not needed."
+
+**Changed after it (12 Dec 2026):**
+- **The curve is gone:** the menu is the flat panel of piece 10 again (and the caption straight), still following.
+- **Why it jerked, and the fix (Claude's reading of "jerks that way and is then smooth"):** (1) crossing the still
+  zone, the menu set off at full speed at once (45% of the way in the first twentieth of a second), then slowed:
+  now it follows like a weight on a soft spring (critically damped), setting off gently, speeding up and slowing
+  down again, never overshooting; (2) on a slow head turn it caught up, stopped, waited for the next 10 degrees and
+  set off again, in steps: now, once it follows, it keeps following until the head and the menu have both come
+  to rest; (3) it moved 20 times a second and was blended between: now it moves every frame (once per frame, so
+  both eyes still see it in one place). The still zone (10 degrees) is unchanged; it is in front again in about a
+  third of a second (was a quarter), because it now starts gently.
+- **Tests (12 Dec 2026), all pass:** `vr`: a panel of its own given exact frame times (100 a second) after a 45
+  degree look: it sets off gently (0.41 degrees in the first hundredth of a second, 1.61 in the third; 7.4 after a
+  twentieth, where it jumped 20 before), never moves back or past the look, is 1.7 degrees off after a third of a
+  second and 0.00 after a second; in the game: a 6 degree look leaves it still, after a 45 degree look it faces the
+  head (0.03 off) and the hand lands on Skin 0.01 units off; a slow, steady head turn (5 degrees a second, 6 s):
+  once it follows it never stops and sets off again (0 ticks stopped) and keeps up (0.23 degrees behind); looking
+  up and a 60 degree stick turn: the hand lands on Fireball; the pictures show the flat menu again; then the rest
+  of piece 10's checks. `vrold`: all pass. `radial` without Vivecraft: all 70 checks pass. Not tested: a real headset.
 
 ## New features
 

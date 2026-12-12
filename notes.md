@@ -204,13 +204,13 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **In VR the player's rotation is NOT where they look**: Vivecraft turns the player towards the hand's crosshair
   (which is why thrown balls fly where the hand points). Where they look is `Vr.head()`.
 - **Vivecraft feeds its hand's turning into `MouseHandler.accumulatedDX/DY`**: the menu ignores mouse movement in VR.
-- **The VR menu (`VrPanel`) follows the look in the game tick, smoothed by the partial tick, never per draw:**
-  the world is drawn per eye (and mirror) in one frame, and moving it per draw would put it somewhere else for
-  each eye. Its curve cannot be a matrix (a matrix keeps flat things flat): the menu is drawn in its own units
-  and every point is bent onto the bowl (`Curve.place`): text through a `VertexConsumer` that bends what goes
-  through it, pictures cut into pieces (`Curve.blit`) so big ones bend too. It is wrapped from its middle
-  outward (the same angle along the bowl as the distance from the middle), which keeps the rings round;
-  straight lines away from the middle (the caption) arch a little.
+- **The VR menu (`VrPanel`) moves once per frame, never per draw:** the world is drawn per eye (and mirror) in one
+  frame, and moving it per draw would put it somewhere else for each eye. `follow` gets the tick count plus the
+  partial tick, the same for every draw of a frame, and moves only on a new value. Not in the game tick: moving 20
+  times a second and blending between showed as jerks (the user's playtest, 12 Dec 2026). It follows on a critically
+  damped spring (smooth from a standstill, no overshoot) and stops only once the head and it are both at rest:
+  stopping as soon as it caught up made a slow head turn into steps. A curve round the eyes was tried and taken
+  out again at the user's wish (piece 11).
 - **VR tests need no headset:** Vivecraft's NullVR driver (`-Pvivecraft=<jar>`, scenario `vr`), its devices moved by
   reflection. The eye's picture is `vrRenderer.framebufferEye`, not the main target. The jar goes in the test
   game's `mods` folder: as a Gradle dependency Loom strips the libraries inside it and the game does not start.
