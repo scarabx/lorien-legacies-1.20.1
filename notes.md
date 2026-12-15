@@ -226,12 +226,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_12_11_39 - changes in 5bcf111..cc6e757
+26_12_15_11_32 - changes in cc6e757..393e364
 
-- VR with Vivecraft: the radial menu is flat again (the curve is taken out, after the user's playtest); it still follows where you look.
-- VR with Vivecraft: following is completely smooth: the menu sets off gently on a soft spring instead of jumping off at full speed, moves every frame instead of 20 times a second, and on a slow head turn keeps following instead of stopping and setting off again. The 10 degree still zone is unchanged; it is in front again in about a third of a second.
-- The PC menu is unchanged, and nothing changes without VR.
-- Tested without a headset on Vivecraft 1.3.19's own driver (the following frame by frame with exact times, the still zone, a big look aside, a slow steady head turn, looking up, a stick turn, choosing, then the earlier VR checks), the same through the link for older Vivecraft versions, and the PC menu without Vivecraft. Not yet tested in a real headset.
+Backups are no longer made read-only. Since OneDrive's update of 2 December 2026 the read-only mark stuck, so backups could no longer be moved or deleted in Finder (it asked for the password, then said the item needed to be downloaded first). tools/backup.sh no longer runs chmod -R a-w on a new backup, and BACKUP_PROTOCOL.md step 3 (and CLAUDE.md, where it mentioned it) now say never to make a backup read-only. No mod code changed.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
