@@ -226,9 +226,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_15_12_19 - changes in 393e364..0d19cff
+26_12_15_20_08 - changes in 0d19cff..bf36e94
 
-- New rule for every mod: websites are done only through the user's own Chrome extension, never the built-in browser; when it is not ready, stop and tell the user.
+- New rule for every mod: every store page (CurseForge and Modrinth) ends with the AI sentence in bold, and Modrinth also gets the AI disclosure.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
