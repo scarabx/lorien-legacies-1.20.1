@@ -30,6 +30,12 @@ The commit that only records a backup's changelog never triggers another backup.
   that group, or open the groups already in Chrome if that can be done. Never carry on in another browser instead. **More than
   one Chrome can be connected** (2026-12-15: "Browser 2" came up signed out, "Browser 1" was the user's): check with
   `list_connected_browsers` and `select_browser` the one where the user is signed in.
+- **Every store page ends with the AI sentence, and Modrinth also gets the AI disclosure** (the user, 2026-12-15: "always
+  at the bottom of my mod description have the AI disclosure sentence"). The last line of every mod's description, on CurseForge
+  AND on Modrinth, is, in bold: **Made with AI. Vision and ideas are mine.** It matters most on CurseForge, which has no AI
+  disclosure of its own, so the sentence is the only one there. On Modrinth it is in the description too, and the project's
+  Disclosures settings have "Contains AI-generated content" on, with Code, Assets and Text ticked and the same sentence as the
+  explanation (first done for CH: Rover, 2026-12-15). A new project or a rewritten description keeps both; never drop the line.
 - **Rules and decisions are never kept only in Claude's memory** (the user, 2026-11-28). Anything important - a
   standing instruction, a rule, a decision, a hard-won gotcha - is written into the project files: a rule for
   every mod into this section of EVERY mod's `CLAUDE.md`, a rule for one mod into that mod's own `CLAUDE.md`,
