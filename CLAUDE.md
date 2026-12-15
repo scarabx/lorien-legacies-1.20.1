@@ -8,7 +8,7 @@ This has been broken before and cost real rework; it applies to every mod, every
 
 **After every commit AND push, back the project up automatically - do not ask.** Follow this project's own `BACKUP_PROTOCOL.md`
 ("Automatic backup after every push" and "Safe writing into OneDrive"):
-write straight into the OneDrive folders, add-only, hidden temp name then rename, changelog last, read-only.
+write straight into the OneDrive folders, add-only, hidden temp name then rename, changelog last, never read-only.
 The commit that only records a backup's changelog never triggers another backup. My own `git push` is always written `CLAUDE_COMMIT=1 git push` (the repo's pre-push hook skips those and I run the protocol myself); pushes you make by hand are backed up by that hook (`tools/install-hooks.sh`).
 
 ## Rules for every mod (this section is the same in every mod's CLAUDE.md)

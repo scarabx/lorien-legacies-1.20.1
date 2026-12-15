@@ -52,8 +52,8 @@ project's own script and hook since 28 November 2026):
   `tools/install-hooks.sh` once to install this repository's hook. `DRY_RUN=1 tools/backup.sh` prints what a
   backup would do without writing anything.
 
-**Safe writing into OneDrive - a finished backup must never be a half-finished one, and must be hard
-to modify by accident.** The user is afraid of accidentally opening, editing or deleting a backup
+**Safe writing into OneDrive - a finished backup must never be a half-finished one.**
+The user is afraid of accidentally opening, editing or deleting a backup
 that is still being written or that he has since started to trust. So every backup is written like
 this:
 
@@ -62,11 +62,12 @@ this:
    everything for that folder into it. A `.tmp_` folder is the signal "still being written".
 2. **Write the changelog LAST.** `changelog.md` (zip folder) or `notes.md` (notes folder) is the
    completion marker. A folder without it is an unfinished run.
-3. **Make it read-only:** `chmod -R a-w` on the temp folder, so Finder refuses edits and warns before
-   deleting. **But OneDrive does not keep it** (found 28 Nov 2026): within about two seconds of syncing it resets
-   every file and folder to `rwx------`, so a backup in OneDrive is never actually read-only (the 11:30, 15:35 and
-   19:00 backups of that day all show it). Still do the step; what protects a backup is the add-only rule itself -
-   never overwrite, rename or delete anything in OneDrive except Claude's own `.tmp_` folder rename in step 4.
+3. **Never make it read-only** (the user, 15 Dec 2026). This step used to run `chmod -R a-w` on the temp
+   folder. Until 2 Dec 2026 OneDrive reset that within seconds, so it never held; OneDrive's update of 2 Dec 2026
+   made it stick, and a read-only folder in OneDrive cannot be moved or deleted in Finder (it asks for the password,
+   then fails with "needs to be downloaded first"). The user must be able to move and delete backups. What
+   protects a backup is the add-only rule itself - never overwrite, rename or delete anything in OneDrive except
+   Claude's own `.tmp_` folder rename in step 4.
 4. **Only then rename** `.tmp_<stamp>` to `<stamp>` with `mv` (refuse if the target exists). Renaming
    Claude's own just-created temp folder is the only rename of Claude's own work; nothing the user
    made is ever renamed.

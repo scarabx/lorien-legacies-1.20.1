@@ -142,13 +142,13 @@ for attempt in 1 2; do
 done
 [ "$stable" = yes ] || fail "the project kept changing while zipping; nothing was written to OneDrive"
 
-# 5. write into OneDrive: hidden temp folder, changelog last, read-only, then rename
+# 5. write into OneDrive: hidden temp folder, changelog last, then rename (never read-only: BACKUP_PROTOCOL.md step 3)
 mkdir "$ZD/.tmp_$S" || fail "cannot create the temp folder in Mod backups"
 cp -n "$T/$proj.zip" "$ZD/.tmp_$S/" && printf '%s\n' "$CL" > "$ZD/.tmp_$S/changelog.md" \
-  && chmod -R a-w "$ZD/.tmp_$S" && mv "$ZD/.tmp_$S" "$ZD/$S" || fail "could not finish the zip folder (left as .tmp_$S)"
+  && mv "$ZD/.tmp_$S" "$ZD/$S" || fail "could not finish the zip folder (left as .tmp_$S)"
 mkdir "$ND/.tmp_$S" || fail "cannot create the temp folder in Claude backups"
 { [ ! -f CLAUDE.md ] || cp -pn CLAUDE.md "$ND/.tmp_$S/"; } && { [ ! -f notes.md ] || cp -pn notes.md "$ND/.tmp_$S/"; } \
-  && chmod -R a-w "$ND/.tmp_$S" && mv "$ND/.tmp_$S" "$ND/$S" || fail "could not finish the notes folder (left as .tmp_$S)"
+  && mv "$ND/.tmp_$S" "$ND/$S" || fail "could not finish the notes folder (left as .tmp_$S)"
 
 log "OK backup $S ($PREV..$H), zip $(du -h "$ZD/$S/$proj.zip" | cut -f1)"
 [ -n "$MANUAL" ] && echo "$proj: OK $S zip $(du -h "$ZD/$S/$proj.zip" | cut -f1) | $(head -1 "$ZD/$S/changelog.md") | $JARNOTE"
