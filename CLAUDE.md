@@ -21,6 +21,15 @@ The commit that only records a backup's changelog never triggers another backup.
   page shows the other mode (a file's edit page opened by in-app navigation showed WYSIWYG, with the stored
   Markdown box hidden), do not type, paste or save there: reload until the stored mode shows, edit the visible
   editor, save, then reload and check the text came back whole.
+- **Websites: ALWAYS the user's Claude in Chrome extension, NEVER the built-in browser** (the user, 2026-12-15: "never ever
+  use the built-in browser because it doesn't have my sign-in credentials. Always use my Claude plug-in on Chrome, the extension.
+  Always, always, always ... It must never be forgotten again"). CurseForge, Modrinth, GitHub and every other site are done with
+  the `mcp__claude-in-chrome__*` tools in the user's own Chrome, where they are signed in; never `mcp__Claude_Browser__*`, the
+  app's browser pane or any other browser. **When the extension is not ready** (not connected, no tab group, or the pages come up
+  signed out), stop and tell the user: open a tab in Claude's Chrome tab group and ask them to drag the tab they want used into
+  that group, or open the groups already in Chrome if that can be done. Never carry on in another browser instead. **More than
+  one Chrome can be connected** (2026-12-15: "Browser 2" came up signed out, "Browser 1" was the user's): check with
+  `list_connected_browsers` and `select_browser` the one where the user is signed in.
 - **Rules and decisions are never kept only in Claude's memory** (the user, 2026-11-28). Anything important - a
   standing instruction, a rule, a decision, a hard-won gotcha - is written into the project files: a rule for
   every mod into this section of EVERY mod's `CLAUDE.md`, a rule for one mod into that mod's own `CLAUDE.md`,
