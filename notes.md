@@ -226,9 +226,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_15_11_32 - changes in cc6e757..393e364
+26_12_15_12_19 - changes in 393e364..0d19cff
 
-Backups are no longer made read-only. Since OneDrive's update of 2 December 2026 the read-only mark stuck, so backups could no longer be moved or deleted in Finder (it asked for the password, then said the item needed to be downloaded first). tools/backup.sh no longer runs chmod -R a-w on a new backup, and BACKUP_PROTOCOL.md step 3 (and CLAUDE.md, where it mentioned it) now say never to make a backup read-only. No mod code changed.
+- New rule for every mod: websites are done only through the user's own Chrome extension, never the built-in browser; when it is not ready, stop and tell the user.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
