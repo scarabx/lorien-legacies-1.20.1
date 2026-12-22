@@ -13,6 +13,9 @@ The commit that only records a backup's changelog never triggers another backup.
 
 ## Rules for every mod (this section is the same in every mod's CLAUDE.md)
 
+**This section stays here in CLAUDE.md**, which every session loads by itself, and not in notes.md, which is only read
+when opened (the user, 2026-12-22: a move to notes.md was tried and undone the same day).
+
 - **CurseForge: Markdown and WYSIWYG are two different editors - never switch between them** (the user,
   2026-11-29; forgotten across many chats and context clears, so it stands first here). This holds for a
   project's description AND for a file's changelog. WYSIWYG is not a preview of the Markdown: switching the
