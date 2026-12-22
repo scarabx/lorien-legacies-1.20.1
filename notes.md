@@ -226,9 +226,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_15_20_08 - changes in 0d19cff..bf36e94
+26_12_22_16_40 - changes in bf36e94..9741ec5
 
-- New rule for every mod: every store page (CurseForge and Modrinth) ends with the AI sentence in bold, and Modrinth also gets the AI disclosure.
+Internal and documentation changes only; no gameplay changes. (CLAUDE.md: a new rule for every mod - every VR feature can be used in full with the controllers' joysticks and buttons, never by reaching out with the hand.)
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
