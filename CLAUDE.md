@@ -44,6 +44,9 @@ when opened (the user, 2026-12-22: a move to notes.md was tried and undone the s
   arm interaction) is never how a VR feature is worked: a screen, a menu, a tablet or a control is worked with the sticks
   and buttons, and a mod's VR code never requires the player to move their arms to a spot to use something. A gesture
   may raise or show a thing (tilting the tablet up), but what is done with it then is done with the sticks and buttons.
+  Pointing the controller at a screen and clicking with a button, as with Vivecraft's own laser pointer in its menus, is
+  fine (the user, 2026-12-22, after trying it: "I like how that is"); the arm is held where the player likes, never
+  brought to the screen. An animation may still show the hand working the thing (the tablet's finger on the glass).
 - **Rules and decisions are never kept only in Claude's memory** (the user, 2026-11-28). Anything important - a
   standing instruction, a rule, a decision, a hard-won gotcha - is written into the project files: a rule for
   every mod into this section of EVERY mod's `CLAUDE.md`, a rule for one mod into that mod's own `CLAUDE.md`,
