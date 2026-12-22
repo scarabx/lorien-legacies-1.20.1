@@ -32,7 +32,11 @@ when opened (the user, 2026-12-22: a move to notes.md was tried and undone the s
   signed out), stop and tell the user: open a tab in Claude's Chrome tab group and ask them to drag the tab they want used into
   that group, or open the groups already in Chrome if that can be done. Never carry on in another browser instead. **More than
   one Chrome can be connected** (2026-12-15: "Browser 2" came up signed out, "Browser 1" was the user's): check with
-  `list_connected_browsers` and `select_browser` the one where the user is signed in.
+  `list_connected_browsers` and `select_browser` the one where the user is signed in. **The default is the user's own Chrome,
+  "Petruss MacBook Air"** (deviceId `c95a2c00-3f61-4077-9d8a-9c91fb8898a0`; the user, 2026-12-22: "make that your default
+  chrome"): select it at the start of every browser task, even when another one shows as in use. The other connected Chrome
+  (`54e47f90-bf4e-4185-89da-6bab2e9828f7`, shown as "Browser 1" or "Browser 2") is signed out of everything: never work in it.
+  The names shown can change from session to session; the deviceId does not.
 - **Every store page ends with the AI sentence, and Modrinth also gets the AI disclosure** (the user, 2026-12-15: "always
   at the bottom of my mod description have the AI disclosure sentence"). The last line of every mod's description, on CurseForge
   AND on Modrinth, is, in bold: **Made with AI. Vision and ideas are mine.** It matters most on CurseForge, which has no AI
