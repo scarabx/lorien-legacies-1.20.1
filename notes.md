@@ -226,9 +226,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_22_17_39 - changes in eeb5936..d79e39f
+26_12_22_18_43 - changes in d79e39f..1d18082
 
-Internal and documentation changes only; no gameplay changes. (CLAUDE.md: in VR, pointing a controller at a screen and clicking is fine.)
+- CLAUDE.md: the user's own Chrome ("Petruss MacBook Air") is the default for every website task; the other connected Chrome is signed out and never used.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
