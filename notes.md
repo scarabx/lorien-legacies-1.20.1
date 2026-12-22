@@ -226,9 +226,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_22_16_40 - changes in bf36e94..9741ec5
+26_12_22_16_44 - changes in 9741ec5..eeb5936
 
-Internal and documentation changes only; no gameplay changes. (CLAUDE.md: a new rule for every mod - every VR feature can be used in full with the controllers' joysticks and buttons, never by reaching out with the hand.)
+Internal and documentation changes only; no gameplay changes. (CLAUDE.md: the rules for every mod stay in CLAUDE.md, which every session loads.)
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
