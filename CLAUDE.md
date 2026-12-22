@@ -36,6 +36,11 @@ The commit that only records a backup's changelog never triggers another backup.
   disclosure of its own, so the sentence is the only one there. On Modrinth it is in the description too, and the project's
   Disclosures settings have "Contains AI-generated content" on, with Code, Assets and Text ticked and the same sentence as the
   explanation (first done for CH: Rover, 2026-12-15). A new project or a rewritten description keeps both; never drop the line.
+- **VR: every VR feature can be used in full with the controllers' joysticks and buttons** (the user, 2026-12-22, after
+  playtesting Drone Swarm's tablet in a headset). Reaching out and touching things with the hand in the room (room-scale
+  arm interaction) is never how a VR feature is worked: a screen, a menu, a tablet or a control is worked with the sticks
+  and buttons, and a mod's VR code never requires the player to move their arms to a spot to use something. A gesture
+  may raise or show a thing (tilting the tablet up), but what is done with it then is done with the sticks and buttons.
 - **Rules and decisions are never kept only in Claude's memory** (the user, 2026-11-28). Anything important - a
   standing instruction, a rule, a decision, a hard-won gotcha - is written into the project files: a rule for
   every mod into this section of EVERY mod's `CLAUDE.md`, a rule for one mod into that mod's own `CLAUDE.md`,
