@@ -2,6 +2,7 @@ package net.scarab.lorienlegacies.mixin;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,6 +11,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Abilities;
 import net.scarab.lorienlegacies.ability.Pondus;
+import net.scarab.lorienlegacies.bestowal.Bestowal;
+import net.scarab.lorienlegacies.bestowal.Watching;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.data.LegacyHolder;
@@ -76,10 +79,22 @@ public abstract class PlayerMixin extends LivingEntity implements LegacyHolder {
         }
     }
 
+    /** Ximic sees the attack (even one Skin stops), then Pondus may stop it. */
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    private void lorienlegacies$pondus(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (!level().isClientSide() && Pondus.blocksDamage(lorienlegacies$self(), source, amount)) {
-            cir.setReturnValue(false);
+    private void lorienlegacies$hurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (lorienlegacies$self() instanceof ServerPlayer player) {
+            Watching.attacked(player, source);
+            if (Pondus.blocksDamage(player, source, amount)) {
+                cir.setReturnValue(false);
+            }
+        }
+    }
+
+    /** Damage was taken: a close call if it left you at 2 hearts or less (bestowal). */
+    @Inject(method = "hurt", at = @At("RETURN"))
+    private void lorienlegacies$closeCall(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ() && lorienlegacies$self() instanceof ServerPlayer player) {
+            Bestowal.onHurt(player, source);
         }
     }
 

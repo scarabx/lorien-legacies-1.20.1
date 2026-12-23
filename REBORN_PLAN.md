@@ -18,7 +18,9 @@ fireballs char the ground too) is built and tested (5 Dec 2026, with piece 8's R
 Vivecraft: the menu in front of you, the fireball on the real hand) is built, tested and
 playtested in VR: "First time correct ... everything works" (the user, 11 Dec 2026); piece 11 (the VR menu curved round you and following
 your look) is built and playtested: the following is right, the curve is taken out again and the following made
-completely smooth (12 Dec 2026), waiting for the user's playtest of that; ability leveling
+completely smooth (12 Dec 2026), waiting for the user's playtest of that; piece 12 (bestowal by close calls
+without stress, the cap of 5, Ximic learning from creatures) is built and tested (23 Dec 2026), waiting for the
+user's playtest; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -233,8 +235,8 @@ ring).
 - Intangibility no longer protects from the void (falling out of the world could never end).
 - Damage from abilities counts as yours (kills give experience, and mobs know who hit them).
 - The iceball shatters on what it hits.
-- Not in the `reborn` build yet (open questions 5 and 6): stress and bestowal, Telekinesis for every
-  player on joining, items, inheritance items, inhibitors, chimaera, `/ll modhelp`, the join message and
+- Not in the `reborn` build yet (open question 6; bestowal and Telekinesis on joining came with piece 12, and
+  stress is gone): items, inheritance items, inhibitors, chimaera, `/ll modhelp`, the join message and
   the milk ban (no longer needed: milk cannot touch legacies that are not effects). TCT is gone from the
   menu (it never existed); Ximic shows its diamond and does nothing, as before. For testing, an operator
   gives legacies with `/ll legacy add <player> <legacy|all>` and sets stamina with `/ll stamina`.
@@ -967,6 +969,150 @@ curve, not needed."
   up and a 60 degree stick turn: the hand lands on Fireball; the pictures show the flat menu again; then the rest
   of piece 10's checks. `vrold`: all pass. `radial` without Vivecraft: all 70 checks pass. Not tested: a real headset.
 
+### Piece 12 (the user, 23 Dec 2026): bestowal by close calls, without stress; Ximic learns from creatures
+
+**Built and tested (23 Dec 2026), waiting for the user's playtest.**
+
+**The user's words.** "My purpose with it is a situational caused legacy bestowal system which has a low chance
+... At times it feels too easy, at times it feels too hard ... in the Lorien Legacies book series ... they develop
+legacies in situations of high stress. And many times to do with the situation. One of the characters almost
+drowned and developed water breathing. Another was in a situation where she was imprisoned and developed
+invisibility." On stress: "stress is terrible because it is irritating and not exciting. And doesn't make sense,
+and it is too easy, and is even more farmable because ... impenetrable skin ... or regenerate, you can just stand
+and get attacked over and over". `LegacyBestowalHandler2` is the in-progress replacement of
+`LegacyBestowalHandler`; the legacies handler 2 did not cover yet were left to the old stress system until
+handler 2 was finished, on purpose (see "Bestowal by stress" in the inventory).
+
+On Ximic: "In the book, they had limited legacies. But one character had Ximic, which made it so that he could
+have any and all and infinite legacies but he had to observe them from others but how on singleplayer and I think
+too huge overhaul to add other legacy bearing garde NPCs so what now".
+
+The go-ahead: "Code new planned growing legacy bestowal and ximic as learning from mobs as we figured out and no
+player learning in multiplayer yet document as planned for later maybe and do 5 cap".
+
+**Decided by the user (23 Dec 2026):**
+- No stress, no stress number on screen, no counting of hits. A legacy comes only from a close call, and the
+  situation decides which ("So your idea is to combine the situation with being in danger without stress").
+- The chance grows: 5% on the first close call, 5% more after each one that gives nothing, back to 5% after a
+  new legacy ("growing legacy bestowal"). Asked whether that is too easy, and whether 1% growing by 1% would be
+  better: "So 5% growing by 5 every close call is fine as rest of system balances it out" (Claude agreed, on
+  the condition below that only close calls that fit a situation roll; 1% + 1% would mean about 12 close calls
+  for a single legacy, 24 or more for one player in twenty).
+- Noxen and Sturma need monsters too.
+- The cap is 5 legacies, and Ximic comes after the fifth ("5, Ximic after the fifth legacy").
+- Ximic learns legacies by watching creatures use their powers ("yes, creatures"), since Garde NPCs are too big.
+- Learning from other players in multiplayer: not now. **Planned for later, maybe** (the user: "no player
+  learning in multiplayer yet document as planned for later maybe"): watching another player use a legacy would
+  count as a sighting, as in the books.
+
+**How it is built** (the details are Claude's, from the proposal the user went ahead with; each is one number or
+one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change after playtesting):
+- **A close call** is real damage that leaves you alive at 2 hearts (4 HP) or less, as in the old mod; a totem
+  that saves you counts. A hit Impenetrable Skin or Intangibility stops is no damage, so it never counts, and a
+  danger your legacies protect you from (fire with Lumen) never hurts you, so it never counts either. **A fall
+  that would kill you** counts too, in the air, once per fall, judged on where you will land: water, lava,
+  powder snow, cobwebs, ladders and vines, and a slime block save you, so they do not count; hay, honey and beds
+  soften it; armour (Feather Falling, Protection), Resistance and Jump Boost count; the void always kills.
+- **Safe first:** a close call rolls only when you have had none for 3 minutes. Every close call, rolled or not,
+  starts the 3 minutes again, so one fight is one roll, and standing in danger (being hurt again and again at low
+  health, also with Regeneras healing you in between) gives nothing.
+- **The roll:** the chance is 5% plus 5% for every close call since your last new legacy that gave nothing
+  (so 5, 10, 15 ... up to 100%), hidden. It is shared: what you nearly die of only picks which legacy. If several
+  situations fit (burning in a dark cave in a fight), one of them at random. **Only a close call that fits a
+  situation whose legacy you do not have yet rolls and raises the chance** (Claude's call, 23 Dec 2026, so a
+  plain zombie hit cannot store chance up for the next real situation; as in handler 2, where only situations
+  rolled). Regeneras ("nearly dying from anything, very rare") is its own 1% roll on every close call that gives
+  nothing else (the old mod's 1%).
+- **What you nearly die of** (at the moment of the close call):
+
+  | Legacy | Situation |
+  |---|---|
+  | Submari | drowning |
+  | Lumen | fire or lava (or you are burning) |
+  | Glacen | freezing in powder snow |
+  | Pondus | suffocating in a wall |
+  | Avex | a fall: one that would kill you (in the air), or one that leaves you at 2 hearts or less |
+  | Kinetic Detonation | an explosion (a creeper, TNT, anything) |
+  | Accelix | a fight, while running (sprinting now or within the last second) |
+  | Novis | a fight, trapped: in all 8 directions a wall or a monster within 3 blocks |
+  | Teletras | a fight, cornered: monsters within 8 blocks on at least 3 of your 4 sides |
+  | Noxen | a fight, in complete darkness (light 0 where your eyes are) |
+  | Sturma | a fight, outside (open sky above you) in a thunderstorm |
+  | Regeneras | anything (1%) |
+
+  "A fight" means the damage came from a monster, or a monster is within 10 blocks.
+- **The cap:** 5 legacies; Telekinesis does not count (everyone has it) and neither does Ximic. At the cap a close
+  call cannot give a normal legacy; the same growing chance gives Ximic instead. With Ximic there is no cap.
+- **Messages** (kept from the old mod; the user: "Keep the miss message and bestowal success message"): "You have been bestowed upon the X legacy." on a new legacy, "You felt a
+  surge of power... but nothing happened." on every rolled close call that gives nothing.
+- **Telekinesis for everyone:** every player gets Telekinesis on joining, as in the old mod.
+- **Ximic learns by watching.** Only with Ximic, only legacies you do not have. A creature's power counts as a
+  sighting; 3 sightings of a legacy teach it ("You have learned the X legacy by watching."), and a sighting of
+  the same legacy counts at most once a minute, so it takes three moments, not one burst. Each sighting shows a
+  small white shimmer round you and a soft chime only you hear; there is no counter on screen. What counts
+  (all vanilla behaviour, no new mobs):
+
+  | Legacy | Sighting |
+  |---|---|
+  | Lumen | a blaze shoots a fireball at you, or hits you |
+  | Glacen | a stray shoots an arrow at you, or hits you |
+  | Submari | a drowned attacks you from under water, or a guardian attacks you |
+  | Avex | a phantom attacks you |
+  | Teletras | an enderman fighting you teleports within 16 blocks of you |
+  | Kinetic Detonation | a creeper explodes within 8 blocks of you |
+  | Sturma | a charged creeper explodes within 8 blocks of you |
+  | Pondus | a vex attacks you |
+  | Regeneras | a witch fighting you drinks a healing potion |
+  | Novis | a wandering trader drinks its invisibility potion within 16 blocks, in sight |
+  | Noxen | a warden attacks you (the bat was dropped: a bat never uses a power at you) |
+  | Accelix | an ocelot runs from you |
+
+  An attack counts even when Skin stops it: you still saw it. Every learnable legacy has a creature (the user
+  asked, 23 Dec 2026); a few are rare, so their legacies are slow to learn: Sturma (a creeper struck by
+  lightning), Noxen (wardens, only in ancient cities), Pondus (vexes, from evokers in mansions and raids).
+- **Gone with stress:** the stress number on the action bar, the 5 minute Legacy Cooldown (the 3 safe minutes
+  take its place) and the "NEVER DRINK MILK" warning (no status effects, so milk takes nothing). **Dropped by
+  the user:** the splash potion of Chimaera Essence with each new legacy ("No chimera potion anymore", 23 Dec
+  2026). How a Chimaera is made is for the chimaera piece (open question 6).
+- **Saved** in the player's data (`LegacyData`, the same format 1 with new keys): the close calls that gave
+  nothing, the time of the last close call, and Ximic's sightings.
+- The op command `/ll legacy list` also shows the chance of the next close call, for playtesting.
+
+**Differences from the old mod, for the playtest:** no stress (handler 1's 100-stress roll is gone); Accelix by
+running for your life in a fight, not 500 blocks of sprinting; Novis, Noxen, Teletras, Sturma and Kinetic
+Detonation by situations of their own (handler 1 gave them by stress); Submari only when you really drown (the old
+check let each dip under water roll again); Avex not for a fall into water; a growing chance instead of 10%; the
+3 safe minutes; Ximic at the cap (5) instead of 1% at exactly 3, and learning by watching (the old Ximic did
+nothing); stress bestowal had no cap, now nothing passes 5 without Ximic.
+
+- **Tests (23 Dec 2026), all pass:** `bestowal` (58 checks): Telekinesis on joining; 9 hearts left is no
+  close call; drowning to 1.5 hearts is, an unlucky one gives nothing and the chance goes from 5 to 10%; 5
+  seconds later, lucky or not, no roll and the 3 minutes start again; after 3 safe minutes drowning gives
+  Submari and the chance is back to 5%; a plain close call does not raise the chance and can give Regeneras;
+  burning gives Lumen, an explosion Kinetic Detonation, freezing Glacen; 5 legacies and Telekinesis is the cap,
+  where a plain close call gives nothing and suffocating gives Ximic, not Pondus; with Ximic a sixth (Pondus); a
+  hit Skin stops is no close call; a fall to 1.5 hearts gives Avex; a zombie's hit in the open daylight is no
+  situation, running makes it Accelix, monsters on 3 sides Teletras, a thunderstorm Sturma (not without
+  monsters); in a closed dark cell a fight is Novis and Noxen (alone, neither); a real 40 block fall into water
+  is no close call and does not hurt, onto stone it gives Avex in the air and you land unhurt; without Ximic
+  nothing is learned; a real charged creeper blast is a Sturma sighting (not Kinetic Detonation), a second
+  within the minute does not count, the third teaches Sturma; a real enderman teleport (Teletras), a blaze's
+  fireball (Lumen), a warden's attack (Noxen), a witch drinking healing (Regeneras, not fire resistance), a
+  wandering trader's invisibility (Novis, not milk), a real ocelot running from you (Accelix); the new data is
+  saved and loaded, and an older save without it loads as none. Older checks the change touches (Skin in
+  `Player.hurt`, joining): `data`, `abilities`, `stamina`, all 87 pass. Not tested: a real game's play (how often
+  close calls come, whether 5% + 5% feels right).
+
+**What the old handlers really do (read 23 Dec 2026, `main`):** both run every server tick. Handler 1 adds 1
+stress per hit on or from a hostile mob (before the hit is known to land, so blocked hits count), and at 100 gives
+a 50% roll from Accelix 4, Noxen 6, Novis 1, Sturma 1, Teletras 1, Kinetic Detonation 1 (a legacy you have
+wastes the roll; on average about 2,800 hits for one particular weight-1 legacy). Handler 2 rolls once per
+situation: Submari does not check that you are out of air (each time your head goes under at 4 HP or less is a
+new 10% roll); Avex counts any fall that would kill you, also into water; Accelix's "500 blocks" is about 185
+(it measures from the block corner every tick); Regeneras is 1% each time you drop to 4 HP; Ximic is one 1% roll
+when a situation gives you your third legacy. A flat 10% takes 7 close calls for half the players and 29 or more
+for one in twenty.
+
 ## New features
 
 Things the old mod never had.
@@ -988,14 +1134,14 @@ Things the old mod never had.
 |---|---|---|
 | 1 | ~~Where do stamina and cooldowns show?~~ | Answered 1 Dec 2026: cooldowns are gone; stamina is a blue bar (see "Specifics": Stamina) |
 | 2 | ~~Vanilla effects that legacies grant today?~~ | Answered by "no effects anywhere": each legacy does the thing itself (Noxen brightens the view, Accelix speeds you up, ...) with no status effect, on you or on mobs |
-| 3 | Is stress still shown, and where? | The old mod showed it on the action bar every tick; the `reborn` build has no stress yet (question 5) |
+| 3 | ~~Is stress still shown, and where?~~ | Answered 23 Dec 2026: the hit-counting stress is retired, so there is nothing to show (see "Stress" in the inventory) |
 | 4 | ~~How does the new stamina and cooldown system work?~~ | Answered 1 Dec 2026, see "Specifics": Stamina |
-| 5 | Stress, bestowal, the Legacy Cooldown after a bestowal, Telekinesis for everyone on join | Not part of piece 1; until the user describes them, legacies are given with the op command `/ll legacy` |
+| 5 | ~~Stress, bestowal, the Legacy Cooldown after a bestowal, Telekinesis for everyone on join~~ | Answered 23 Dec 2026: piece 12 (no stress, close calls, the Legacy Cooldown gone, Telekinesis on joining kept) |
 | 6 | Items, inheritance items, inhibitors, chimaera | Not part of piece 1; not in the `reborn` build until the user describes them |
 | 7 | Active Legacy Inhibition gave Blindness, Weakness and Slowness VII as real effects: rebuild those without effects (as piece 1 did for Speed and Night Vision), or drop them? | Raised 2 Dec 2026, for when the inhibitors are rebuilt. Being inhibited itself will be player data in the one gate |
 | 9 | ~~Stamina in the radial menu's centre: a plain number, or a shrinking progress circle or bar?~~ | Answered 3 Dec 2026: the number, no circles, looking cool (see piece 2) |
 | 8 | ~~May Claude install `vorbis-tools` (Homebrew) so the menu's hum is made from scratch?~~ | Answered 3 Dec 2026: "make from scratch the hum sound" (piece 3) |
-| 10 | The legacy cap without Ximic: 3 or 5 legacies? | Raised 3 Dec 2026: the user said "you can only have 3. Or I think it's 5". The old mod stops situational bestowal at 5 (stress bestowal had no cap); 5 stays until the user says. For when bestowal is rebuilt (question 5) |
+| 10 | ~~The legacy cap without Ximic: 3 or 5 legacies?~~ Answered 23 Dec 2026: 5, and Ximic comes after the fifth (piece 12) | Raised 3 Dec 2026: the user said "you can only have 3. Or I think it's 5". The old mod stops situational bestowal at 5 (stress bestowal had no cap); 5 stays until the user says. For when bestowal is rebuilt (question 5) |
 | 11 | How should the radial menu make room for more icons: keep shrinking, or use the inner circle? | Raised 4 Dec 2026, with about 20 more abilities possible later. Options written down, nothing built (the user: "document this as possible options dont add it yet"): see "Possible options: room for more icons" under piece 4 |
 
 ## Inventory of the current mod (as of `be88d2f`)
@@ -1004,13 +1150,13 @@ Things the old mod never had.
 
 | System | What it does today | Your call |
 |---|---|---|
-| Stress | +1 for hitting a hostile mob, +1 for being hit by one (even when the hit is cancelled). Saved in the player (`lorien_stress`). Resets on death and when it reaches 150 | |
-| Bestowal by stress | At 100 stress: 50% chance (README says 33%) of a weighted random legacy from Accelix 4, Noxen 6, Novis 1, Sturma 1, Teletras 1, Kinetic Detonation 1. Then a 5 min Legacy Cooldown. Rolling a legacy you have is a wasted roll | |
-| Bestowal by situation | Lumen: on fire at 4 HP or less, 10%. Glacen: freezing at 4 HP or less, 10%. Submari: underwater at 4 HP or less, 10%. Pondus: suffocating in a wall at 4 HP or less, 10%. Regeneras: 4 HP or less, 1%. Avex: falling to your death, 10%. Accelix: 500 blocks of sprinting, 10%. Each try says "You felt a surge of power... but nothing happened" on a miss | |
-| Ximic chance | After a situational bestowal, if you have exactly 3 legacies: 1% chance of Ximic | |
-| Legacy cap | Situational bestowal stops at 5 legacies unless you have Ximic | The user, 3 Dec 2026: "you can only have 3. Or I think it's 5. And then if you want more, you need to have Ximic." A cap on how many legacies you can have; past it only with Ximic. The number is open question 10; 5 (the old number) stays until answered |
+| Stress | +1 for hitting a hostile mob, +1 for being hit by one (even when the hit is cancelled). Saved in the player (`lorien_stress`). Resets on death and when it reaches 150 | The user, 23 Dec 2026: retired. "stress is terrible because it is irritating and not exciting. And doesn't make sense, and it is too easy, and is even more farmable" (standing in Impenetrable Skin or with Regeneras and being hit over and over). |
+| Bestowal by stress | At 100 stress: 50% chance (README says 33%) of a weighted random legacy from Accelix 4, Noxen 6, Novis 1, Sturma 1, Teletras 1, Kinetic Detonation 1. Then a 5 min Legacy Cooldown. Rolling a legacy you have is a wasted roll | Retired with stress (the user, 23 Dec 2026): `LegacyBestowalHandler2` (by situation) replaces it, and the old one was kept to go back to. In the old mod both still run, on purpose: handler 1's pool was cut to the legacies handler 2 has no situation for yet (Accelix, Novis, Noxen, Sturma, Teletras, Kinetic Detonation; Accelix is in both), so they could still be had until handler 2 was finished (the user's plan). In `reborn` each of them needs a situation of its own. Handler 1 stays available on `main` |
+| Bestowal by situation | Lumen: on fire at 4 HP or less, 10%. Glacen: freezing at 4 HP or less, 10%. Submari: underwater at 4 HP or less, 10%. Pondus: suffocating in a wall at 4 HP or less, 10%. Regeneras: 4 HP or less, 1%. Avex: falling to your death, 10%. Accelix: 500 blocks of sprinting, 10%. Each try says "You felt a surge of power... but nothing happened" on a miss || Being redone without stress: see piece 12 (23 Dec 2026) |
+| Ximic chance | After a situational bestowal, if you have exactly 3 legacies: 1% chance of Ximic | Changed 23 Dec 2026: Ximic comes after the fifth legacy, from a close call at the cap; with it, legacies are also learned by watching creatures (piece 12) |
+| Legacy cap | Situational bestowal stops at 5 legacies unless you have Ximic | The user, 3 Dec 2026: "you can only have 3. Or I think it's 5. And then if you want more, you need to have Ximic." A cap on how many legacies you can have; past it only with Ximic. Answered 23 Dec 2026: 5, and Ximic comes after the fifth (piece 12) |
 | Telekinesis for everyone | Every player gets Telekinesis on joining | |
-| Chimaera Essence on bestowal | Every new legacy also gives a splash potion of Chimaera Essence | |
+| Chimaera Essence on bestowal | Every new legacy also gives a splash potion of Chimaera Essence | Dropped (the user, 23 Dec 2026: "No chimera potion anymore"); piece 12 |
 | Stamina / Tired | When hit at 5 HP or less: 5 s Tired (no legacies), then 10 s Stamina, looping while at 5 HP or less | |
 | Legacies survive death | Legacies, switched-on abilities and timers are copied to the respawned player | |
 | Milk ban | Drinking milk is blocked (client side only) because milk would remove the legacies | |
@@ -1153,8 +1299,9 @@ The rewrite drops these unless the user wants one kept. Status as of 2 Dec 2026 
 - Deflect is faked by adding Pondus and Skin with amplifier 99 for one second, which the stamina effects
   then have to special-case. [Fixed in piece 1: a one-second state of its own.]
 - Every ability damage uses `generic()`: no kill credit, no armor or enchantment logic. [Fixed in piece 1.]
-- Stress is added before a hit is known to land (also for cancelled hits). [Waits for bestowal.]
-- Static per-player maps are never cleared on logout. [Waits for bestowal; piece 1 keeps everything on
+- Stress is added before a hit is known to land (also for cancelled hits). [Gone with stress in piece 12; a close
+  call needs real damage.]
+- Static per-player maps are never cleared on logout. [Piece 12 keeps bestowal on the player too; piece 1 keeps everything on
   the player or in maps that forget unloaded entities.]
 - The action bar is rewritten every tick, hiding vanilla's own action-bar messages. [Gone in the
   `reborn` build; how stress shows is open question 3.]
@@ -1176,7 +1323,8 @@ backup. The user picks the order of what is left.
 2. **Built, waiting for playtest (piece 2, 3 Dec 2026):** the radial menu's look, sound and icons (see
    "Specifics").
 3. **Left, in the order the user picks:** ability leveling and stamina growth, together (see "New
-   features"); the Skin fix (below); stress and bestowal (with Telekinesis for everyone on joining);
+   features"); the Skin fix (below); ~~stress and bestowal (with Telekinesis for everyone on joining)~~ (piece
+   12);
    inhibitors; inheritance items and the other items; chimaera; blocks, loot and recipes; the help
    command, the README and the store descriptions; any change the user wants to a single legacy.
    - **The Skin fix (the user, 4 Dec 2026: "we can change/fix skin later just make sure it is planned and

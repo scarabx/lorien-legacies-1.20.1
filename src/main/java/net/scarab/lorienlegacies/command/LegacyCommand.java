@@ -12,6 +12,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.scarab.lorienlegacies.bestowal.Bestowal;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Legacy;
@@ -23,9 +24,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Operator commands until bestowal is rebuilt (REBORN_PLAN.md, open question 5):
+ * Operator commands for testing (legacies are gained in play by bestowal, REBORN_PLAN.md piece 12):
  * {@code /ll legacy add|remove <players> <legacy|all>}, {@code /ll legacy list [players]},
- * {@code /ll stamina <players> <0-100>}.
+ * {@code /ll stamina <players> <0-100>}. The list also shows the hidden chance of the next close call.
  */
 public final class LegacyCommand {
     private static final SuggestionProvider<CommandSourceStack> LEGACIES = (context, builder) ->
@@ -81,7 +82,8 @@ public final class LegacyCommand {
             LegacyData data = Legacies.data(player);
             String line = player.getGameProfile().getName() + ": " + (data.hasAny() ? String.join(", ", data.legacyIds()) : "no legacies")
                     + " | on: " + String.join(", ", data.onIds()) + " | stamina " + Math.round(data.stamina())
-                    + (data.exhausted() ? " (exhausted)" : "");
+                    + (data.exhausted() ? " (exhausted)" : "")
+                    + " | next close call " + Math.round(Bestowal.chance(data) * 100) + "%" + (Bestowal.atCap(data) ? " (at the cap: Ximic)" : "");
             source.sendSuccess(() -> Component.literal(line), false);
         }
         return players.size();

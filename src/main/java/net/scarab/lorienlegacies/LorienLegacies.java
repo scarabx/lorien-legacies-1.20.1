@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -13,6 +14,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.scarab.lorienlegacies.ability.Abilities;
 import net.scarab.lorienlegacies.ability.Afflictions;
+import net.scarab.lorienlegacies.bestowal.Bestowal;
+import net.scarab.lorienlegacies.bestowal.Watching;
 import net.scarab.lorienlegacies.command.LegacyCommand;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -36,12 +39,17 @@ public class LorienLegacies implements ModInitializer {
         // vanilla makes a new player object on respawn and on the way back from the End
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
                 Legacies.data(newPlayer).copyFrom(Legacies.data(oldPlayer), alive));
-        // the client makes a new player object on joining, respawning and changing dimension
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ServerNetwork.sendData(handler.player));
+        // the client makes a new player object on joining, respawning and changing dimension;
+        // every player has Telekinesis from joining on (bestowal, as in the old mod)
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            Bestowal.giveTelekinesis(handler.player);
+            ServerNetwork.sendData(handler.player);
+        });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> ServerNetwork.sendData(newPlayer));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> ServerNetwork.sendData(player));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            server.getPlayerList().getPlayers().forEach(Bestowal::tick);
             Afflictions.tick(server);
             ServerNetwork.flush(server);
         });
@@ -51,6 +59,8 @@ public class LorienLegacies implements ModInitializer {
             }
             return InteractionResult.PASS;
         });
+        // Ximic sees a blaze's fireball or a stray's arrow shot at you
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> Watching.spawned(entity));
         EntityElytraEvents.CUSTOM.register((entity, tickElytra) -> LegacyFlight.holdsSupermanPose(entity));
     }
 }

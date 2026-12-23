@@ -115,5 +115,8 @@
   "block.lorienlegacies.charred_earth": "Charred Earth",
   "block.lorienlegacies.scorched_stone": "Scorched Stone",
   "block.lorienlegacies.charred_log": "Charred Log",
-  "block.lorienlegacies.charred_planks": "Charred Planks"
+  "block.lorienlegacies.charred_planks": "Charred Planks",
+  "bestowal.lorienlegacies.bestowed": "You have been bestowed upon the %s legacy.",
+  "bestowal.lorienlegacies.surge": "You felt a surge of power... but nothing happened.",
+  "bestowal.lorienlegacies.learned": "You have learned the %s legacy by watching."
 }

@@ -3,11 +3,16 @@
   "package": "net.scarab.lorienlegacies.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "AvoidEntityGoalMixin",
+    "CreeperMixin",
+    "EnderManMixin",
     "EntityMixin",
     "LivingEntityMixin",
     "PlayerMixin",
     "ProjectileMixin",
-    "SlimeMixin"
+    "SlimeMixin",
+    "UseItemGoalMixin",
+    "WitchMixin"
   ],
   "client": [
     "client.FogRendererMixin",

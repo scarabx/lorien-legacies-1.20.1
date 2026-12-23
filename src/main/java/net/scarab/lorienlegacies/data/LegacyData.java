@@ -12,7 +12,9 @@ import net.scarab.lorienlegacies.legacy.Legacy;
 import net.scarab.lorienlegacies.stamina.StaminaRules;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,12 +33,21 @@ public final class LegacyData {
     public static final String KEY = "lorienlegacies";
     /** Shape of the saved record; raise it and convert in {@link #load} if the shape ever changes. */
     public static final int FORMAT = 1;
+    /** A time long before any game time: "never" for the bestowal clocks. */
+    public static final long NEVER = Long.MIN_VALUE / 2;
 
     // ------------------------------------------------------------------ saved
     private final Set<String> legacies = new LinkedHashSet<>();
     private final Set<String> on = new LinkedHashSet<>();
     private float stamina = StaminaRules.MAX;
     private boolean exhausted;
+    /** Bestowal (piece 12): close calls since the last new legacy that gave nothing. */
+    private int closeCallMisses;
+    /** Bestowal: game time of the last close call, rolled or not. */
+    private long lastCloseCall = NEVER;
+    /** Ximic: sightings of each legacy not learned yet, and when the last one counted. */
+    private final Map<String, Integer> sightings = new HashMap<>();
+    private final Map<String, Long> lastSightings = new HashMap<>();
 
     // ------------------------------------------------------------------ runtime only (never saved)
     /** Something the client must hear about changed (legacies, switches, exhaustion). */
@@ -61,6 +72,10 @@ public final class LegacyData {
     public final LegacyFlight.State flight = new LegacyFlight.State();
     /** Lumen's fireball in the hand (both sides; on a client for every player it draws). */
     public final FireballCast fireball = new FireballCast();
+    /** Bestowal: this fall has had its close call already. */
+    public boolean fallRolled;
+    /** Bestowal: player tick of the last sprint (running for your life lasts a second after it). */
+    public int lastSprintTick = -1000;
 
     // ------------------------------------------------------------------ legacies
 
@@ -148,6 +163,47 @@ public final class LegacyData {
         }
     }
 
+    // ------------------------------------------------------------------ bestowal (piece 12)
+
+    public int closeCallMisses() {
+        return closeCallMisses;
+    }
+
+    public void setCloseCallMisses(int value) {
+        closeCallMisses = Math.max(0, value);
+    }
+
+    public long lastCloseCall() {
+        return lastCloseCall;
+    }
+
+    public void setLastCloseCall(long time) {
+        lastCloseCall = time;
+    }
+
+    public int sightings(Legacy legacy) {
+        return sightings.getOrDefault(legacy.id, 0);
+    }
+
+    public long lastSighting(Legacy legacy) {
+        return lastSightings.getOrDefault(legacy.id, NEVER);
+    }
+
+    /** Counts a sighting at {@code time}; returns the legacy's sightings so far. */
+    public int sight(Legacy legacy, long time) {
+        lastSightings.put(legacy.id, time);
+        return sightings.merge(legacy.id, 1, Integer::sum);
+    }
+
+    public void setLastSighting(Legacy legacy, long time) {
+        lastSightings.put(legacy.id, time);
+    }
+
+    public void forgetSightings(Legacy legacy) {
+        sightings.remove(legacy.id);
+        lastSightings.remove(legacy.id);
+    }
+
     // ------------------------------------------------------------------ saving and syncing
 
     public CompoundTag save() {
@@ -157,6 +213,14 @@ public final class LegacyData {
         tag.put("on", list(on));
         tag.putFloat("stamina", stamina);
         tag.putBoolean("exhausted", exhausted);
+        tag.putInt("closeCallMisses", closeCallMisses);
+        tag.putLong("lastCloseCall", lastCloseCall);
+        CompoundTag seen = new CompoundTag();
+        sightings.forEach(seen::putInt);
+        tag.put("sightings", seen);
+        CompoundTag seenAt = new CompoundTag();
+        lastSightings.forEach(seenAt::putLong);
+        tag.put("lastSightings", seenAt);
         return tag;
     }
 
@@ -174,6 +238,19 @@ public final class LegacyData {
         }
         stamina = tag.contains("stamina", Tag.TAG_FLOAT) ? tag.getFloat("stamina") : StaminaRules.MAX;
         exhausted = tag.getBoolean("exhausted");
+        // bestowal (added 23 Dec 2026 to format 1: a tag without them simply has none yet)
+        closeCallMisses = tag.getInt("closeCallMisses");
+        lastCloseCall = tag.contains("lastCloseCall", Tag.TAG_LONG) ? tag.getLong("lastCloseCall") : NEVER;
+        sightings.clear();
+        lastSightings.clear();
+        CompoundTag seen = tag.getCompound("sightings");
+        for (String id : seen.getAllKeys()) {
+            sightings.put(id, seen.getInt(id));
+        }
+        CompoundTag seenAt = tag.getCompound("lastSightings");
+        for (String id : seenAt.getAllKeys()) {
+            lastSightings.put(id, seenAt.getLong(id));
+        }
         dirty = true;
     }
 
