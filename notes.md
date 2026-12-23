@@ -226,14 +226,12 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_23_16_12 - changes in ed433ab..35e91e6
+26_12_23_16_34 - changes in 35e91e6..b25fd09
 
-- Reborn piece 13, Flaming Hands: switched on, the hand lights the way a fireball's conjure starts (the fire spreading from the wrist) and holds on the conjure's frame where the whole hand is covered, just before the ball would form. No ball, and it stays lit.
-- It drains 0.12 stamina a tick while lit (about 40 s from a full bar; no cost per hit any more) and goes out and turns off when the stamina is emptied.
-- A hit while it burns does what a fireball's burst does: a mob burns to ash (an iron golem melts) at once, its loot cooked; the Warden, the Wither and the Ender Dragon take 18. No vanilla fire and no blast: the flames and the charring spread over the mob from where the hand touched it.
-- A burning hand tosses no fireball, even with Fireball chosen; a ball already on the hand goes out when the hand lights.
-- First person keeps the punch swing; third person, other players and VR show the fire on the hand.
-- New focused tests: flaminghands (31 checks) and vrhands; fireball, handfire, vr and abilities still pass.
+- Reborn piece 13, Flaming Hands and Fireball both on: while the hand is covered in flames, a left click on a mob in the hand's reach is the burning hand's hit (the mob burns to ash, no fireball).
+- A click further off (the air, a block, a mob out of reach) starts a fireball that carries on from where the hand's fire stopped: the flames draw together, the ball pops off the hand, hovers and grows, and the next click throws it, as always (a fireball's 12 stamina, no second ignite sound).
+- After the throw the hand's fire grows again from the wrist and holds. Each one alone works as before: Fireball alone conjures from the wrist, Flaming Hands alone throws nothing.
+- The flaminghands test covers both on (a hit in reach, a fireball carried on from the hand, one shot a tick) and Fireball alone; fireball and handfire still pass.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
