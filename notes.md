@@ -226,14 +226,14 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_23_13_09 - changes in 1d18082..ed433ab
+26_12_23_16_12 - changes in ed433ab..35e91e6
 
-- Reborn piece 12, bestowal: no stress any more. A legacy comes from a close call (real damage that leaves 2 hearts or less, or a fall that would kill you), and what nearly killed you picks it: drowning Submari, fire Lumen, freezing Glacen, a wall Pondus, a fall Avex, an explosion Kinetic Detonation; in a fight, running Accelix, trapped Novis, cornered Teletras, complete darkness Noxen, a thunderstorm outside Sturma; Regeneras 1% from anything.
-- The chance is hidden: 5%, plus 5% for every close call that fitted a situation and gave nothing, back to 5% after a new legacy. A close call rolls only after 3 safe minutes.
-- Cap of 5 legacies (Telekinesis and Ximic not counted). At the cap a close call can awaken Ximic; with Ximic there is no cap.
-- Ximic learns by watching creatures: three sightings of a creature's power (a blaze's fireball, an enderman's teleport, a creeper's blast and so on), at least a minute apart, teach its legacy. Learning from other players is planned for later, maybe.
-- Every player gets Telekinesis on joining. The old miss and bestowal messages are kept; no Chimaera potion with a new legacy. /ll legacy list shows the next close call's chance.
-- New focused test: bestowal (58 checks pass); data, abilities and stamina still pass.
+- Reborn piece 13, Flaming Hands: switched on, the hand lights the way a fireball's conjure starts (the fire spreading from the wrist) and holds on the conjure's frame where the whole hand is covered, just before the ball would form. No ball, and it stays lit.
+- It drains 0.12 stamina a tick while lit (about 40 s from a full bar; no cost per hit any more) and goes out and turns off when the stamina is emptied.
+- A hit while it burns does what a fireball's burst does: a mob burns to ash (an iron golem melts) at once, its loot cooked; the Warden, the Wither and the Ender Dragon take 18. No vanilla fire and no blast: the flames and the charring spread over the mob from where the hand touched it.
+- A burning hand tosses no fireball, even with Fireball chosen; a ball already on the hand goes out when the hand lights.
+- First person keeps the punch swing; third person, other players and VR show the fire on the hand.
+- New focused tests: flaminghands (31 checks) and vrhands; fireball, handfire, vr and abilities still pass.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
