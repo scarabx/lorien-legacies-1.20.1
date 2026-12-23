@@ -34,10 +34,11 @@ import net.scarab.lorienlegacies.stamina.Stamina;
 import net.scarab.lorienlegacies.stamina.StaminaRules;
 
 /**
- * Lumen, fire. Fireball (left click: conjure it on the hand, click again to throw it; Incineration does what
- * it does where it bursts), Flaming Hands (the hand burns while stamina lasts, and what it hits burns as a
- * fireball's burst burns it), Human Fireball (you burn and so does everything touching you). Passive: immune
- * to fire (VanillaEffects), and while you burn your hits burn too.
+ * Lumen, fire. Pyrokinesis (piece 13, Fireball and Flaming Hands as one: chosen for the left click, the hand
+ * burns; a hit in reach burns what it hits as a fireball's burst burns it, and any other click conjures a
+ * fireball on the hand, click again to throw it; Incineration does what it does where it bursts), Human Fireball
+ * (you burn and so does everything touching you). Passive: immune to fire (VanillaEffects), and while you burn
+ * your hits burn too.
  */
 public final class Lumen {
     private static final float HIT_DAMAGE = 18.0F;
@@ -58,9 +59,8 @@ public final class Lumen {
     }
 
     /**
-     * A left click with Fireball chosen: conjures a fireball, or throws the one on the hand (FireballCast). With
-     * Flaming Hands lit too, a click on a mob in the hand's reach is the burning hand's hit and never comes here
-     * (ClientInput); a click further off conjures from where the hand's fire is (piece 13).
+     * A left click with Pyrokinesis chosen: conjures a fireball, or throws the one on the hand (FireballCast). A
+     * click on a mob in the hand's reach, the hand burning, is the burning hit and never comes here (ClientInput).
      */
     public static void click(ServerPlayer player, LegacyData data) {
         FireballCast cast = data.fireball;
@@ -71,16 +71,15 @@ public final class Lumen {
     }
 
     /**
-     * A new fireball: it costs a fireball's stamina. A hand burning with Flaming Hands is already that far into
-     * the conjure, so it carries on from there (no second ignite: the hand is alight already).
+     * A new fireball: it costs a fireball's stamina. The burning hand is already that far into the conjure, so it
+     * carries on from there (no second ignite: the hand is alight already).
      */
     private static boolean conjure(ServerPlayer player, LegacyData data) {
         if (!Stamina.spend(player, StaminaRules.FIREBALL)) {
             return false;
         }
-        int from = data.flamingHandsLit ? data.flamingHandsAge : 0;
-        data.fireball.conjureFrom(from);
-        if (from == 0) {
+        data.fireball.conjureFrom(data.burningHand ? data.burningHandAge : 0);
+        if (!data.burningHand) {
             sound(player, ModContent.LUMEN_IGNITE, 1.0F);
         }
         return true;
@@ -95,7 +94,7 @@ public final class Lumen {
         if (!cast.active()) {
             return;
         }
-        if (!player.isAlive() || player.isSpectator() || !data.has(Legacy.LUMEN) || !data.isOn(Ability.LUMEN_FIREBALL)) {
+        if (!player.isAlive() || player.isSpectator() || !data.has(Legacy.LUMEN) || !data.isOn(Ability.LUMEN_PYROKINESIS)) {
             cast.cancel();
             sendCast(player, cast);
             return;
@@ -175,21 +174,21 @@ public final class Lumen {
     }
 
     /**
-     * Flaming Hands (piece 13): the hand burns while it is switched on and the stamina lasts, draining it. When
-     * the stamina is emptied it goes out and turns off (unlike the other switches, which wait for stamina to
-     * come back), so choosing it while exhausted turns it straight off again. Others hear of it every second
-     * while it burns, so whoever comes into view sees it.
+     * Pyrokinesis's burning hand (piece 13): the hand burns while Pyrokinesis is chosen and legacies can be used;
+     * it costs nothing while it simply burns (a hit and a fireball pay). When the stamina is emptied it goes out
+     * and Pyrokinesis is put away (other abilities stay chosen and work again once stamina is back), once a ball
+     * already on the hand is thrown; so choosing it while exhausted puts it straight away again. Others hear of
+     * it every second while it burns, so whoever comes into view sees it.
      */
-    private static void tickFlamingHands(ServerPlayer player, LegacyData data) {
-        if (data.isOn(Ability.LUMEN_FLAMING_HANDS) && data.exhausted()) {
-            data.setOn(Ability.LUMEN_FLAMING_HANDS, false);
+    private static void tickHand(ServerPlayer player, LegacyData data) {
+        if (data.isOn(Ability.LUMEN_PYROKINESIS) && data.exhausted() && !data.fireball.active()) {
+            data.setOn(Ability.LUMEN_PYROKINESIS, false);
         }
-        boolean lit = data.has(Legacy.LUMEN) && Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)
-                && Stamina.drain(player, StaminaRules.FLAMING_HANDS_PER_TICK);
+        boolean lit = data.has(Legacy.LUMEN) && Legacies.active(player, Ability.LUMEN_PYROKINESIS);
         // its fire grows over the hand as a conjure's does, and grows again after a fireball had the hand
-        data.flamingHandsAge = lit && !data.fireball.active() ? Math.min(data.flamingHandsAge + 1, FireballCast.HANDS_HOLD_TICKS) : 0;
-        if (lit != data.flamingHandsLit) {
-            data.flamingHandsLit = lit;
+        data.burningHandAge = lit && !data.fireball.active() ? Math.min(data.burningHandAge + 1, FireballCast.HANDS_HOLD_TICKS) : 0;
+        if (lit != data.burningHand) {
+            data.burningHand = lit;
             if (lit) {
                 sound(player, ModContent.LUMEN_IGNITE, 1.0F);
             }
@@ -205,13 +204,14 @@ public final class Lumen {
     }
 
     /**
-     * Every melee hit. A burning hand (Flaming Hands) burns what it hits as a fireball's burst would, from where
-     * it touched; not while a fireball is on the hand (the hand is not covered in flames then). Otherwise, while
-     * a Lumen player is on fire, the hit sets the target on fire.
+     * Every melee hit. The burning hand (Pyrokinesis) burns what it hits as a fireball's burst would, from where
+     * it touched, for a fireball's price; not while a fireball is on the hand (the hand is not covered in flames
+     * then). Otherwise, while a Lumen player is on fire, the hit sets the target on fire.
      */
     public static void onAttack(ServerPlayer player, LivingEntity target) {
         LegacyData data = Legacies.data(player);
-        if (data.flamingHandsLit && !data.fireball.active() && Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)) {
+        if (data.burningHand && !data.fireball.active() && Legacies.active(player, Ability.LUMEN_PYROKINESIS)
+                && Stamina.spend(player, StaminaRules.BURNING_HIT)) {
             Incineration.touch(player.serverLevel(), target, player, touchPoint(player, target));
             return;
         }
@@ -229,9 +229,9 @@ public final class Lumen {
                 new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY), Mth.clamp(eye.z, box.minZ, box.maxZ)));
     }
 
-    /** Every tick: the fireball's cast, Flaming Hands, and Human Fireball (it keeps you alight and sets fire to everything touching you). */
+    /** Every tick: Pyrokinesis's burning hand and fireball, and Human Fireball (it keeps you alight and sets fire to everything touching you). */
     public static void tick(ServerPlayer player, LegacyData data) {
-        tickFlamingHands(player, data);
+        tickHand(player, data);
         tickCast(player, data);
         if (Legacies.active(player, Ability.LUMEN_HUMAN_FIREBALL) && Stamina.drain(player, StaminaRules.HUMAN_FIREBALL_PER_TICK)) {
             if (!player.isOnFire()) {

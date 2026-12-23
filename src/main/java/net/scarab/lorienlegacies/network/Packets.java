@@ -105,7 +105,7 @@ public final class Packets {
 
     /**
      * Server to client: a mob was burned (Incineration.ASH or MOLTEN), or NONE if it lived after all. A burning
-     * hand's touch (Flaming Hands) burns it from where it touched, (x, y, z) from the mob's position; a
+     * hand's touch (Pyrokinesis) burns it from where it touched, (x, y, z) from the mob's position; a
      * fireball's burst all at once ({@code touched} false).
      */
     public record Incinerate(int entity, byte kind, boolean touched, float x, float y, float z) implements FabricPacket {
@@ -128,7 +128,7 @@ public final class Packets {
         }
     }
 
-    /** Server to client: a player's hand burns with Flaming Hands, or has gone out (sent again every second while lit). */
+    /** Server to client: a player's hand burns with Pyrokinesis, or has gone out (sent again every second while lit). */
     public record Hands(int player, boolean lit) implements FabricPacket {
         public static final PacketType<Hands> TYPE = PacketType.create(id("hands"), buf -> new Hands(buf.readVarInt(), buf.readBoolean()));
 

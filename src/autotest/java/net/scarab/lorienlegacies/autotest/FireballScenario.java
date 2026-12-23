@@ -93,16 +93,21 @@ final class FireballScenario {
                 }
                 LegacyData data = Legacies.data(player);
                 data.add(Legacy.LUMEN);
-                data.setOn(Ability.LUMEN_FIREBALL, true);
+                data.setOn(Ability.LUMEN_PYROKINESIS, true);
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
             });
         });
-        waitUntil("fireball: Fireball chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL));
+        waitUntil("fireball: Pyrokinesis chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS));
+        // Pyrokinesis (piece 13): the hand burns first, and the conjure carries on from its fire
+        waitUntil("fireball: the hand burns", 40, mc -> Legacies.data(mc.player).burningHand);
+        step("fireball: the hand's fire has grown", 8, mc -> {
+        });
 
         // --- the conjure, in first person
         click("fireball: conjure");
-        waitUntil("fireball: conjuring", 20, mc -> clientCast(mc).phase() == FireballCast.Phase.CONJURE);
+        // carrying on from the hand's fire, 2 ticks of the conjure are left: the client may first see the pop
+        waitUntil("fireball: conjuring", 20, mc -> clientCast(mc).active());
         // checked before any screenshot: a screenshot stalls the client while the server runs on
         step("fireball: conjure checks", 0, mc -> server(mc, (level, player) -> {
             check("a click started the conjure on the server (" + serverCast(player).phase() + ")",
@@ -111,11 +116,10 @@ final class FireballScenario {
                     Math.abs(StaminaRules.MAX - StaminaRules.FIREBALL - Legacies.data(player).stamina()) < 0.5F);
             check("nothing was thrown yet", level.getEntitiesOfClass(LumenFireball.class, new AABB(player.blockPosition()).inflate(40)).isEmpty());
         }));
-        // the conjure lasts 8 ticks and the pop 4: each step takes a tick plus its delay
-        step("fireball: conjure shot 1", 0, mc -> screenshot(mc, "fireball_1_conjure_early"));
-        step("fireball: conjure shot 2", 1, mc -> screenshot(mc, "fireball_2_conjure_mid"));
-        step("fireball: conjure shot 3", 1, mc -> screenshot(mc, "fireball_3_conjure_late"));
-        waitUntil("fireball: popping", 20, mc -> clientCast(mc).phase() == FireballCast.Phase.POP);
+        // the conjure carries on from the burning hand's 6th tick, so 2 ticks of it are left, and the pop takes 4:
+        // each step takes a tick plus its delay
+        step("fireball: conjure shot", 0, mc -> screenshot(mc, "fireball_1_conjure_late"));
+        waitUntil("fireball: popping", 20, mc -> clientCast(mc).phase() == FireballCast.Phase.POP || clientCast(mc).phase() == FireballCast.Phase.HOVER);
         step("fireball: pop shot", 1, mc -> screenshot(mc, "fireball_4_pop"));
         waitUntil("fireball: hovering", 20, mc -> clientCast(mc).phase() == FireballCast.Phase.HOVER);
         step("fireball: hover shot", 4, mc -> {

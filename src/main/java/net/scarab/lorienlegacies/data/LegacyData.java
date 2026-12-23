@@ -70,10 +70,10 @@ public final class LegacyData {
     public double speed;
     /** Flight bookkeeping (LegacyFlight). */
     public final LegacyFlight.State flight = new LegacyFlight.State();
-    /** Flaming Hands: the hand burns now (both sides; on a client for every player it draws, from Packets.Hands). */
-    public boolean flamingHandsLit;
-    /** Flaming Hands (server): ticks its fire has grown over the hand, up to FireballCast.HANDS_HOLD_TICKS; 0 while a fireball has the hand. */
-    public int flamingHandsAge;
+    /** Pyrokinesis: the hand burns now (both sides; on a client for every player it draws, from Packets.Hands). */
+    public boolean burningHand;
+    /** Pyrokinesis (server): ticks the hand's fire has grown, up to FireballCast.HANDS_HOLD_TICKS; 0 while a fireball has the hand. */
+    public int burningHandAge;
     /** Lumen's fireball in the hand (both sides; on a client for every player it draws). */
     public final FireballCast fireball = new FireballCast();
     /** Bestowal: this fall has had its close call already. */
@@ -240,6 +240,11 @@ public final class LegacyData {
         for (int i = 0; i < onList.size(); i++) {
             on.add(onList.getString(i));
         }
+        // Fireball and Flaming Hands became one, Pyrokinesis (23 Dec 2026): Fireball chosen is Pyrokinesis chosen
+        if (on.remove("lumen.fireball")) {
+            on.add(Ability.LUMEN_PYROKINESIS.id);
+        }
+        on.remove("lumen.flaming_hands");
         stamina = tag.contains("stamina", Tag.TAG_FLOAT) ? tag.getFloat("stamina") : StaminaRules.MAX;
         exhausted = tag.getBoolean("exhausted");
         // bestowal (added 23 Dec 2026 to format 1: a tag without them simply has none yet)

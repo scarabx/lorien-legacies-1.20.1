@@ -227,9 +227,9 @@ final class VrScenario {
             check("pointing at the middle is on nothing (" + hovered() + ")", RadialMenu.hovered() == null);
             eyeShot(mc, "vr_1_menu_middle");
         });
-        step("vr: point at Fireball", 0, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));
+        step("vr: point at Pyrokinesis", 0, mc -> pointAt(mc, Ability.LUMEN_PYROKINESIS));
         step("vr: on Fireball", 6, mc -> {
-            onIcon(mc, "pointing at the menu", Ability.LUMEN_FIREBALL);
+            onIcon(mc, "pointing at the menu", Ability.LUMEN_PYROKINESIS);
             eyeShot(mc, "vr_2_menu_fireball");
         });
         step("vr: point far off", 0, mc -> move(0, 0.3, 1.2, -0.3, -80.0F, 0.0F));
@@ -301,9 +301,9 @@ final class VrScenario {
         });
         // looking up: it comes along up too
         step("vr: look up", 0, mc -> turnHead(45.0F, 30.0F));
-        step("vr: looked up", 10, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));
+        step("vr: looked up", 10, mc -> pointAt(mc, Ability.LUMEN_PYROKINESIS));
         step("vr: up with it", 3, mc -> {
-            onIcon(mc, "the menu came along up", Ability.LUMEN_FIREBALL);
+            onIcon(mc, "the menu came along up", Ability.LUMEN_PYROKINESIS);
             eyeShot(mc, "vr_3_menu_looking_up");
         });
         // turning with the stick (Vivecraft turns the world round you): it comes along too
@@ -314,16 +314,16 @@ final class VrScenario {
             Vector3f now = Vr.head().forward();
             float turned = (float) Math.toDegrees(Math.abs(Math.atan2(now.x * pointerBefore.y - now.z * pointerBefore.x, now.x * pointerBefore.x + now.z * pointerBefore.y)));
             check("the stick turned the player (" + fmt(turned) + " degrees)", Math.abs(turned - 60.0F) < 5.0F);
-            pointAt(mc, Ability.LUMEN_FIREBALL);
+            pointAt(mc, Ability.LUMEN_PYROKINESIS);
         });
         step("vr: after the stick", 3, mc -> {
-            onIcon(mc, "the menu came along with the stick turn", Ability.LUMEN_FIREBALL);
+            onIcon(mc, "the menu came along with the stick turn", Ability.LUMEN_PYROKINESIS);
             turnTheWorld(-60.0F);
         });
-        step("vr: back", 10, mc -> pointAt(mc, Ability.LUMEN_FIREBALL));
+        step("vr: back", 10, mc -> pointAt(mc, Ability.LUMEN_PYROKINESIS));
         step("vr: let go of the key", 6, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
         step("vr: the menu is shut", 2, mc -> check("letting go shuts the menu", !RadialMenu.isOpen()));
-        waitUntil("vr: letting go on Fireball chose it", 60, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL));
+        waitUntil("vr: letting go on Pyrokinesis chose it", 60, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS));
 
         // --- tapped: it stays open, the trigger chooses and shuts it
         step("vr: tap the key", 20, mc -> {
@@ -410,8 +410,8 @@ final class VrScenario {
             eyeShot(mc, "vrhands_1_sword");
         });
         step("vrhands: switch on", 0, mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
-                new Packets.Choose(Ability.LUMEN_FLAMING_HANDS.id)));
-        waitUntil("vrhands: lit", 20, mc -> Legacies.data(mc.player).flamingHandsLit);
+                new Packets.Choose(Ability.LUMEN_PYROKINESIS.id)));
+        waitUntil("vrhands: lit", 20, mc -> Legacies.data(mc.player).burningHand);
         for (int i = 0; i < 10; i++) {
             int shot = i;
             step("vrhands: grow shot " + i, 0, mc -> eyeShot(mc, String.format("vrhands_2_grow_%02d", shot)));
@@ -426,9 +426,9 @@ final class VrScenario {
         step("vrhands: forward shot", 5, mc -> eyeShot(mc, "vrhands_3_held_forward"));
         step("vrhands: switch off", 0, mc -> {
             restHand();
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new Packets.Choose(Ability.LUMEN_FLAMING_HANDS.id));
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new Packets.Choose(Ability.LUMEN_PYROKINESIS.id));
         });
-        waitUntil("vrhands: out", 20, mc -> !Legacies.data(mc.player).flamingHandsLit);
+        waitUntil("vrhands: out", 20, mc -> !Legacies.data(mc.player).burningHand);
         step("vrhands: sword back", 10, mc -> {
             check("out, the hand holds its sword again", !HandEffects.bareInVr(mc.player, InteractionHand.MAIN_HAND));
             eyeShot(mc, "vrhands_4_sword_back");

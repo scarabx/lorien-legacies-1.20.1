@@ -97,10 +97,10 @@ final class RadialScenario {
         step("radial: open", 1, mc -> {
             check("menu opens while the key is held", RadialMenu.isOpen());
             checkAbilitiesOnly(RadialMenu.layout(Legacies.data(mc.player)), Legacies.data(mc.player), "six legacies");
-            RadialMenu.pointAt(entry(mc, Ability.LUMEN_FIREBALL));
-            check("pointer on Fireball", RadialMenu.hovered() != null && RadialMenu.hovered().ability() == Ability.LUMEN_FIREBALL);
-            check("its name above the menu is \"Lumen: Fireball\" (" + RadialMenu.hovered().name().getString() + ")",
-                    RadialMenu.hovered().name().getString().equals("Lumen: Fireball"));
+            RadialMenu.pointAt(entry(mc, Ability.LUMEN_PYROKINESIS));
+            check("pointer on Pyrokinesis", RadialMenu.hovered() != null && RadialMenu.hovered().ability() == Ability.LUMEN_PYROKINESIS);
+            check("its name above the menu is \"Lumen: Pyrokinesis\" (" + RadialMenu.hovered().name().getString() + ")",
+                    RadialMenu.hovered().name().getString().equals("Lumen: Pyrokinesis"));
         });
         step("radial: look", 12, mc -> screenshot(mc, "radial_hover"));
         step("radial: let go", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
@@ -110,7 +110,7 @@ final class RadialScenario {
         });
         step("radial: chosen", 5, mc -> {
             check("menu has faded out", !RadialMenu.isVisible());
-            server(mc, (level, player) -> check("letting go chose Fireball", Legacies.data(player).isOn(Ability.LUMEN_FIREBALL)));
+            server(mc, (level, player) -> check("letting go chose Pyrokinesis", Legacies.data(player).isOn(Ability.LUMEN_PYROKINESIS)));
         });
 
         // --- the mouse steers the pointer, not the camera

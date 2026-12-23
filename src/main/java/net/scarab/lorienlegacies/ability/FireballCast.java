@@ -28,7 +28,7 @@ public final class FireballCast {
     /** A full-grown ball is this many times the normal one: its flames, its reach and its blast. */
     public static final float MAX_SIZE = 2.5F;
     /**
-     * Flaming Hands (piece 13) stops at this tick of the conjure: the fire covers the whole hand, the moment before
+     * Pyrokinesis's burning hand (piece 13) stops at this tick of the conjure: the fire covers the whole hand, the moment before
      * it draws together into the ball (which starts to form at 70% of the conjure).
      */
     public static final int HANDS_HOLD_TICKS = 6;
@@ -163,7 +163,7 @@ public final class FireballCast {
     }
 
     /**
-     * Starts the conjure {@code age} ticks in: the fire is already that far over the hand (Flaming Hands, piece 13),
+     * Starts the conjure {@code age} ticks in: the fire is already that far over the hand (Pyrokinesis, piece 13),
      * so the conjure carries on from there.
      */
     public void conjureFrom(int age) {

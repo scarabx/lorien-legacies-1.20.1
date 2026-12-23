@@ -52,13 +52,13 @@ public final class ClientInput {
     }
 
     /**
-     * Flaming Hands lit and Fireball chosen, the hand covered in flames (no ball on it), and the crosshair on a mob
-     * in the hand's reach: the click is the burning hand's hit, not a fireball (piece 13). Further off it is the
-     * fireball's, which carries on from the hand's fire.
+     * Pyrokinesis: the hand burning and covered in flames (no ball on it), and the crosshair on a mob in the hand's
+     * reach: the click is the burning hit, not a fireball (piece 13). Further off it is the fireball's, which
+     * carries on from the hand's fire.
      */
     private static boolean burningHandHit(Minecraft mc, LocalPlayer player) {
         LegacyData data = Legacies.data(player);
-        return data.flamingHandsLit && data.isOn(Ability.LUMEN_FIREBALL) && !data.fireball.active()
+        return data.burningHand && !data.fireball.active()
                 && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY;
     }
 

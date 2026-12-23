@@ -141,7 +141,7 @@ public final class FireFx {
         public boolean gone;
         Puddle puddle;
         /**
-         * Where a burning hand touched it (Flaming Hands, piece 13), from its position (world axes): the flames
+         * Where a burning hand touched it (Pyrokinesis, piece 13), from its position (world axes): the flames
          * spread from there. Null when a fireball's burst burned it all at once.
          */
         @Nullable

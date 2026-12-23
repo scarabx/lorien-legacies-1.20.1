@@ -197,13 +197,13 @@ final class BigFireballScenario {
                 buildRange(level, player, 24);
                 LegacyData data = Legacies.data(player);
                 data.add(Legacy.LUMEN);
-                data.setOn(Ability.LUMEN_FIREBALL, true);
+                data.setOn(Ability.LUMEN_PYROKINESIS, true);
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
                 ground(level, player, "first");
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
             });
         });
-        waitUntil("bigfireball: Fireball chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL));
+        waitUntil("bigfireball: Pyrokinesis chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS));
 
         // --- held, it grows to its cap and stays there
         click("bigfireball: conjure");
@@ -328,8 +328,12 @@ final class BigFireballScenario {
                 net.scarab.lorienlegacies.stamina.StaminaSettings.load();
                 data.setExhausted(false);
                 data.setStamina(StaminaRules.MAX);
+                // exhausted, Pyrokinesis was put away once the ball had gone (piece 13): chosen again
+                check("exhausted, Pyrokinesis was put away after the throw", !data.isOn(Ability.LUMEN_PYROKINESIS));
+                data.setOn(Ability.LUMEN_PYROKINESIS, true);
             });
         });
+        waitUntil("bigfireball: the hand burns again", 40, mc -> Legacies.data(mc.player).burningHand);
 
         // --- a normal ball at a pig over grass: one pig burns, and the ground round its burst chars, only
         // as far as its blast reaches (the user, 5 Dec 2026: "all sizes must burn ground and scale according

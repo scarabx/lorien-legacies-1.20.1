@@ -279,11 +279,11 @@ final class CharringScenario {
                 buildRange(level, player, LENGTH);
                 LegacyData data = Legacies.data(player);
                 data.add(Legacy.LUMEN);
-                data.setOn(Ability.LUMEN_FIREBALL, true);
+                data.setOn(Ability.LUMEN_PYROKINESIS, true);
             });
             serverTick = CharringScenario::watch;
         });
-        waitUntil("charring: Fireball chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL));
+        waitUntil("charring: Pyrokinesis chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS));
 
         // --- three sizes at the ground: each chars as far as its blast reaches, each further than the last
         groundRound("normal", 0, "charring_1_normal");
@@ -334,7 +334,7 @@ final class CharringScenario {
                 player.onUpdateAbilities();
                 player.setGameMode(GameType.SURVIVAL);
                 LegacyData data = Legacies.data(player);
-                data.setOn(Ability.LUMEN_FIREBALL, false);
+                data.setOn(Ability.LUMEN_PYROKINESIS, false);
                 data.remove(Legacy.LUMEN);
                 data.setStamina(StaminaRules.MAX);
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);

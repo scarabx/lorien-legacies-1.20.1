@@ -48,11 +48,11 @@ final class HandFireScenario {
                 buildRange(level, player, 24);
                 LegacyData data = Legacies.data(player);
                 data.add(Legacy.LUMEN);
-                data.setOn(Ability.LUMEN_FIREBALL, true);
+                data.setOn(Ability.LUMEN_PYROKINESIS, true);
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             });
         });
-        waitUntil("handfire: Fireball chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL));
+        waitUntil("handfire: Pyrokinesis chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS));
 
         // --- the conjure and the pop, a shot every tick, named by the phase and its tick
         step("handfire: conjure: press", 0, mc -> mc.options.keyAttack.setDown(true));

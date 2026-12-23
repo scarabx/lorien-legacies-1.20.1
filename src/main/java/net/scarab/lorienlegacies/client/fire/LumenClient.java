@@ -21,7 +21,7 @@ import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.network.Packets;
 import org.joml.Vector3f;
 
-/** Lumen's fire on the client (piece 5): wiring for the hand (the fireball and Flaming Hands), the flight, the burned bodies and the sounds. */
+/** Lumen's fire on the client (piece 5): wiring for the hand (Pyrokinesis: the burning hand and the fireball), the flight, the burned bodies and the sounds. */
 public final class LumenClient {
     private LumenClient() {
     }
@@ -52,7 +52,7 @@ public final class LumenClient {
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.Hands.TYPE, (packet, player, sender) -> {
             if (player.level().getEntity(packet.player()) instanceof Player burning) {
-                Legacies.data(burning).flamingHandsLit = packet.lit();
+                Legacies.data(burning).burningHand = packet.lit();
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.LumenFx.TYPE, (packet, player, sender) ->

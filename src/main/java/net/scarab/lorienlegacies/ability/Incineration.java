@@ -33,7 +33,7 @@ import java.util.Set;
 /**
  * What Lumen's fireball does where it bursts (piece 5): flames engulf every mob close by and it dies on the
  * spot, all but the Warden, the Wither and the Ender Dragon. A burning hand's hit does the same to what it hits
- * (Flaming Hands, piece 13), the flames spreading from where it touched. Fire-resistant mobs burn too: the damage is the
+ * (Pyrokinesis, piece 13), the flames spreading from where it touched. Fire-resistant mobs burn too: the damage is the
  * mod's own kind, not fire, so vanilla's fire immunity never applies (the user, 4 Dec 2026).
  * <p>
  * A burned mob keeps its shape: it chars black and turns to ash, then bursts into an ash cloud; an iron
@@ -137,7 +137,7 @@ public final class Incineration {
     }
 
     /**
-     * Flaming Hands (piece 13): a burning hand hits {@code entity} at {@code at}. It burns as a fireball's burst
+     * Pyrokinesis (piece 13): the burning hand hits {@code entity} at {@code at}. It burns as a fireball's burst
      * burns what it strikes, but from that spot outwards, with no blast: nothing is thrown.
      */
     public static void touch(ServerLevel level, Entity entity, ServerPlayer owner, Vec3 at) {

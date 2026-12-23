@@ -20,8 +20,8 @@ playtested in VR: "First time correct ... everything works" (the user, 11 Dec 20
 your look) is built and playtested: the following is right, the curve is taken out again and the following made
 completely smooth (12 Dec 2026), waiting for the user's playtest of that; piece 12 (bestowal by close calls
 without stress, the cap of 5, Ximic learning from creatures) is built and tested (23 Dec 2026), waiting for the
-user's playtest; piece 13 (Flaming Hands on the fireball's fire, a hit burning the mob to ash) is built and
-tested (23 Dec 2026), waiting for the user's playtest; ability leveling
+user's playtest; piece 13 (Flaming Hands on the fireball's fire, a hit burning the mob to ash, then Fireball and
+Flaming Hands as one ability, Pyrokinesis) is built and tested (23 Dec 2026), waiting for the user's playtest; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -166,9 +166,10 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
 - *Costs:* Avex 0.6/s hovering up to about 2.2/s at superman speed (hover about 2.8 min, superman about
   45 s); Accelix about 1/s at full sprint; Impenetrable Skin 0.8/s plus 0.5 per damage point it stops;
   Intangibility 1/s, 2/s inside blocks; Novis 0.4/s, more while moving; Regeneras 1.5 per half heart
-  healed; Submari free; Noxen free; Fireball 12 a ball, plus up to 24 more as it grows on the hand (36
-  full grown); Iceball 6 a shot; Lightning
-  12; Weather 30; Flaming Hands 2.4/s while lit (piece 13; was 2 a hit); Ice Hands 3, Icicles 5 a hit;
+  healed; Submari free; Noxen free; Pyrokinesis (piece 13, Fireball and Flaming Hands as one): a fireball 12,
+  plus up to 24 more as it grows on the hand (36 full grown), a burning hit 12, nothing while on (Flaming Hands
+  was 2 a hit, then 2.4/s while lit); Iceball 6 a shot; Lightning
+  12; Weather 30; Ice Hands 3, Icicles 5 a hit;
   Human Fireball 2.4/s; Freeze Water
   0.2/s plus 0.5 a block frozen; Kinetic Detonation 8 a charge; Push and Pull 3 plus 0.8 per "block of
   volume" moved (capped at 20); Move 0.6/s plus 0.8/s per block of volume held; Deflect 4; Teleport 4
@@ -1206,6 +1207,78 @@ out and turns off when the stamina is emptied; a hit kills a mob outright and bu
 18 damage and 5 s of vanilla fire); the Warden, the Wither and the Ender Dragon get 18 damage and no fire; the
 held item is hidden in first person while the hand burns.
 
+### Piece 13, then (the user, 23 Dec 2026): Fireball and Flaming Hands become one ability, Pyrokinesis
+
+**Built and tested (23 Dec 2026), waiting for the user's playtest.** It replaces Fireball and Flaming Hands; what
+piece 13 says above about the burning hand, the hit and the fireball carrying on from the hand's fire still holds.
+
+The user's words: "i got a good plan makes it faster easier more combat advantageous and simple ... i think we
+should make flaming hands and fireball throwing one that always when activating it is flaming hands on hit in hit
+range but fireball when ranged because while playing it feels stupid to have to switch then basically when
+situation wants fball it is fball otherwise fhand". The name: "what do we call it then? pyrokinesis?", then "and
+call it pyrokinesis". The stamina: "Pay per use" (Claude's proposal: 12 a burning hit, 12 a fireball plus its
+growth as before, nothing while it is simply on). The icon: "so are we going to merge flaming hands and and
+fireball radial icon or is that already what fireball icon shows if it is a flaming hand with fireball make the
+combined ability just use that icon of fireball throwing" - Fireball's picture was a fireball alone, so the two
+pictures are merged: Flaming Hands' hand in its flame, with Fireball's ball hovering over it.
+
+**How it is built:**
+- **One ability, Pyrokinesis** (`lumen.pyrokinesis`), chosen for the left click on the radial menu where Fireball
+  was; Fireball and Flaming Hands are gone from the menu, which shows Lumen's two: Pyrokinesis and Human Fireball.
+  Choosing it puts Iceball or Lightning away (one left-click ability at a time), as Fireball did. A saved player
+  who had Fireball chosen comes back with Pyrokinesis chosen; Flaming Hands in a save is dropped.
+- **While it is chosen** (and you can use legacies) the hand burns: lit as Flaming Hands lit it, from the wrist,
+  holding on the conjure's 6th tick, with the ignite sound.
+- **A left click on a mob in the hand's reach** (the crosshair on it, at the game's own punching reach), the hand
+  covered in flames: the burning hit (piece 13), 12 stamina (`StaminaRules.BURNING_HIT`, a fireball's price, as
+  it does what a fireball does). **Any other left click** (the air, a block, a mob out of reach): a fireball that
+  carries on from the hand's fire, 12 to conjure plus up to 24 as it grows, as before. While a ball is on the hand,
+  clicks are the ball's. After the throw the hand's fire grows again from the wrist; a fireball conjured while it
+  is growing carries on from where it has got to.
+- **Stamina per use only:** nothing while it is simply on, so stamina comes back between uses as always (after
+  1.5 s without paying anything). The 2.4 a second of Flaming Hands is gone.
+- **The stamina emptied** (exhausted): the hand goes out and Pyrokinesis is put away, as Flaming Hands turned off;
+  a ball already on the hand is still thrown first (it was paid for), then it is put away. Choosing it while
+  exhausted puts it straight away again. Dying or losing Lumen puts the hand out (it stays chosen after death).
+- **Its line on the menu** (the user's words, 23 Dec 2026): "Ignite your hands: incinerate mobs up close or
+  throw fireballs from range" (first "with a hit", then "use up close instead of with a hit"; no cost in it,
+  unlike the other lines).
+- **The fire on the hand bigger** (the user, 23 Dec 2026: "the flaming hands and fireball hand fire enveloping
+  isnt big enough/covering enough it should completely cover/envelop hand", then "jsut the fire part the fireball
+  doesnt need to change"): the flames on the hand (the burning hand, and a fireball's conjure before they draw into
+  the ball) are wider, one more sheet of them lies along the hand, and they run from below the wrist to past the
+  fingertips, so the whole hand is covered, in first person, third person and VR. At the conjure's 6th tick (where
+  the burning hand holds) they still reach down to the wrist; they draw together off the wrist only in the
+  conjure's last 2 ticks. The ball is as it was.
+- **The icon:** Flaming Hands' hand engulfed in fire, the tongues rising past its fingers, with Fireball's ball
+  hovering over it (`tools/gen_icons.py`, `pyrokinesis`).
+
+- **On player models** (third person, other players) the hand's flames are brought 0.4 blocks towards the eye
+  (first person and VR as before): along the line of sight, so they stay where they are on screen, but a hanging
+  hand swings a little behind the body's front, and seen from in front the body hid the flames' inner half.
+- **Tests (23 Dec 2026), all pass:** `pyrokinesis` (37 checks, screenshots looked at): chosen, the hand lights on
+  both sides and no fireball comes; nothing paid while it burns (0 in 43 ticks), and stamina comes back while it
+  burns (50 to 62.75 in 51 ticks); a hit on a husk in reach costs 12.00, throws no fireball, and burns it to ash
+  from the touch (the far side 6.75 ticks later), no vanilla fire, no blast; a pig's loot cooked, a golem melts,
+  the Warden takes 18; a click at the sky conjures a fireball the client first sees at its pop (carried on from
+  the 6th tick), it hovers and grows, is thrown, and the hand's fire grows again; choosing Iceball puts it away
+  and the hand goes out, choosing it again puts Iceball away; chosen again it is put away; a fireball that empties
+  the stamina leaves the ball on the bare hand, still chosen, the click throws it, then it is put away; chosen
+  while exhausted it is put straight away; an old save with Fireball and Flaming Hands loads as
+  `["lumen.pyrokinesis"]`. The bigger fire: first person, it grows from the wrist and ends covering the whole hand
+  (no skin showing); third person from in front (4 shots) and behind, it wraps the whole hand. `vr` and `vrhands`
+  (Vivecraft 1.3.19): the fire covers the real hand resting and raised, the sword is not drawn while it burns and
+  is back after; the menu names it. Older checks it touches: `fireball` (now waits for the pop, as the conjure
+  carries on from the hand's fire), `bigfireball` (exhausted, Pyrokinesis is put away after the throw: chosen
+  again), `radial` (its name "Lumen: Pyrokinesis"), `handfire`, `charring`, `overexertion`, `hum`, all pass. Not
+  tested: another player seeing it (one client only), and how it feels in real play.
+
+**Differences for the playtest:** Fireball and Flaming Hands are one ability, Pyrokinesis; the hand burns all the
+time it is chosen; a burning hit costs 12 (no drain while lit); a fireball nearly always carries on from the hand's
+fire (it starts at the wrist only if the hand's fire has only just begun, as right after a throw); Pyrokinesis is
+put away when the stamina is emptied (Fireball stayed chosen); its icon is new; the fire on the hand (and a
+conjure's) is bigger and covers the whole hand, and in VR it is now quite large.
+
 ## New features
 
 Things the old mod never had.
@@ -1269,8 +1342,8 @@ Things the old mod never had.
 | Glacen: Freeze Water | While on: water under you and the water you look at (5 blocks) turns to ice | |
 | Glacen: passive | You never freeze (powder snow) | |
 | Kinetic Detonation | While on: cobblestone, dirt, sand or gravel in your main hand turns into a Kinetic Projectile (one at a time) that you throw and that explodes (chain detonation). 10 min stamina, then 5 min cooldown | |
-| Lumen: Fireball | Left-click shoots a small fireball, 18 damage and 5 s fire on hit (radial switch) | Redone: piece 5 (4 Dec 2026) |
-| Lumen: Flaming Hands | On hit: 18 damage and 5 s fire (radial switch) | Redone: piece 13 (23 Dec 2026) |
+| Lumen: Fireball | Left-click shoots a small fireball, 18 damage and 5 s fire on hit (radial switch) | Redone: piece 5 (4 Dec 2026); one with Flaming Hands as Pyrokinesis (piece 13, 23 Dec 2026) |
+| Lumen: Flaming Hands | On hit: 18 damage and 5 s fire (radial switch) | Redone: piece 13 (23 Dec 2026); one with Fireball as Pyrokinesis (23 Dec 2026) |
 | Lumen: Human Fireball | You burn; every tick mobs within 1 block take 20 damage and 20 s fire; fire under your feet (radial switch) | |
 | Lumen: passive | Permanent Fire Resistance; while on fire every hit does 18 damage and sets fire | |
 | Novis | Invisibility while switched on | |

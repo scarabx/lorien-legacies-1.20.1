@@ -69,12 +69,12 @@ final class HumScenario {
 
         step("hum: open again", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(true));
         step("hum: point at Fireball", 3, mc -> RadialMenu.pointAt(RadialMenu.layout(Legacies.data(mc.player)).entries().stream()
-                .filter(e -> e.ability() == Ability.LUMEN_FIREBALL).findFirst().orElseThrow()));
+                .filter(e -> e.ability() == Ability.LUMEN_PYROKINESIS).findFirst().orElseThrow()));
         step("hum: let go on Fireball", 1, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
         step("hum: chosen", 5, mc -> {
             check("opening and letting go on an icon: two hums, not three (" + HUMS + ")",
                     HUMS.size() == 2 && near(HUMS.get(0), 1.0F) && near(HUMS.get(1), 1.0F));
-            server(mc, (level, player) -> check("letting go chose Fireball", Legacies.data(player).isOn(Ability.LUMEN_FIREBALL)));
+            server(mc, (level, player) -> check("letting go chose Pyrokinesis", Legacies.data(player).isOn(Ability.LUMEN_PYROKINESIS)));
         });
     }
 }

@@ -76,7 +76,7 @@ public final class Abilities {
      */
     private static boolean throwsHeldBall(ServerPlayer player, Ability ability) {
         LegacyData data = Legacies.data(player);
-        return ability == Ability.LUMEN_FIREBALL && data.isOn(ability) && data.fireball.active()
+        return ability == Ability.LUMEN_PYROKINESIS && data.isOn(ability) && data.fireball.active()
                 && player.isAlive() && !player.isSpectator();
     }
 
@@ -86,7 +86,7 @@ public final class Abilities {
         for (Ability ability : Ability.values()) {
             if (ability.kind == button && (Legacies.active(player, ability) || throwsHeldBall(player, ability))) {
                 switch (ability) {
-                    case LUMEN_FIREBALL -> Lumen.click(player, Legacies.data(player));
+                    case LUMEN_PYROKINESIS -> Lumen.click(player, Legacies.data(player));
                     case GLACEN_ICEBALL -> Glacen.iceball(player);
                     case STURMA_LIGHTNING -> Sturma.lightning(player);
                     case TELEKINESIS_PUSH -> Telekinesis.push(player);

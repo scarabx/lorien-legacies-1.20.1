@@ -59,8 +59,11 @@ public final class StaminaRules {
     /** Growing it on the hand to full size costs this much more, paid as it grows: 36 in all full grown. */
     public static final float FIREBALL_FULL_GROWTH = 24.0F;
     public static final float ICEBALL = 6.0F;
-    /** Flaming Hands, per tick while the hand burns (piece 13; was 2 a hit): Human Fireball's, about 40 s. */
-    public static final float FLAMING_HANDS_PER_TICK = 0.12F;
+    /**
+     * Pyrokinesis: a hit with the burning hand (piece 13; Flaming Hands was 2 a hit, then 2.4/s while lit). A
+     * fireball's price, as it does what a fireball does; nothing while the hand simply burns.
+     */
+    public static final float BURNING_HIT = 12.0F;
     public static final float ICE_HANDS_PER_HIT = 3.0F;
     public static final float ICICLES_PER_HIT = 5.0F;
     /** Human Fireball, per tick (about 40 s of burning). */

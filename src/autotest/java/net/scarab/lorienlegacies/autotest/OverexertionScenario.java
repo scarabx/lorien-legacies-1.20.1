@@ -70,16 +70,16 @@ final class OverexertionScenario {
     /** Puts out the ball on the hand, then sets the player up as given, Fireball on again. */
     private static void reset(String name, float stamina, float health) {
         step("overexertion: " + name + ": put the ball out", 0, mc -> server(mc, (level, player) ->
-                Legacies.data(player).setOn(Ability.LUMEN_FIREBALL, false)));
+                Legacies.data(player).setOn(Ability.LUMEN_PYROKINESIS, false)));
         step("overexertion: " + name + ": set up", 3, mc -> server(mc, (level, player) -> {
             LegacyData data = Legacies.data(player);
-            data.setOn(Ability.LUMEN_FIREBALL, true);
+            data.setOn(Ability.LUMEN_PYROKINESIS, true);
             data.setExhausted(false);
             data.setStamina(stamina);
             data.lastDrainTick = player.tickCount; // no stamina coming back before the click
             player.setHealth(health);
         }));
-        waitUntil("overexertion: " + name + ": ready on the client", 60, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL)
+        waitUntil("overexertion: " + name + ": ready on the client", 60, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS)
                 && !clientCast(mc).active() && !Legacies.data(mc.player).exhausted());
     }
 
@@ -187,7 +187,7 @@ final class OverexertionScenario {
                 data.add(Legacy.LUMEN);
                 data.add(Legacy.NOVIS);
                 data.add(Legacy.REGENERAS);
-                data.setOn(Ability.LUMEN_FIREBALL, true);
+                data.setOn(Ability.LUMEN_PYROKINESIS, true);
                 data.setOn(Ability.NOVIS_INVISIBILITY, false);
                 data.setOn(Ability.REGENERAS_HEALING, false);
                 data.setStamina(StaminaRules.MAX);
@@ -195,7 +195,7 @@ final class OverexertionScenario {
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
             });
         });
-        waitUntil("overexertion: Fireball chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_FIREBALL));
+        waitUntil("overexertion: Pyrokinesis chosen on the client", 200, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS));
 
         // --- stamina use: half
         step("overexertion: use at half", 0, mc -> StaminaSettings.set(settings(1.0F, 0.5F, 5.0F, 1.5F, true)));
@@ -267,7 +267,7 @@ final class OverexertionScenario {
         // --- the pack: Avex hovering drains a quarter less
         step("overexertion: Avex at the pack's loss", 0, mc -> server(mc, (level, player) -> {
             LegacyData data = Legacies.data(player);
-            data.setOn(Ability.LUMEN_FIREBALL, false);
+            data.setOn(Ability.LUMEN_PYROKINESIS, false);
             data.add(Legacy.AVEX);
             data.setOn(Ability.AVEX_FLIGHT, true);
         }));
@@ -391,7 +391,7 @@ final class OverexertionScenario {
         // exhausts you (it did, which ended overexertion the moment it took health: the user's playtest, 5 Dec 2026)
         reset("regeneras", 0.0F, 12.0F);
         step("overexertion: Regeneras on", 0, mc -> server(mc, (level, player) -> {
-            Legacies.data(player).setOn(Ability.LUMEN_FIREBALL, false);
+            Legacies.data(player).setOn(Ability.LUMEN_PYROKINESIS, false);
             Legacies.data(player).setOn(Ability.REGENERAS_HEALING, true);
         }));
         step("overexertion: Regeneras at an empty bar", 15, mc -> server(mc, (level, player) -> {
@@ -420,7 +420,7 @@ final class OverexertionScenario {
         step("overexertion: squad set up", 0, mc -> server(mc, (level, player) -> {
             StaminaSettings.set(PACK);
             LegacyData data = Legacies.data(player);
-            data.setOn(Ability.LUMEN_FIREBALL, false);
+            data.setOn(Ability.LUMEN_PYROKINESIS, false);
             data.add(Legacy.PONDUS);
             data.setOn(Ability.PONDUS_SKIN, true);
             data.setOn(Ability.PONDUS_INTANGIBILITY, false);
@@ -496,7 +496,7 @@ final class OverexertionScenario {
             server(mc, (level, player) -> {
                 level.getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(true, level.getServer());
                 LegacyData data = Legacies.data(player);
-                data.setOn(Ability.LUMEN_FIREBALL, false);
+                data.setOn(Ability.LUMEN_PYROKINESIS, false);
                 data.setExhausted(false);
                 data.setStamina(StaminaRules.MAX);
                 player.setHealth(player.getMaxHealth());

@@ -578,15 +578,13 @@ def kinetic_charge(i):
         i.line(pts, FIRE_IN, THIN, new=True)
 
 
-def fireball(i):
-    i.line(fireball_path(0.5, 0.6, 0.33), FIRE, closed=True)
-    i.line(inner_flame(0.5, 0.82, 0.5, 0.46), FIRE_IN, THIN, closed=True)
-
-
-def flaming_hands(i):
-    # a hand engulfed in fire, the tongues rising past its fingers
-    i.line(flame_path(0.5, 0.94, 0.9, 0.9), FIRE, closed=True)
-    i.outline(hand_shapes(0.5, 0.64, 0.46), WARM, new=True)
+def pyrokinesis(i):
+    # Fireball's and Flaming Hands' pictures as one (23 Dec 2026): a hand engulfed in fire, the tongues rising
+    # past its fingers, and a fireball hovering over it
+    i.line(flame_path(0.5, 0.96, 0.7, 0.46), FIRE, closed=True)
+    i.outline(hand_shapes(0.5, 0.78, 0.36), WARM, new=True)
+    i.line(fireball_path(0.5, 0.27, 0.17), FIRE, closed=True, new=True)
+    i.line(inner_flame(0.5, 0.39, 0.25, 0.24), FIRE_IN, THIN, closed=True)
 
 
 def human_fireball(i):
@@ -695,7 +693,7 @@ ICONS = [
     ("sturma", sturma), ("submari", submari), ("telekinesis", telekinesis), ("teletras", teletras), ("ximic", ximic),
     ("glacen.iceball", iceball), ("glacen.icicles", icicles), ("glacen.ice_hands", ice_hands),
     ("glacen.freeze_water", freeze_water), ("kinetic_detonation.charge", kinetic_charge),
-    ("lumen.fireball", fireball), ("lumen.flaming_hands", flaming_hands), ("lumen.human_fireball", human_fireball),
+    ("lumen.pyrokinesis", pyrokinesis), ("lumen.human_fireball", human_fireball),
     ("novis.invisibility", invisibility), ("pondus.impenetrable_skin", impenetrable_skin),
     ("pondus.intangibility", intangibility), ("sturma.lightning", lightning), ("sturma.weather", weather),
     ("telekinesis.push", push), ("telekinesis.pull", pull), ("telekinesis.move", move),
