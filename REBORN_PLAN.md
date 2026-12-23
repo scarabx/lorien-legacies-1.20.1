@@ -1253,6 +1253,22 @@ pictures are merged: Flaming Hands' hand in its flame, with Fireball's ball hove
 - **The icon:** Flaming Hands' hand engulfed in fire, the tongues rising past its fingers, with Fireball's ball
   hovering over it (`tools/gen_icons.py`, `pyrokinesis`).
 
+- **The triangle inside the fire** (the user, 23 Dec 2026, from the playtest: "there is a weird trianlge inside the
+  fire not visible on a normal hand"): the hand's fire is flat sheets of flame facing the eye, and the fire was
+  tested against the hand's depth, so where the hand came nearer the eye than a sheet it hid the sheet: each sheet
+  was cut along the hand's edges, and the cuts showed as sharp nested triangles. In first person (where the hand is
+  drawn in a pass of its own) the fire is now drawn over the hand without that test, whole. Darkening the hand under
+  the fire was tried first and did not help (the triangles stayed, and the hand showed dark at the pop). VR and
+  third person are as before (drawn in the world, where the fire must stay behind walls).
+- **Tests of these two (23 Dec 2026), all pass:** `pyrokinesis` and `handfire` (screenshots looked at): the fire on
+  the first-person hand is whole, with no triangles, burning and through a conjure and the pop; put away, the
+  flames draw back from the fingertips to the wrist over 6 shots, one a tick, and the bare hand is left. `vr` and
+  `vrhands` (Vivecraft 1.3.19): the burning hand is bare, its sword back once the fire is out.
+- **Going out is the lighting run backwards** (the user, 23 Dec 2026: "the turn flaming hands off click with radial
+  just makes it go out isntantly it doesnt reverse the fire and should be the same as envelop with fire when
+  turning on just reversed"): put away (on the menu, by choosing another left-click ability, or by the stamina
+  emptied), the flames draw back from the fingertips to the wrist and go out there, over the same 6 ticks the
+  lighting takes (before: they shrank away in 4 ticks). Lit again on the way, they grow again from where they are.
 - **On player models** (third person, other players) the hand's flames are brought 0.4 blocks towards the eye
   (first person and VR as before): along the line of sight, so they stay where they are on screen, but a hanging
   hand swings a little behind the body's front, and seen from in front the body hid the flames' inner half.

@@ -63,8 +63,6 @@ public final class HandFire implements HandEffect {
     private static final int MANTLE_SHEETS = 4;
     /** Frames of their flow per tick. */
     private static final float MANTLE_FLOW = 1.3F;
-    /** The burning hand going out: its flames shrink away in this many ticks. */
-    private static final int HANDS_OUT_TICKS = 4;
 
     private static final Map<Player, Hand> HANDS = new WeakHashMap<>();
     /** Set while this class draws the first-person arm, so the third-person arm pose stays out of it. */
@@ -87,8 +85,8 @@ public final class HandFire implements HandEffect {
         boolean ballOut;
         /** The burning hand: ticks its fire has grown over the hand (at most FireballCast.HANDS_HOLD_TICKS, then it stays). */
         int lit;
-        /** The burning hand: 1 while it burns, down to 0 as it goes out. */
-        float shown;
+        /** The burning hand burns (its fire grows, or stays); false: it is going out, its growth run backwards. */
+        boolean burning;
     }
 
     /** Where the local player last saw the ball on their first-person hand during a throw (world), and when. */
@@ -103,7 +101,7 @@ public final class HandFire implements HandEffect {
         FireballCast cast = data.fireball;
         FireballCast.Event event = cast.tick();
         Hand hand = HANDS.get(player);
-        if (!cast.active() && !data.burningHand && (hand == null || hand.shown <= 0.0F)) {
+        if (!cast.active() && !data.burningHand && (hand == null || hand.lit <= 0)) {
             if (hand != null) {
                 HANDS.remove(player);
             }
@@ -114,15 +112,16 @@ public final class HandFire implements HandEffect {
             HANDS.put(player, hand);
         }
         // the burning hand grows as a conjure does and stays; a fireball has the hand while it is on it (its conjure
-        // carries on from where this fire is), and after the throw this fire grows again from the wrist
+        // carries on from where this fire is), and after the throw this fire grows again from the wrist; going out,
+        // its growth runs backwards, the flames drawing back from the fingertips to the wrist (the user, 23 Dec
+        // 2026: "should be the same as envelop with fire when turning on just reversed")
+        hand.burning = !cast.active() && data.burningHand;
         if (cast.active()) {
             hand.lit = 0;
-            hand.shown = 0.0F;
-        } else if (data.burningHand) {
+        } else if (hand.burning) {
             hand.lit = Math.min(hand.lit + 1, FireballCast.HANDS_HOLD_TICKS);
-            hand.shown = 1.0F;
         } else {
-            hand.shown = Math.max(0.0F, hand.shown - 1.0F / HANDS_OUT_TICKS);
+            hand.lit = Math.max(hand.lit - 1, 0);
         }
         hand.flash = Math.max(0.0F, hand.flash - 0.34F);
         if (cast.phase() != FireballCast.Phase.THROW) {
@@ -171,23 +170,18 @@ public final class HandFire implements HandEffect {
             return true;
         }
         Hand hand = HANDS.get(player);
-        return hand != null && hand.shown > 0.0F;
+        return hand != null && hand.lit > 0;
     }
 
-    /** The burning hand: ticks into the conjure its fire has grown, smooth between ticks, up to FireballCast.HANDS_HOLD_TICKS. */
+    /**
+     * The burning hand: ticks into the conjure its fire has grown, smooth between ticks, up to
+     * FireballCast.HANDS_HOLD_TICKS; going out, back down to 0.
+     */
     private static float handsTime(@Nullable Hand hand, float partial) {
         if (hand == null) {
             return 0.0F;
         }
-        return hand.lit < FireballCast.HANDS_HOLD_TICKS && hand.shown >= 1.0F ? Math.min(hand.lit + partial, FireballCast.HANDS_HOLD_TICKS) : hand.lit;
-    }
-
-    /** The burning hand: 1 while it burns, shrinking to 0 as it goes out. */
-    private static float handsShown(@Nullable Hand hand, float partial) {
-        if (hand == null || hand.shown >= 1.0F) {
-            return 1.0F;
-        }
-        return Math.max(0.0F, hand.shown - partial / HANDS_OUT_TICKS);
+        return hand.burning ? Math.min(hand.lit + partial, FireballCast.HANDS_HOLD_TICKS) : Math.max(hand.lit - partial, 0.0F);
     }
 
     @Override
@@ -198,7 +192,7 @@ public final class HandFire implements HandEffect {
         HumanoidArm arm = player.getMainArm();
         float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
         Hand hand = HANDS.get(player);
-        float glow = cast.active() ? fireOnHand(cast, partial) : Mth.clamp(handsTime(hand, partial) / 3.0F, 0.0F, 1.0F) * handsShown(hand, partial);
+        float glow = cast.active() ? fireOnHand(cast, partial) : Mth.clamp(handsTime(hand, partial) / 3.0F, 0.0F, 1.0F);
         // the burning hand (Pyrokinesis) punches as the game's bare hand does; a cast moves the arm itself
         float swing = !cast.active() && player.swingingArm == InteractionHand.MAIN_HAND ? player.getAttackAnim(partial) : 0.0F;
         float swingRoot = Mth.sqrt(swing);
@@ -245,7 +239,7 @@ public final class HandFire implements HandEffect {
         // the arm model's hand sits beside its shoulder; the real one is centred
         Matrix4f arm = new Matrix4f(where.arm()).translate(-centreX(slim, 1.0F) / 16.0F, 0.0F, 0.0F);
         Place place = new Place(arm, where.view(), new Vector3f(0.0F, 1.0F, 0.0F), where.size(), VR_FLAMES * where.size(), VR_BALL * Vr.scale(),
-                0.17F * VR_FLAMES * where.size());
+                0.17F * VR_FLAMES * where.size(), false);
         Vector3f ball = draw(player, cast, HANDS.get(player), partial, place, buffers, 1.0F);
         sawOwnBall(cast, ball == null ? null : where.inWorld(ball));
     }
@@ -434,11 +428,13 @@ public final class HandFire implements HandEffect {
      * @param ball how big the ball is there, likewise
      * @param front how far towards the eye the flames over the hand are brought (blocks), so they lie in front of
      *              the faces the camera sees: along the line of sight, so they stay where they are on screen
+     * @param overHand the fire is drawn over the hand, not tested against its depth ({@link FireRender#fxOver}): the
+     *                 first-person hand, drawn in its own pass, whose edges otherwise cut the flat sheets of flame
      */
-    private record Place(Matrix4f arm, Matrix4f view, Vector3f up, float hand, float flames, float ball, float front) {
+    private record Place(Matrix4f arm, Matrix4f view, Vector3f up, float hand, float flames, float ball, float front, boolean overHand) {
         /** In the view itself, at the usual size: the flat screen's hand. */
         static Place firstPerson(Matrix4f arm, Vector3f up) {
-            return new Place(arm, new Matrix4f(), up, 1.0F, 1.0F, 1.0F, 0.17F);
+            return new Place(arm, new Matrix4f(), up, 1.0F, 1.0F, 1.0F, 0.17F, true);
         }
 
         /**
@@ -446,7 +442,7 @@ public final class HandFire implements HandEffect {
          * little behind the body's front, which would hide the flames' inner half (seen from in front).
          */
         static Place model(Matrix4f arm, Vector3f up) {
-            return new Place(arm, new Matrix4f(), up, 1.0F, 1.0F, 1.0F, 0.4F);
+            return new Place(arm, new Matrix4f(), up, 1.0F, 1.0F, 1.0F, 0.4F, false);
         }
     }
 
@@ -457,7 +453,7 @@ public final class HandFire implements HandEffect {
         Matrix4f armPose = place.arm();
         Vector3f up = place.up();
         boolean slim = player instanceof AbstractClientPlayer client && "slim".equals(client.getModelName());
-        VertexConsumer out = buffers.getBuffer(FireRender.fx(FireRender.SHEET));
+        VertexConsumer out = buffers.getBuffer(place.overHand() ? FireRender.fxOver(FireRender.SHEET) : FireRender.fx(FireRender.SHEET));
         Matrix4f view = place.view();
         float time = player.tickCount + partial;
         FireballCast.Phase phase = cast.phase();
@@ -474,7 +470,7 @@ public final class HandFire implements HandEffect {
         // before it would draw together into the ball (no ball forms)
         if (!cast.active()) {
             float p = handsTime(hand, partial) / FireballCast.CONJURE_TICKS;
-            mantle(out, view, armPose, up, place, slim, cx, time, middle, hover, p, burnBottom(p), burnTop(p), 0.0F, handsShown(hand, partial));
+            mantle(out, view, armPose, up, place, slim, cx, time, middle, hover, p, burnBottom(p), burnTop(p), 0.0F);
             return null;
         }
 
@@ -482,7 +478,7 @@ public final class HandFire implements HandEffect {
         if (hand != null && (phase == FireballCast.Phase.CONJURE || phase == FireballCast.Phase.POP)) {
             float gather = phase == FireballCast.Phase.POP ? smooth(0.0F, 1.0F, t / (FireballCast.POP_TICKS * 0.6F)) : 0.0F;
             float p = phase == FireballCast.Phase.CONJURE ? Mth.clamp(t / FireballCast.CONJURE_TICKS, 0.0F, 1.0F) : 1.0F;
-            mantle(out, view, armPose, up, place, slim, cx, time, middle, hover, p, burnBottom(p), burnTop(p), gather, 1.0F);
+            mantle(out, view, armPose, up, place, slim, cx, time, middle, hover, p, burnBottom(p), burnTop(p), gather);
         }
 
         // the ball
@@ -535,24 +531,24 @@ public final class HandFire implements HandEffect {
 
     /**
      * The fire covering the hand at conjure progress {@code p}, from {@code bottom} to {@code top} along it (the
-     * arm model's pixels), drawing into the ball at {@code hover} as it {@code gather}s, {@code shown} 0 to 1.
+     * arm model's pixels), drawing into the ball at {@code hover} as it {@code gather}s.
      * A glow, and sheets of flowing flame laid along the burning part of the hand, from below the wrist, overlapping
      * so they read as one, wide enough that the flame in them (which fills under half of a sheet's width) covers the
      * hand all round, just in front of the faces the camera sees; their flames rise with the world, whichever way
      * the hand points.
      */
     private static void mantle(VertexConsumer out, Matrix4f view, Matrix4f armPose, Vector3f up, Place place, boolean slim, float cx, float time,
-                               Vector3f middle, Vector3f hover, float p, float bottomEdge, float top, float gather, float shown) {
-        if (shown <= 0.0F) {
+                               Vector3f middle, Vector3f hover, float p, float bottomEdge, float top, float gather) {
+        if (p <= 0.0F) {
             return;
         }
-        float glow = p * shown;
-        Flames.sprite(out, view, middle, up, 0.0F, place.ball() * 0.55F * (0.4F + 0.6F * p) * (1.0F - gather) * (0.4F + 0.6F * shown),
+        float glow = p;
+        Flames.sprite(out, view, middle, up, 0.0F, place.ball() * 0.55F * (0.4F + 0.6F * p) * (1.0F - gather),
                 Flames.GLOW, Flames.BITS, 0.5F * glow, 0.24F * glow, 0.06F * glow, 0.0F);
         Vector3f base = new Vector3f();
         float bottom = bottomEdge - 2.0F;
-        // small at the wrist at first, growing as it spreads; shrinking as it goes out
-        float width = ((slim ? 3.0F : 4.0F) * 2.1F + 4.2F) / 16.0F * (0.35F + 0.65F * p) * place.flames() * (0.3F + 0.7F * shown);
+        // small at the wrist at first, growing as it spreads (and back, as the burning hand goes out)
+        float width = ((slim ? 3.0F : 4.0F) * 2.1F + 4.2F) / 16.0F * (0.35F + 0.65F * p) * place.flames();
         for (int i = 0; i < MANTLE_SHEETS; i++) {
             float along = (i + 0.5F) / MANTLE_SHEETS;
             float y = Mth.lerp(along, bottom, top);
@@ -569,7 +565,7 @@ public final class HandFire implements HandEffect {
                 size *= 1.0F - 0.8F * gather;
                 height *= 1.0F - 0.8F * gather;
             }
-            float c = smooth(0.0F, 0.3F, p) * (1.0F - 0.5F * gather) * shown;
+            float c = smooth(0.0F, 0.3F, p) * (1.0F - 0.5F * gather);
             float roll = 0.12F * Flames.wobble(time * 0.1F, i * 2.7F);
             Flames.flowing(out, view, base, up, roll, size, height, Flames.MANTLE,
                     time * MANTLE_FLOW + Flames.hash(i) * Flames.FLOW_FRAMES, c, c, c, c);
@@ -587,4 +583,5 @@ public final class HandFire implements HandEffect {
         float t = Mth.clamp((x - edge0) / (edge1 - edge0), 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
     }
+
 }

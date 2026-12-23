@@ -69,6 +69,23 @@ public final class FireRender extends RenderType {
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .createCompositeState(false)));
 
+    /**
+     * As {@link #FX}, drawn over everything already drawn: the fire on the first-person hand, which is drawn in a pass
+     * of its own (the world's depth cleared). Tested against the hand's depth, the hand cut each of the flat sheets of
+     * flame along its edges, and the cuts showed as sharp nested triangles in the fire (the user, 23 Dec 2026: "a
+     * weird triangle inside the fire").
+     */
+    private static final Function<ResourceLocation, RenderType> FX_OVER = Util.memoize(texture -> create("lorienlegacies_fx_over",
+            DefaultVertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 1 << 16, false, false,
+            CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> fxShader))
+                    .setTextureState(new TextureStateShard(texture, true, false))
+                    .setTransparencyState(PREMULTIPLIED)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .createCompositeState(false)));
+
     private static final Function<ResourceLocation, RenderType> BODY = Util.memoize(skin -> create("lorienlegacies_burned_body",
             DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, false,
             CompositeState.builder()
@@ -103,6 +120,11 @@ public final class FireRender extends RenderType {
     /** Fire, smoke and the like, sampled from {@code texture}. */
     public static RenderType fx(ResourceLocation texture) {
         return FX.apply(texture);
+    }
+
+    /** As {@link #fx}, drawn over everything already drawn (the first-person hand's pass only). */
+    public static RenderType fxOver(ResourceLocation texture) {
+        return FX_OVER.apply(texture);
     }
 
     /** A burned body in its own skin. */

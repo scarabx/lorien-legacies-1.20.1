@@ -316,6 +316,11 @@ final class PyrokinesisScenario {
         // --- put away on the menu (chosen again): it goes out
         choose("pyrokinesis: put away", Ability.LUMEN_PYROKINESIS);
         waitUntil("pyrokinesis: out", 20, mc -> !clientData(mc).burningHand);
+        // going out is the lighting run backwards: the flames draw back from the fingertips to the wrist in 6 ticks
+        for (int i = 0; i < 7; i++) {
+            int shot = i;
+            step("pyrokinesis: going out shot " + i, 0, mc -> screenshot(mc, String.format("pyrokinesis_12_going_out_%02d", shot)));
+        }
         step("pyrokinesis: off shot", 6, mc -> {
             screenshot(mc, "pyrokinesis_12_switched_off");
             server(mc, (level, player) -> check("put away, it is out on the server", !Legacies.data(player).burningHand));
