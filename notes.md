@@ -226,13 +226,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_23_17_08 - changes in b25fd09..f804112
+26_12_23_17_23 - changes in f804112..b7a0bed
 
-- Reborn piece 13, Pyrokinesis: Fireball and Flaming Hands are one ability, chosen for the left click where Fireball was. While it is chosen the hand burns; a left click on a mob in punching reach burns it to ash from where the hand touched it, any other left click conjures a fireball that carries on from the hand's fire, pops off, grows and is thrown as before.
-- Paid per use: 12 a burning hit, 12 a fireball plus up to 24 as it grows, nothing while the hand simply burns, so stamina comes back between uses. When the stamina is emptied the hand goes out and Pyrokinesis is put away (a ball already on the hand is still thrown first).
-- A save with Fireball chosen loads with Pyrokinesis chosen. New icon: the burning hand with the fireball over it. Menu line: "Ignite your hands: incinerate mobs up close or throw fireballs from range".
-- The fire on the hand (the burning hand and a fireball's conjure) is wider and longer, from below the wrist past the fingertips, so the whole hand is covered in first person, third person and VR; on player models it is brought forward so the body no longer hides half of it. The fireball itself is unchanged.
-- New focused test pyrokinesis (37 checks, replaces flaminghands); fireball, bigfireball, radial, handfire, charring, overexertion, hum, vr and vrhands pass.
+- Reborn piece 13: no more triangles inside the hand's fire. The first-person hand cut the flat sheets of flame over it along its edges, and the cuts showed as sharp nested triangles; the fire on the first-person hand is now drawn over the hand whole (VR and third person as before).
+- Pyrokinesis put away (on the menu, by choosing another left-click ability, or by the stamina emptied): the flames draw back from the fingertips to the wrist and go out there, the lighting run backwards over the same 6 ticks, instead of shrinking away in 4.
+- Tests: pyrokinesis (now with a shot each tick of the going out), handfire, vr and vrhands pass.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
