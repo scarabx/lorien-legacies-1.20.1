@@ -32,7 +32,8 @@ import java.util.Set;
 
 /**
  * What Lumen's fireball does where it bursts (piece 5): flames engulf every mob close by and it dies on the
- * spot, all but the Warden, the Wither and the Ender Dragon. Fire-resistant mobs burn too: the damage is the
+ * spot, all but the Warden, the Wither and the Ender Dragon. A burning hand's hit does the same to what it hits
+ * (Flaming Hands, piece 13), the flames spreading from where it touched. Fire-resistant mobs burn too: the damage is the
  * mod's own kind, not fire, so vanilla's fire immunity never applies (the user, 4 Dec 2026).
  * <p>
  * A burned mob keeps its shape: it chars black and turns to ash, then bursts into an ash cloud; an iron
@@ -64,6 +65,8 @@ public final class Incineration {
     // The body's timeline, in ticks of its deathTime (counted on both sides).
     /** Ash: flames wrap the body. */
     public static final int ENGULF_TICKS = 16;
+    /** A burning hand's touch: the flames (and the charring after them) reach the far side of the body this much later. */
+    public static final int SPREAD_TICKS = 7;
     /** Ash: the body chars from its own colours to black ash. */
     public static final int CHAR_TICKS = 10;
     /** Ash: it bursts into an ash cloud and is gone. */
@@ -127,10 +130,20 @@ public final class Incineration {
         }
         for (Entity entity : struck) {
             if (entity != owner) {
-                strike(level, entity, source);
+                strike(level, entity, source, null);
             }
         }
         Scorch.around(level, at, radius, owner);
+    }
+
+    /**
+     * Flaming Hands (piece 13): a burning hand hits {@code entity} at {@code at}. It burns as a fireball's burst
+     * burns what it strikes, but from that spot outwards, with no blast: nothing is thrown.
+     */
+    public static void touch(ServerLevel level, Entity entity, ServerPlayer owner, Vec3 at) {
+        if (entity.isAlive() && !entity.isSpectator()) {
+            strike(level, entity, source(level, owner, owner), at.subtract(entity.position()));
+        }
     }
 
     /** A fireball of {@code size} went out: in water (steam), or it flew its whole range and burned itself out. */
@@ -139,9 +152,10 @@ public final class Incineration {
         sound(level, at, ModContent.LUMEN_FIZZLE, (water ? 1.5F : 1.0F) * size, 1.0F / (float) Math.pow(size, 0.3));
     }
 
-    private static void strike(ServerLevel level, Entity entity, DamageSource source) {
+    /** {@code from}: where a burning hand touched it (from its position), or null for a fireball's burst. */
+    private static void strike(ServerLevel level, Entity entity, DamageSource source, @Nullable Vec3 from) {
         if (entity instanceof Mob mob && !(mob instanceof Warden || mob instanceof WitherBoss || mob instanceof EnderDragon)) {
-            incinerate(level, mob, source);
+            incinerate(level, mob, source, from);
             return;
         }
         if (entity instanceof Player player) {
@@ -151,12 +165,12 @@ public final class Incineration {
     }
 
     /** Kills a mob on the spot and marks its body to burn to ash (or melt, an iron golem). */
-    private static void incinerate(ServerLevel level, Mob mob, DamageSource source) {
+    private static void incinerate(ServerLevel level, Mob mob, DamageSource source, @Nullable Vec3 from) {
         byte kind = mob instanceof IronGolem ? MOLTEN : ASH;
         Target target = (Target) mob;
         target.lorienlegacies$setIncineration(kind);
         // the clients hear of it before the death itself, so they never draw it falling over or flashing red
-        sendKind(mob, kind);
+        sendKind(mob, kind, from);
         boolean wasSilent = mob.isSilent();
         mob.setSilent(true);                                   // no hurt or death cry: it burns
         mob.hurt(source, Float.MAX_VALUE);
@@ -167,7 +181,7 @@ public final class Incineration {
         } else {                                               // it survived (a totem, another mod): undo
             target.lorienlegacies$setIncineration(NONE);
             mob.setSilent(wasSilent);
-            sendKind(mob, NONE);
+            sendKind(mob, NONE, null);
         }
     }
 
@@ -218,8 +232,9 @@ public final class Incineration {
         }
     }
 
-    private static void sendKind(Mob mob, byte kind) {
-        Packets.Incinerate packet = new Packets.Incinerate(mob.getId(), kind);
+    private static void sendKind(Mob mob, byte kind, @Nullable Vec3 from) {
+        Packets.Incinerate packet = from == null ? new Packets.Incinerate(mob.getId(), kind, false, 0.0F, 0.0F, 0.0F)
+                : new Packets.Incinerate(mob.getId(), kind, true, (float) from.x, (float) from.y, (float) from.z);
         for (ServerPlayer player : PlayerLookup.tracking(mob)) {
             ServerPlayNetworking.send(player, packet);
         }

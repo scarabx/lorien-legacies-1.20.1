@@ -8,8 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.scarab.lorienlegacies.LorienLegacies;
 
 /**
- * The mod's packets. To the client: the data, and Lumen's fireball (a player's cast, a burned mob, the
- * fire where a fireball ends). From the client: choices and clicks.
+ * The mod's packets. To the client: the data, and Lumen's fire (a player's cast, a burning hand, a burned
+ * mob, the fire where a fireball ends). From the client: choices and clicks.
  */
 public final class Packets {
     private Packets() {
@@ -103,15 +103,39 @@ public final class Packets {
         }
     }
 
-    /** Server to client: a mob was burned by a fireball (Incineration.ASH or MOLTEN), or NONE if it lived after all. */
-    public record Incinerate(int entity, byte kind) implements FabricPacket {
+    /**
+     * Server to client: a mob was burned (Incineration.ASH or MOLTEN), or NONE if it lived after all. A burning
+     * hand's touch (Flaming Hands) burns it from where it touched, (x, y, z) from the mob's position; a
+     * fireball's burst all at once ({@code touched} false).
+     */
+    public record Incinerate(int entity, byte kind, boolean touched, float x, float y, float z) implements FabricPacket {
         public static final PacketType<Incinerate> TYPE = PacketType.create(id("incinerate"), buf ->
-                new Incinerate(buf.readVarInt(), buf.readByte()));
+                new Incinerate(buf.readVarInt(), buf.readByte(), buf.readBoolean(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
 
         @Override
         public void write(FriendlyByteBuf buf) {
             buf.writeVarInt(entity);
             buf.writeByte(kind);
+            buf.writeBoolean(touched);
+            buf.writeFloat(x);
+            buf.writeFloat(y);
+            buf.writeFloat(z);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: a player's hand burns with Flaming Hands, or has gone out (sent again every second while lit). */
+    public record Hands(int player, boolean lit) implements FabricPacket {
+        public static final PacketType<Hands> TYPE = PacketType.create(id("hands"), buf -> new Hands(buf.readVarInt(), buf.readBoolean()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(player);
+            buf.writeBoolean(lit);
         }
 
         @Override

@@ -96,13 +96,27 @@ public final class BodyRender {
         float time = body.time(partial);
         BodyConsumer out = new BodyConsumer(buffers.getBuffer(FireRender.body(skin)), body, time, true, true);
         if (body.kind == Incineration.ASH) {
-            float burn = Mth.clamp(time / Incineration.CHAR_TICKS, 0.0F, 1.0F);
-            float cooling = Mth.clamp((time - Incineration.CHAR_TICKS) / (Incineration.BURST_TICK - Incineration.CHAR_TICKS), 0.0F, 1.0F);
-            float heat = 0.25F + 0.75F * (1.0F - cooling) * (1.0F - cooling);
-            model.renderToBuffer(poseStack, out, light, OverlayTexture.NO_OVERLAY, burn, heat, 0.0F, 1.0F);
+            // a body a burning hand touched chars from there (BodyConsumer sets each vertex's own)
+            model.renderToBuffer(poseStack, out, light, OverlayTexture.NO_OVERLAY, burn(time), heat(time), 0.0F, 1.0F);
         } else {
             model.renderToBuffer(poseStack, out, light, OverlayTexture.NO_OVERLAY, 0.0F, 0.0F, 1.0F, 1.0F);
         }
+    }
+
+    /** Ash: 0 to 1, how far it has charred {@code time} ticks after the flames reached it (the shader's red). */
+    private static float burn(float time) {
+        return Mth.clamp(time / Incineration.CHAR_TICKS, 0.0F, 1.0F);
+    }
+
+    /** Ash: how much heat is left in its cracks (the shader's green). */
+    private static float heat(float time) {
+        float cooling = Mth.clamp((time - Incineration.CHAR_TICKS) / (Incineration.BURST_TICK - Incineration.CHAR_TICKS), 0.0F, 1.0F);
+        return 0.25F + 0.75F * (1.0F - cooling) * (1.0F - cooling);
+    }
+
+    /** Layers: how dark the char has made them {@code time} ticks after the flames reached them. */
+    private static float darken(float time) {
+        return 1.0F - 0.9F * burn(time);
     }
 
     /** What its layers (armour, held items, a golem's cracks) draw through: charred, or slumping with the iron. */
@@ -119,6 +133,7 @@ public final class BodyRender {
      * Passes vertices on, changed for a burned body. For the model itself it records points on the surface,
      * and for a melting golem it sets each vertex's heat for the shader; for layers it darkens them (ash)
      * or reddens them (iron). A melting golem's vertices all slump the same way, so layers stay on the body.
+     * On ash a burning hand touched, each vertex chars from when the flames reached it (FireFx.Body.delay).
      */
     private static final class BodyConsumer implements VertexConsumer {
         private final VertexConsumer out;
@@ -128,6 +143,10 @@ public final class BodyRender {
         private final boolean record;
         private final float time;
         private final float darken;
+        /** Ash a burning hand touched: each vertex has its own time. */
+        private final boolean spreads;
+        /** The darkening of the vertex being built (builder calls: vertex, then color). */
+        private float vertexDarken;
         private final float front;
         private final float height;
         private final float flow;
@@ -141,7 +160,9 @@ public final class BodyRender {
             this.model = model;
             this.record = record;
             this.molten = body.kind == Incineration.MOLTEN;
-            this.darken = 1.0F - 0.9F * Mth.clamp(time / Incineration.CHAR_TICKS, 0.0F, 1.0F);
+            this.darken = darken(time);
+            this.vertexDarken = darken;
+            this.spreads = body.kind == Incineration.ASH && body.touched != null;
             this.height = body.entity.getBbHeight();
             this.front = height * (1.0F - FireFx.meltProgress(time));
             this.flow = (time * 0.015F) % 1.0F;
@@ -187,6 +208,17 @@ public final class BodyRender {
                     g *= k * 0.8F;
                     b *= k * 0.7F;
                 }
+            } else if (spreads) {
+                float since = sinceReached(x, y, z);
+                if (model) {
+                    r = burn(since);
+                    g = heat(since);
+                } else {
+                    float d = darken(since);
+                    r *= d;
+                    g *= d;
+                    b *= d;
+                }
             } else if (!model) {
                 r *= darken;
                 g *= darken;
@@ -205,6 +237,12 @@ public final class BodyRender {
             out.vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx, ny, nz);
         }
 
+        /** Ticks since the flames reached the drawn point (x, y, z). */
+        private float sinceReached(float x, float y, float z) {
+            Vector4f p = new Vector4f(x, y, z, 1.0F).mul(INVERSE);
+            return time - body.delay(p.x, p.y, p.z);
+        }
+
         private void sample(float x, float y, float z) {
             Vector4f p = new Vector4f(x, y, z, 1.0F).mul(INVERSE);
             Vector3f point = new Vector3f(p.x, p.y, p.z);
@@ -217,6 +255,9 @@ public final class BodyRender {
 
         @Override
         public VertexConsumer vertex(double x, double y, double z) {
+            if (spreads && !model) {
+                vertexDarken = darken(sinceReached((float) x, (float) y, (float) z));
+            }
             out.vertex(x, y, z);
             return this;
         }
@@ -224,7 +265,7 @@ public final class BodyRender {
         @Override
         public VertexConsumer color(int r, int g, int b, int a) {
             if (!model && !molten) {
-                out.color((int) (r * darken), (int) (g * darken), (int) (b * darken), a);
+                out.color((int) (r * vertexDarken), (int) (g * vertexDarken), (int) (b * vertexDarken), a);
             } else {
                 out.color(r, g, b, a);
             }

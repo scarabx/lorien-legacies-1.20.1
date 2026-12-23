@@ -185,20 +185,19 @@ final class AbilitiesScenario {
         step("abilities: hands", 10, mc -> server(mc, (level, player) -> {
             fresh(player);
             spawnPig(level, 1.5);
-            choose(player, Ability.LUMEN_FLAMING_HANDS);
+            // Flaming Hands burns what it hits to ash since piece 13: its own scenario, flaminghands
             choose(player, Ability.GLACEN_ICE_HANDS);
             choose(player, Ability.GLACEN_ICICLES);
         }));
         step("abilities: hit the pig", 0, mc -> server(mc, (level, player) -> {
             Pig pig = pig(level);
             Abilities.onAttack(player, pig);
-            check("Flaming Hands: the pig burns", pig.isOnFire());
             check("Ice Hands: the pig is frozen", pig.getTicksFrozen() > 0);
             check("Ice Hands: the pig cannot move", pig.getAttributeValue(Attributes.MOVEMENT_SPEED) <= 0.001);
             check("Icicles: icicles burst out", !level.getEntitiesOfClass(Icicles.class, new AABB(pig.blockPosition()).inflate(2)).isEmpty());
             check("hits: no status effects on the pig", pig.getActiveEffects().isEmpty());
-            check("hits: cost stamina (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).stamina() <= StaminaRules.MAX - 9.0F);
-            for (Ability ability : new Ability[]{Ability.LUMEN_FLAMING_HANDS, Ability.GLACEN_ICE_HANDS, Ability.GLACEN_ICICLES}) {
+            check("hits: cost stamina (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).stamina() <= StaminaRules.MAX - 7.0F);
+            for (Ability ability : new Ability[]{Ability.GLACEN_ICE_HANDS, Ability.GLACEN_ICICLES}) {
                 choose(player, ability);
             }
         }));

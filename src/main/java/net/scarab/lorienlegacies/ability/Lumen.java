@@ -1,5 +1,6 @@
 package net.scarab.lorienlegacies.ability;
 
+import net.fabricmc.fabric.api.networking.v1.FabricPacket;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -8,10 +9,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -32,8 +35,9 @@ import net.scarab.lorienlegacies.stamina.StaminaRules;
 
 /**
  * Lumen, fire. Fireball (left click: conjure it on the hand, click again to throw it; Incineration does what
- * it does where it bursts), Flaming Hands (on every hit), Human Fireball (you burn and so does everything
- * touching you). Passive: immune to fire (VanillaEffects), and while you burn your hits burn too.
+ * it does where it bursts), Flaming Hands (the hand burns while stamina lasts, and what it hits burns as a
+ * fireball's burst burns it), Human Fireball (you burn and so does everything touching you). Passive: immune
+ * to fire (VanillaEffects), and while you burn your hits burn too.
  */
 public final class Lumen {
     private static final float HIT_DAMAGE = 18.0F;
@@ -53,8 +57,15 @@ public final class Lumen {
     private Lumen() {
     }
 
-    /** A left click with Fireball chosen: conjures a fireball, or throws the one on the hand (FireballCast). */
+    /**
+     * A left click with Fireball chosen: conjures a fireball, or throws the one on the hand (FireballCast). Not
+     * while the hand burns with Flaming Hands: then a click is a punch (the user, 23 Dec 2026: "flaming hands
+     * shouldnt toss a fireball").
+     */
     public static void click(ServerPlayer player, LegacyData data) {
+        if (data.flamingHandsLit) {
+            return;
+        }
         FireballCast cast = data.fireball;
         if (cast.click() == FireballCast.Event.CONJURE && !conjure(player, cast)) {
             return;
@@ -80,7 +91,8 @@ public final class Lumen {
         if (!cast.active()) {
             return;
         }
-        if (!player.isAlive() || player.isSpectator() || !data.has(Legacy.LUMEN) || !data.isOn(Ability.LUMEN_FIREBALL)) {
+        // the hand catching fire with Flaming Hands puts out a fireball on it: a burning hand tosses none
+        if (!player.isAlive() || player.isSpectator() || !data.has(Legacy.LUMEN) || !data.isOn(Ability.LUMEN_FIREBALL) || data.flamingHandsLit) {
             cast.cancel();
             sendCast(player, cast);
             return;
@@ -145,8 +157,12 @@ public final class Lumen {
 
     /** Tells the player and everyone who can see them where the cast stands. */
     private static void sendCast(ServerPlayer player, FireballCast cast) {
-        Packets.Cast packet = new Packets.Cast(player.getId(), (byte) cast.phase().ordinal(), (byte) cast.age(),
-                cast.throwQueued(), cast.conjureQueued(), (byte) cast.charge(), cast.stalled());
+        sendAround(player, new Packets.Cast(player.getId(), (byte) cast.phase().ordinal(), (byte) cast.age(),
+                cast.throwQueued(), cast.conjureQueued(), (byte) cast.charge(), cast.stalled()));
+    }
+
+    /** To the player and everyone who can see them. */
+    private static void sendAround(ServerPlayer player, FabricPacket packet) {
         ServerPlayNetworking.send(player, packet);
         for (ServerPlayer other : PlayerLookup.tracking(player)) {
             if (other != player) {
@@ -155,24 +171,60 @@ public final class Lumen {
         }
     }
 
+    /**
+     * Flaming Hands (piece 13): the hand burns while it is switched on and the stamina lasts, draining it. When
+     * the stamina is emptied it goes out and turns off (unlike the other switches, which wait for stamina to
+     * come back), so choosing it while exhausted turns it straight off again. Others hear of it every second
+     * while it burns, so whoever comes into view sees it.
+     */
+    private static void tickFlamingHands(ServerPlayer player, LegacyData data) {
+        if (data.isOn(Ability.LUMEN_FLAMING_HANDS) && data.exhausted()) {
+            data.setOn(Ability.LUMEN_FLAMING_HANDS, false);
+        }
+        boolean lit = data.has(Legacy.LUMEN) && Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)
+                && Stamina.drain(player, StaminaRules.FLAMING_HANDS_PER_TICK);
+        if (lit != data.flamingHandsLit) {
+            data.flamingHandsLit = lit;
+            if (lit) {
+                sound(player, ModContent.LUMEN_IGNITE, 1.0F);
+            }
+            sendAround(player, new Packets.Hands(player.getId(), lit));
+        } else if (lit && player.tickCount % 20 == 0) {
+            sendAround(player, new Packets.Hands(player.getId(), true));
+        }
+    }
+
     private static void sound(ServerPlayer player, SoundEvent sound, float volume) {
         player.level().playSound(null, player.getX(), player.getEyeY() - 0.3, player.getZ(), sound, SoundSource.PLAYERS,
                 volume, 0.95F + player.getRandom().nextFloat() * 0.1F);
     }
 
-    /** Every melee hit: Flaming Hands, or any hit while a Lumen player is on fire. */
+    /**
+     * Every melee hit. A burning hand (Flaming Hands) burns what it hits as a fireball's burst would, from where
+     * it touched; otherwise, while a Lumen player is on fire, the hit sets the target on fire.
+     */
     public static void onAttack(ServerPlayer player, LivingEntity target) {
-        boolean flamingHands = Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)
-                && Stamina.spend(player, StaminaRules.FLAMING_HANDS_PER_HIT);
-        boolean burning = Legacies.has(player, Legacy.LUMEN) && Legacies.canUse(player) && player.isOnFire();
-        if (flamingHands || burning) {
+        if (Legacies.data(player).flamingHandsLit && Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)) {
+            Incineration.touch(player.serverLevel(), target, player, touchPoint(player, target));
+            return;
+        }
+        if (Legacies.has(player, Legacy.LUMEN) && Legacies.canUse(player) && player.isOnFire()) {
             target.setSecondsOnFire(HIT_FIRE_SECONDS);
             target.hurt(player.damageSources().playerAttack(player), HIT_DAMAGE);
         }
     }
 
-    /** Human Fireball: keeps you alight and sets fire to everything touching you. */
+    /** Where the hand meets {@code target}: where the crosshair's line enters its box, or the box's nearest point to the eye. */
+    static Vec3 touchPoint(Player player, Entity target) {
+        Vec3 eye = player.getEyePosition();
+        AABB box = target.getBoundingBox();
+        return box.clip(eye, eye.add(player.getViewVector(1.0F).scale(8.0))).orElseGet(() ->
+                new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY), Mth.clamp(eye.z, box.minZ, box.maxZ)));
+    }
+
+    /** Every tick: the fireball's cast, Flaming Hands, and Human Fireball (it keeps you alight and sets fire to everything touching you). */
     public static void tick(ServerPlayer player, LegacyData data) {
+        tickFlamingHands(player, data);
         tickCast(player, data);
         if (Legacies.active(player, Ability.LUMEN_HUMAN_FIREBALL) && Stamina.drain(player, StaminaRules.HUMAN_FIREBALL_PER_TICK)) {
             if (!player.isOnFire()) {

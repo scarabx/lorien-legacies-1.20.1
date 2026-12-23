@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.content.ModContent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -139,10 +140,30 @@ public final class FireFx {
         /** The ash burst (or the golem has run into its puddle): the body is no longer drawn. */
         public boolean gone;
         Puddle puddle;
+        /**
+         * Where a burning hand touched it (Flaming Hands, piece 13), from its position (world axes): the flames
+         * spread from there. Null when a fireball's burst burned it all at once.
+         */
+        @Nullable
+        public final Vector3f touched;
+        /** How far from where it was touched its far side is (blocks). */
+        private final float reach;
 
-        Body(LivingEntity entity, byte kind) {
+        Body(LivingEntity entity, byte kind, @Nullable Vector3f touched) {
             this.entity = entity;
             this.kind = kind;
+            this.touched = touched;
+            float far = 0.0F;
+            if (touched != null) {
+                AABB box = entity.getBoundingBox().move(entity.position().reverse());
+                for (int i = 0; i < 8; i++) {
+                    float x = (float) ((i & 1) == 0 ? box.minX : box.maxX) - touched.x;
+                    float y = (float) ((i & 2) == 0 ? box.minY : box.maxY) - touched.y;
+                    float z = (float) ((i & 4) == 0 ? box.minZ : box.maxZ) - touched.z;
+                    far = Math.max(far, Mth.sqrt(x * x + y * y + z * z));
+                }
+            }
+            this.reach = far;
             walkPosition = entity.walkAnimation.position();
             walkSpeed = Math.min(entity.walkAnimation.speed(), 1.0F);
             age = entity.tickCount;
@@ -161,6 +182,34 @@ public final class FireFx {
                 surface.clear();
                 surface.addAll(points);
             }
+        }
+
+        /**
+         * Ticks after it burned at which the flames reach the point (x, y, z), from its position: at once where
+         * the hand touched, the far side Incineration.SPREAD_TICKS later; 0 everywhere for a fireball's burst.
+         */
+        public float delay(float x, float y, float z) {
+            if (touched == null) {
+                return 0.0F;
+            }
+            float dx = x - touched.x, dy = y - touched.y, dz = z - touched.z;
+            float d = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+            return Incineration.SPREAD_TICKS * Mth.clamp((d - 0.1F) / Math.max(0.2F, reach - 0.1F), 0.0F, 1.0F);
+        }
+
+        float delay(Vec3 point) {
+            return delay((float) (point.x - entity.getX()), (float) (point.y - entity.getY()), (float) (point.z - entity.getZ()));
+        }
+
+        /** A point on the body the flames have reached by {@code time} (world, absolute). */
+        Vec3 reached(float time) {
+            for (int i = 0; i < 8; i++) {
+                Vec3 p = point();
+                if (delay(p) <= time) {
+                    return p;
+                }
+            }
+            return touched == null ? point() : entity.position().add(touched.x, touched.y, touched.z);
         }
 
         /** A point on the body (world, absolute), or in its box when it was never drawn. */
@@ -196,15 +245,15 @@ public final class FireFx {
 
     // ================================================================== from the server
 
-    /** A mob burned (or, kind NONE, lived after all). */
-    public static void burned(LivingEntity entity, byte kind) {
+    /** A mob burned (or, kind NONE, lived after all); {@code touched}: where a burning hand touched it, from its position. */
+    public static void burned(LivingEntity entity, byte kind, @Nullable Vector3f touched) {
         if (entity instanceof Incineration.Target target) {
             target.lorienlegacies$setIncineration(kind);
         }
         if (kind == Incineration.NONE) {
             BODIES.remove(entity.getId());
         } else {
-            BODIES.put(entity.getId(), new Body(entity, kind));
+            BODIES.put(entity.getId(), new Body(entity, kind, touched));
         }
     }
 
@@ -366,8 +415,20 @@ public final class FireFx {
         LivingEntity entity = body.entity;
         int time = entity.deathTime;
         float scale = Mth.clamp((entity.getBbWidth() + entity.getBbHeight()) / 2.6F, 0.35F, 2.5F);
+        if (body.touched != null) {
+            // a burning hand's touch: the flames catch where it touched and spread from there
+            if (body.kind == Incineration.ASH) {
+                spreadingFlames(body, time, scale, Incineration.ENGULF_TICKS);
+            } else if (time < Incineration.SPREAD_TICKS + Incineration.MELT_START) {
+                spreadingFlames(body, time, scale, Incineration.MELT_START + 2);   // an iron golem, before it runs
+            }
+        }
         if (body.kind == Incineration.ASH) {
-            if (time < Incineration.ENGULF_TICKS) {
+            if (body.touched != null) {
+                if (time >= Incineration.ENGULF_TICKS && RANDOM.nextFloat() < 0.5F) {   // where it touched has burned out
+                    smoulder(body, scale);
+                }
+            } else if (time < Incineration.ENGULF_TICKS) {
                 float strength = 1.0F - time / (float) Incineration.ENGULF_TICKS;
                 int count = Math.round((5 + 9 * scale) * (0.35F + 0.65F * strength));
                 for (int i = 0; i < count; i++) {
@@ -380,14 +441,10 @@ public final class FireFx {
                             .size(0.5F * scale, 1.0F * scale).life(9 + RANDOM.nextInt(5)).physics(0.85F, 0.01F));
                 }
             } else if (RANDOM.nextFloat() < 0.5F) {               // the ash smoulders
-                Vec3 p = body.point();
-                Spark wisp = new Spark().at(p.x, p.y, p.z).move(jitter(0.01), 0.03, jitter(0.01)).cell(Flames.SMOKE, 0, true)
-                        .size(0.2F * scale, 0.9F * scale).life(20 + RANDOM.nextInt(15)).physics(0.92F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.5F);
-                wisp.lit = true;
-                add(wisp);
+                smoulder(body, scale);
             }
             if (RANDOM.nextFloat() < 0.5F) {
-                Vec3 p = body.point();
+                Vec3 p = body.reached(time);
                 ember(p.x, p.y, p.z, jitter(0.04), 0.05 + RANDOM.nextDouble() * 0.05, jitter(0.04), 10 + RANDOM.nextInt(15));
             }
             if (time >= Incineration.BURST_TICK && !body.gone) {
@@ -396,6 +453,49 @@ public final class FireFx {
             }
         } else {
             meltTick(body, time, scale);
+        }
+    }
+
+    /** A wisp of smoke off the ash. */
+    private static void smoulder(Body body, float scale) {
+        Vec3 p = body.point();
+        Spark wisp = new Spark().at(p.x, p.y, p.z).move(jitter(0.01), 0.03, jitter(0.01)).cell(Flames.SMOKE, 0, true)
+                .size(0.2F * scale, 0.9F * scale).life(20 + RANDOM.nextInt(15)).physics(0.92F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.5F);
+        wisp.lit = true;
+        add(wisp);
+    }
+
+    /**
+     * Flames on a body a burning hand touched (piece 13): they catch where it touched and spread over the body,
+     * each part then burning as a burst's flames burn (strong at first, dying down over {@code length} ticks).
+     * Nothing flies at it: they rise where they are.
+     */
+    private static void spreadingFlames(Body body, int time, float scale, int length) {
+        int tries = Math.round((5 + 9 * scale) * 1.5F);
+        for (int i = 0; i < tries; i++) {
+            Vec3 p = body.point();
+            float since = time - body.delay(p);
+            if (since < 0.0F || since >= length) {
+                continue;
+            }
+            float strength = 1.0F - since / length;
+            if (RANDOM.nextFloat() * 1.5F > 0.35F + 0.65F * strength) {
+                continue;
+            }
+            add(tongue(p.x, p.y, p.z, (0.35F + 0.4F * RANDOM.nextFloat()) * Mth.sqrt(scale) * (0.6F + 0.6F * strength), 6 + RANDOM.nextInt(5)));
+        }
+        Vec3 at = body.entity.position().add(body.touched.x, body.touched.y, body.touched.z);
+        if (time < 4) {                                        // where the hand touched it catches first, and most
+            for (int i = 0; i < 3; i++) {
+                add(tongue(at.x + jitter(0.12), at.y + jitter(0.12), at.z + jitter(0.12), (0.4F + 0.3F * RANDOM.nextFloat()) * Mth.sqrt(scale),
+                        6 + RANDOM.nextInt(4)));
+            }
+        }
+        float left = 1.0F - time / (float) (length + Incineration.SPREAD_TICKS);
+        if (left > 0.0F && RANDOM.nextFloat() < 0.6F * left) {
+            Vec3 p = body.reached(time);
+            add(new Spark().at(p.x, p.y, p.z).move(jitter(0.03), 0.06, jitter(0.03)).cell(Flames.BILLOW, 0, true)
+                    .size(0.5F * scale, 1.0F * scale).life(9 + RANDOM.nextInt(5)).physics(0.85F, 0.01F));
         }
     }
 

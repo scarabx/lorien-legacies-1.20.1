@@ -70,6 +70,8 @@ public final class LegacyData {
     public double speed;
     /** Flight bookkeeping (LegacyFlight). */
     public final LegacyFlight.State flight = new LegacyFlight.State();
+    /** Flaming Hands: the hand burns now (both sides; on a client for every player it draws, from Packets.Hands). */
+    public boolean flamingHandsLit;
     /** Lumen's fireball in the hand (both sides; on a client for every player it draws). */
     public final FireballCast fireball = new FireballCast();
     /** Bestowal: this fall has had its close call already. */

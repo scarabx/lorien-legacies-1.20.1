@@ -20,7 +20,8 @@ playtested in VR: "First time correct ... everything works" (the user, 11 Dec 20
 your look) is built and playtested: the following is right, the curve is taken out again and the following made
 completely smooth (12 Dec 2026), waiting for the user's playtest of that; piece 12 (bestowal by close calls
 without stress, the cap of 5, Ximic learning from creatures) is built and tested (23 Dec 2026), waiting for the
-user's playtest; ability leveling
+user's playtest; piece 13 (Flaming Hands on the fireball's fire, a hit burning the mob to ash) is built and
+tested (23 Dec 2026), waiting for the user's playtest; ability leveling
 and stamina growth are planned (under "New features"), not built. The
 stamina changes of 4 Dec 2026 (Night Vision and Water Breathing free even when exhausted, the exhausted
 caption naming them, the fireball costing twice as much and more as it grows; under "Specifics":
@@ -167,7 +168,8 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   Intangibility 1/s, 2/s inside blocks; Novis 0.4/s, more while moving; Regeneras 1.5 per half heart
   healed; Submari free; Noxen free; Fireball 12 a ball, plus up to 24 more as it grows on the hand (36
   full grown); Iceball 6 a shot; Lightning
-  12; Weather 30; Flaming Hands 2, Ice Hands 3, Icicles 5 a hit; Human Fireball 2.4/s; Freeze Water
+  12; Weather 30; Flaming Hands 2.4/s while lit (piece 13; was 2 a hit); Ice Hands 3, Icicles 5 a hit;
+  Human Fireball 2.4/s; Freeze Water
   0.2/s plus 0.5 a block frozen; Kinetic Detonation 8 a charge; Push and Pull 3 plus 0.8 per "block of
   volume" moved (capped at 20); Move 0.6/s plus 0.8/s per block of volume held; Deflect 4; Teleport 4
   plus 0.6 a block.
@@ -1113,6 +1115,72 @@ new 10% roll); Avex counts any fall that would kill you, also into water; Acceli
 when a situation gives you your third legacy. A flat 10% takes 7 close calls for half the players and 29 or more
 for one in twenty.
 
+### Piece 13 (the user, 23 Dec 2026): Flaming Hands on the fireball's fire; a hit burns the mob to ash
+
+**Built and tested (23 Dec 2026), waiting for the user's playtest.**
+
+The user's words: "Revamp Flaming hands ability. It should work the same as Fireball, the only difference being
+that it ends at the entire hand is filled with fire part. So the same start as Fireball, the same grow over the
+hand, but instead of popping off the hand and becoming a fireball, it just envelops the entire hand and stays
+like that. And uses stamina while it's on, and then just like the old flaming hands, when you hit something, it
+is set on fire. It should use the same visuals as fireball throwing, just stop before becoming a fireball, and
+staying like that just before fireball state and using stamina and only disappearing/turning off when stamina
+is emptied. When hitting a mob he shouldnt be set on fire with the current/ Minecraft vanilla fire but instead
+the fire from your hand should when hitting mob envelop/engulf it and extend from your hit area/from your hand
+and over the entire mob/engulfing it without looking like fire is thrown/shot/blasted". Then: "and should do
+the same/use the same turn mob to ash visuals and instant death as fireball throwing", and "flaming hands
+shouldnt toss a fireball".
+
+**How it is built:**
+- **Lighting it:** still a switch on the radial menu. Switching it on lights the main hand the way a fireball's
+  conjure starts: the same flowing flame (HandFire), starting at the wrist and spreading over the hand for the
+  conjure's first 6 ticks. It stops there, on the conjure's own frame where the whole hand is covered, just
+  before the flames would draw together into the ball (which starts to form at 70% of the conjure). No ball
+  forms, and the hand stays like that. Lighting it plays the fireball's ignite sound.
+- **Stamina:** it drains while it is lit, 0.12 a tick (`StaminaRules.FLAMING_HANDS_PER_TICK`, Human Fireball's
+  rate: about 40 s from a full bar; a starting value for playtesting). The old 2 a hit is gone.
+- **Going out:** only when the stamina is emptied (you are exhausted). Then it turns off: the switch goes off in
+  the menu, and you choose it again to light it. Choosing it while exhausted turns it straight off again. The
+  other switches stay on and work again once stamina is back; this one does not, as the user said "turning
+  off". Switching it off in the menu, dying or losing Lumen also put it out (dying leaves the switch on, so it
+  lights again after the respawn).
+- **A hit while it is lit** (any melee hit, as before) does what a fireball's burst does to what it strikes
+  (Incineration). A mob dies at once and burns to ash, or an iron golem melts, and its loot comes out cooked.
+  The Warden, the Wither and the Ender Dragon take 18 damage. A player takes 18 damage and is set alight for
+  5 s, as the fireball does. No mob gets vanilla fire. There is no blast, no burst sound and no scorched ground:
+  nothing is thrown. The flames start where the hand touched the mob (where the crosshair met its box) and spread
+  from there over its whole body in 7 ticks (`Incineration.SPREAD_TICKS`, about a third of a second). The charring
+  follows them, spreading from the same place. A fireball's burst still engulfs a mob all at once.
+- **The hand:** in first person the burning bare hand is drawn in place of the held item, as the fireball's is,
+  and it keeps the game's punch swing. In third person, and for other players, the fire is on the model's hand;
+  the arm is not raised, since this is not a cast. In VR the fire is on the real hand, and the item it holds is
+  not drawn (as with the fireball). When it goes out, the flames shrink away in 4 ticks.
+- **No fireball from a burning hand** ("flaming hands shouldnt toss a fireball"): while the hand burns, a left
+  click is a punch, even with Fireball chosen for the left button; a fireball already on the hand goes out when
+  the hand catches fire. Fireball works again once the hand is out.
+- **Other players** learn that it is lit from a packet (`Packets.Hands`), sent again every second while it is lit.
+  A player who comes into view, or you after a respawn or a change of dimension, sees it within a second.
+
+- **Tests (23 Dec 2026), all pass:** `flaminghands` (31 checks, screenshots looked at): switched on, it lights on
+  both sides, no fireball comes of it, it grows over the hand and holds on the conjure's frame, and stays lit,
+  draining 0.12 a tick (5.5 in 46 ticks); third person front and back show the fire on the model's hand. A real
+  click on a husk: it dies at once, the client burns it from the touch (on its near face, at chest height), the
+  far side 6.75 ticks later, no vanilla fire, the stone under it unscorched, the hand still lit; the flames and the
+  charring spread from the chest over the arms, head and legs, then ash and the burst. A pig's loot comes out
+  cooked (3 cooked, 0 raw); an iron golem dies at once and melts; the Warden lives and takes 18, no fire. With
+  Fireball chosen a click with the hand burning conjures and throws nothing; a ball on the hand goes out when
+  the hand lights. Switched off, it goes out; stamina emptied (no overexertion), it goes out and the switch turns
+  off, on the client too; chosen while exhausted, it stays off. `vrhands` (Vivecraft 1.3.19, headset-less driver):
+  the fire grows on the real hand and stays (resting, raised, forward), the sword is not drawn while it burns and
+  is back after. Older checks the change touches: `fireball`, `handfire`, `vr`, and `abilities` (its combined
+  hit no longer includes Flaming Hands, which has its own scenario now: Ice Hands and Icicles), all pass. Not tested: another
+  player seeing it (one client only), and how it feels in real play.
+
+**Differences from the old Flaming Hands, for the playtest:** it costs stamina while lit, not per hit; it goes
+out and turns off when the stamina is emptied; a hit kills a mob outright and burns it to ash (the old one did
+18 damage and 5 s of vanilla fire); the Warden, the Wither and the Ender Dragon get 18 damage and no fire; the
+held item is hidden in first person while the hand burns.
+
 ## New features
 
 Things the old mod never had.
@@ -1177,7 +1245,7 @@ Things the old mod never had.
 | Glacen: passive | You never freeze (powder snow) | |
 | Kinetic Detonation | While on: cobblestone, dirt, sand or gravel in your main hand turns into a Kinetic Projectile (one at a time) that you throw and that explodes (chain detonation). 10 min stamina, then 5 min cooldown | |
 | Lumen: Fireball | Left-click shoots a small fireball, 18 damage and 5 s fire on hit (radial switch) | Redone: piece 5 (4 Dec 2026) |
-| Lumen: Flaming Hands | On hit: 18 damage and 5 s fire (radial switch) | |
+| Lumen: Flaming Hands | On hit: 18 damage and 5 s fire (radial switch) | Redone: piece 13 (23 Dec 2026) |
 | Lumen: Human Fireball | You burn; every tick mobs within 1 block take 20 damage and 20 s fire; fire under your feet (radial switch) | |
 | Lumen: passive | Permanent Fire Resistance; while on fire every hit does 18 damage and sets fire | |
 | Novis | Invisibility while switched on | |

@@ -11,6 +11,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.client.LorienLegaciesClient;
+import net.scarab.lorienlegacies.client.hand.HandEffects;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.client.vr.VrPanel;
@@ -20,6 +21,7 @@ import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
+import net.scarab.lorienlegacies.network.Packets;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -32,7 +34,7 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 /**
  * VR (piece 10), played on Vivecraft's own headset-less test driver (NullVR), whose hands this scenario moves:
  * the menu in front of the player and choosing from it with the hand, and the fireball on the real hand.
- * "vrold" is the same through the link for older Vivecraft versions.
+ * "vrold" is the same through the link for older Vivecraft versions; "vrhands" is Flaming Hands on the real hand (piece 13).
  * Needs a Vivecraft jar: ./gradlew runAutotest -PautotestOnly=vr -Pvivecraft=/path/to/vivecraft.jar
  * Screenshots (the left eye) go to run-autotest/screenshots/vr_*.
  */
@@ -385,6 +387,52 @@ final class VrScenario {
             check("the cast is over", !cast(mc).active());
         });
         step("vr: sword back", 10, mc -> eyeShot(mc, "vr_8_sword_back"));
+    }
+
+    /** Flaming Hands in VR (piece 13): its fire grows over the real hand and stays there, the sword it holds not drawn. */
+    static void buildHands() {
+        step("vrhands: set up", 20, mc -> {
+            mc.options.hideGui = false;
+            server(mc, (level, player) -> {
+                buildRange(level, player, 24);
+                Legacies.data(player).add(Legacy.LUMEN);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+            });
+        });
+        waitUntil("vrhands: Lumen reaches the client", 200, mc -> Legacies.data(mc.player).has(Legacy.LUMEN));
+        step("vrhands: playing in VR", 40, mc -> {
+            check("the mod sees that Vivecraft is in VR", Vr.active());
+            restHand();
+            turnHead(0.0F, 0.0F);
+        });
+        step("vrhands: sword shot", 10, mc -> {
+            check("the hand holds its sword, drawn", !HandEffects.bareInVr(mc.player, InteractionHand.MAIN_HAND));
+            eyeShot(mc, "vrhands_1_sword");
+        });
+        step("vrhands: switch on", 0, mc -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+                new Packets.Choose(Ability.LUMEN_FLAMING_HANDS.id)));
+        waitUntil("vrhands: lit", 20, mc -> Legacies.data(mc.player).flamingHandsLit);
+        for (int i = 0; i < 10; i++) {
+            int shot = i;
+            step("vrhands: grow shot " + i, 0, mc -> eyeShot(mc, String.format("vrhands_2_grow_%02d", shot)));
+        }
+        step("vrhands: held", 5, mc -> {
+            check("the burning hand is bare: its sword is not drawn", HandEffects.bareInVr(mc.player, InteractionHand.MAIN_HAND));
+            eyeShot(mc, "vrhands_3_held");
+        });
+        step("vrhands: hand raised", 0, mc -> move(0, 0.12, 1.6, -0.55, 10.0F, 70.0F));
+        step("vrhands: raised shot", 5, mc -> eyeShot(mc, "vrhands_3_held_raised"));
+        step("vrhands: hand forward", 0, mc -> move(0, 0.1, 1.5, -0.6, 0.0F, 0.0F));
+        step("vrhands: forward shot", 5, mc -> eyeShot(mc, "vrhands_3_held_forward"));
+        step("vrhands: switch off", 0, mc -> {
+            restHand();
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new Packets.Choose(Ability.LUMEN_FLAMING_HANDS.id));
+        });
+        waitUntil("vrhands: out", 20, mc -> !Legacies.data(mc.player).flamingHandsLit);
+        step("vrhands: sword back", 10, mc -> {
+            check("out, the hand holds its sword again", !HandEffects.bareInVr(mc.player, InteractionHand.MAIN_HAND));
+            eyeShot(mc, "vrhands_4_sword_back");
+        });
     }
 
     private static java.util.List<? extends net.minecraft.world.entity.Entity> balls(Minecraft mc) {
