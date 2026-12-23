@@ -226,9 +226,14 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_22_18_43 - changes in d79e39f..1d18082
+26_12_23_13_09 - changes in 1d18082..ed433ab
 
-- CLAUDE.md: the user's own Chrome ("Petruss MacBook Air") is the default for every website task; the other connected Chrome is signed out and never used.
+- Reborn piece 12, bestowal: no stress any more. A legacy comes from a close call (real damage that leaves 2 hearts or less, or a fall that would kill you), and what nearly killed you picks it: drowning Submari, fire Lumen, freezing Glacen, a wall Pondus, a fall Avex, an explosion Kinetic Detonation; in a fight, running Accelix, trapped Novis, cornered Teletras, complete darkness Noxen, a thunderstorm outside Sturma; Regeneras 1% from anything.
+- The chance is hidden: 5%, plus 5% for every close call that fitted a situation and gave nothing, back to 5% after a new legacy. A close call rolls only after 3 safe minutes.
+- Cap of 5 legacies (Telekinesis and Ximic not counted). At the cap a close call can awaken Ximic; with Ximic there is no cap.
+- Ximic learns by watching creatures: three sightings of a creature's power (a blaze's fireball, an enderman's teleport, a creeper's blast and so on), at least a minute apart, teach its legacy. Learning from other players is planned for later, maybe.
+- Every player gets Telekinesis on joining. The old miss and bestowal messages are kept; no Chimaera potion with a new legacy. /ll legacy list shows the next close call's chance.
+- New focused test: bestowal (58 checks pass); data, abilities and stamina still pass.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
