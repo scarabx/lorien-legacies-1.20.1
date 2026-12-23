@@ -1129,7 +1129,13 @@ is emptied. When hitting a mob he shouldnt be set on fire with the current/ Mine
 the fire from your hand should when hitting mob envelop/engulf it and extend from your hit area/from your hand
 and over the entire mob/engulfing it without looking like fire is thrown/shot/blasted". Then: "and should do
 the same/use the same turn mob to ash visuals and instant death as fireball throwing", and "flaming hands
-shouldnt toss a fireball".
+shouldnt toss a fireball". After the first build: "make it so that you can do both but if flaming hands and
+fireball throwing are both on simultaneously and you hit with hand and you are in hand hit range while your hand
+are fully covered in flames you do flaming hands attack but with fireball throwing on too at ranged distance
+leftclick throws fireball instead of flaming hands attack and during this instance fireball doesnt have to
+progress from start but just continues where flaming hands stopped and continues until becoming growing fireball
+that pops off hand like normally during fireball throwing and if only fireball throwing or only flaming hands on
+they act normally".
 
 **How it is built:**
 - **Lighting it:** still a switch on the radial menu. Switching it on lights the main hand the way a fireball's
@@ -1155,9 +1161,22 @@ shouldnt toss a fireball".
   and it keeps the game's punch swing. In third person, and for other players, the fire is on the model's hand;
   the arm is not raised, since this is not a cast. In VR the fire is on the real hand, and the item it holds is
   not drawn (as with the fireball). When it goes out, the flames shrink away in 4 ticks.
-- **No fireball from a burning hand** ("flaming hands shouldnt toss a fireball"): while the hand burns, a left
-  click is a punch, even with Fireball chosen for the left button; a fireball already on the hand goes out when
-  the hand catches fire. Fireball works again once the hand is out.
+- **Flaming Hands alone tosses no fireball** ("flaming hands shouldnt toss a fireball"): a click with it is a
+  punch. **Both on** (Flaming Hands lit and Fireball chosen for the left click), while the hand is covered in
+  flames (no ball on it):
+  - a left click on a mob in the hand's reach (where a punch lands: the game's own reach, the crosshair on it) is
+    the Flaming Hands hit, and no fireball;
+  - a left click on anything further (the air, a block, a mob out of reach) starts a fireball, and the fireball
+    does not start from the wrist: its conjure carries on from the frame Flaming Hands stopped on (its 6th tick),
+    so the flames draw together, the ball pops off the hand and hovers, grows while held, and the next click
+    throws it, as a fireball always does. It costs a fireball's 12 as always; no second ignite sound (the hand is
+    already alight).
+  - While the ball is on the hand the hand is not covered in flames, so clicks are the fireball's (the next
+    throws it) and a punch does not burn. After the throw the hand's fire grows again from the wrist, as at the
+    start, and a fireball conjured straight after a throw starts from the wrist too.
+  - The client decides which it is (it knows what the crosshair is on): with both on, a click on a mob in reach
+    sends no fireball click. Iceball or Lightning chosen with Flaming Hands lit work as before (both happen).
+  Only one of the two on: each works as it does alone.
 - **Other players** learn that it is lit from a packet (`Packets.Hands`), sent again every second while it is lit.
   A player who comes into view, or you after a respawn or a change of dimension, sees it within a second.
 
@@ -1173,7 +1192,13 @@ shouldnt toss a fireball".
   off, on the client too; chosen while exhausted, it stays off. `vrhands` (Vivecraft 1.3.19, headset-less driver):
   the fire grows on the real hand and stays (resting, raised, forward), the sword is not drawn while it burns and
   is back after. Older checks the change touches: `fireball`, `handfire`, `vr`, and `abilities` (its combined
-  hit no longer includes Flaming Hands, which has its own scenario now: Ice Hands and Icicles), all pass. Not tested: another
+  hit no longer includes Flaming Hands, which has its own scenario now: Ice Hands and Icicles), all pass.
+- **Tests of both on (23 Dec 2026, later), all pass:** `flaminghands` again: with Fireball chosen too, a click on a
+  husk in reach burns it to ash and no fireball comes; a click at the sky conjures a fireball the client first
+  sees already past the conjure's 6th tick (the shots, one a tick, show the held fire drawing together into the
+  ball with no restart from the wrist), it pops off, hovers and grows (18 ticks), the next click throws it, and
+  the hand's fire grows again from the wrist and holds; Fireball alone (Flaming Hands off) conjures from the
+  start. `fireball` and `handfire` still pass. Not tested: another
   player seeing it (one client only), and how it feels in real play.
 
 **Differences from the old Flaming Hands, for the playtest:** it costs stamina while lit, not per hit; it goes

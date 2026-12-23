@@ -72,6 +72,8 @@ public final class LegacyData {
     public final LegacyFlight.State flight = new LegacyFlight.State();
     /** Flaming Hands: the hand burns now (both sides; on a client for every player it draws, from Packets.Hands). */
     public boolean flamingHandsLit;
+    /** Flaming Hands (server): ticks its fire has grown over the hand, up to FireballCast.HANDS_HOLD_TICKS; 0 while a fireball has the hand. */
+    public int flamingHandsAge;
     /** Lumen's fireball in the hand (both sides; on a client for every player it draws). */
     public final FireballCast fireball = new FireballCast();
     /** Bestowal: this fall has had its close call already. */

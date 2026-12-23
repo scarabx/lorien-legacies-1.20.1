@@ -39,8 +39,9 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 /**
  * Flaming Hands (piece 13): switched on, the fireball's fire grows over the hand from the wrist and stays,
  * draining stamina; a hit burns the mob to ash (an iron golem melts) at once, the flames spreading from where the
- * hand touched, with no vanilla fire and no blast; the Warden takes 18 damage; a burning hand tosses no fireball,
- * even with Fireball chosen; emptied stamina puts it out and turns it off.
+ * hand touched, with no vanilla fire and no blast; the Warden takes 18 damage; with Fireball chosen too, a hit in
+ * reach is the burning hand's and a click further off throws a fireball that carries on from the hand's fire;
+ * emptied stamina puts it out and turns it off.
  * Screenshots go to run-autotest/screenshots/flaminghands_*.
  */
 final class FlamingHandsScenario {
@@ -232,40 +233,83 @@ final class FlamingHandsScenario {
             warden.discard();
         }));
 
-        // --- no fireball from a burning hand, even with Fireball chosen for the left click
-        step("flaminghands: look ahead", 5, mc -> server(mc, (level, player) -> {
+        // --- both on: a click on a mob in reach is the burning hand's hit; further off, a fireball that carries on
+        // from the hand's fire, pops off the hand and is thrown as always
+        choose("flaminghands: choose Fireball too", Ability.LUMEN_FIREBALL);
+        waitUntil("flaminghands: Fireball chosen", 40, mc -> clientData(mc).isOn(Ability.LUMEN_FIREBALL));
+        step("flaminghands: a husk in reach", 10, mc -> server(mc, (level, player) -> spawn(level, player, EntityType.HUSK, 2.0, "husk2")));
+        aimAt("husk2");
+        click("flaminghands: both on, hit the husk");
+        waitUntil("flaminghands: the husk burns", 20, mc -> Incineration.kind(MOBS.get("husk2")) == Incineration.ASH);
+        step("flaminghands: both on, a hit in reach", 6, mc -> {
+            screenshot(mc, "flaminghands_10_both_hit");
+            check("no fireball came of the hit (client)", !clientData(mc).fireball.active());
+            server(mc, (level, player) -> {
+                check("both on, a hit in reach is the burning hand's: no fireball", !Legacies.data(player).fireball.active()
+                        && level.getEntitiesOfClass(LumenFireball.class, new AABB(player.blockPosition()).inflate(40)).isEmpty());
+                check("the hand still burns", Legacies.data(player).flamingHandsLit);
+            });
+        });
+        waitUntil("flaminghands: the husk is gone", 40, mc -> MOBS.get("husk2").isRemoved());
+        step("flaminghands: look at the sky", 10, mc -> server(mc, (level, player) -> {
             player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, -10.0F);
             Legacies.data(player).setStamina(StaminaRules.MAX);
         }));
-        choose("flaminghands: choose Fireball", Ability.LUMEN_FIREBALL);
-        waitUntil("flaminghands: Fireball chosen", 40, mc -> clientData(mc).isOn(Ability.LUMEN_FIREBALL));
-        click("flaminghands: click with the hand burning");
-        step("flaminghands: after the click", 12, mc -> {
-            screenshot(mc, "flaminghands_10_click_no_fireball");
-            check("no fireball on the hand (client)", !clientData(mc).fireball.active());
+        step("flaminghands: the held hand before the click", 0, mc -> screenshot(mc, "flaminghands_11_carry_held"));
+        click("flaminghands: both on, click at the sky");
+        // a shot every tick from the click: the held fire carries on into the conjure, draws together and pops
+        String[] firstSeen = {null};
+        for (int i = 0; i < 9; i++) {
+            int shot = i;
+            step("flaminghands: carry on shot " + i, 0, mc -> {
+                FireballCast cast = clientData(mc).fireball;
+                String at = cast.active() ? cast.phase().name().toLowerCase() + String.format("%02d", cast.age()) : "none";
+                if (cast.active() && firstSeen[0] == null) {
+                    firstSeen[0] = at;
+                    check("the fireball carries on from the hand's fire: first seen at " + at + ", its conjure starting at tick "
+                            + FireballCast.HANDS_HOLD_TICKS, (cast.phase() == FireballCast.Phase.CONJURE && cast.age() >= FireballCast.HANDS_HOLD_TICKS)
+                            || cast.phase() == FireballCast.Phase.POP);
+                }
+                screenshot(mc, String.format("flaminghands_11_carry_%02d_%s", shot, at));
+            });
+        }
+        step("flaminghands: a fireball came", 0, mc -> check("a click at the sky with both on conjures a fireball", firstSeen[0] != null));
+        waitUntil("flaminghands: the ball hovers", 20, mc -> clientData(mc).fireball.phase() == FireballCast.Phase.HOVER);
+        step("flaminghands: hover shot", 10, mc -> {
+            screenshot(mc, "flaminghands_12_hover");
             server(mc, (level, player) -> {
                 LegacyData data = Legacies.data(player);
-                check("a burning hand conjures no fireball", !data.fireball.active());
-                check("and throws none", level.getEntitiesOfClass(LumenFireball.class, new AABB(player.blockPosition()).inflate(40)).isEmpty());
-                check("the hand still burns", data.flamingHandsLit);
+                check("the ball hovers and grows (" + data.fireball.charge() + " ticks grown)", data.fireball.phase() == FireballCast.Phase.HOVER
+                        && data.fireball.charge() > 0);
+                check("Flaming Hands stays on under the ball", data.flamingHandsLit);
             });
         });
-        // a fireball already on the hand goes out when the hand catches fire
-        choose("flaminghands: switch off for a fireball", Ability.LUMEN_FLAMING_HANDS);
-        waitUntil("flaminghands: out for a fireball", 20, mc -> !clientData(mc).flamingHandsLit);
-        click("flaminghands: conjure");
-        waitUntil("flaminghands: the ball hovers", 40, mc -> clientData(mc).fireball.phase() == FireballCast.Phase.HOVER);
-        choose("flaminghands: light the hand under the ball", Ability.LUMEN_FLAMING_HANDS);
-        waitUntil("flaminghands: lit under the ball", 20, mc -> clientData(mc).flamingHandsLit);
-        step("flaminghands: the ball went out", 3, mc -> {
-            screenshot(mc, "flaminghands_11_ball_put_out");
-            check("the ball on the hand went out (client)", !clientData(mc).fireball.active());
-            server(mc, (level, player) -> {
-                check("the ball on the hand went out", !Legacies.data(player).fireball.active());
-                check("nothing was thrown", level.getEntitiesOfClass(LumenFireball.class, new AABB(player.blockPosition()).inflate(40)).isEmpty());
-            });
+        click("flaminghands: throw it");
+        waitUntil("flaminghands: it flies", 30, mc -> !mc.level.getEntitiesOfClass(LumenFireball.class, new AABB(mc.player.blockPosition()).inflate(60)).isEmpty());
+        waitUntil("flaminghands: the throw is over", 30, mc -> !clientData(mc).fireball.active());
+        for (int i = 0; i < 7; i++) {
+            int shot = i;
+            step("flaminghands: regrow shot " + i, 1, mc -> screenshot(mc, String.format("flaminghands_13_regrow_%02d", shot)));
+        }
+        step("flaminghands: after the throw", 0, mc -> server(mc, (level, player) ->
+                check("after the throw the hand burns on", Legacies.data(player).flamingHandsLit && !Legacies.data(player).fireball.active())));
+
+        // --- Fireball alone conjures from the wrist, as always
+        choose("flaminghands: Flaming Hands off for Fireball alone", Ability.LUMEN_FLAMING_HANDS);
+        waitUntil("flaminghands: out for Fireball alone", 20, mc -> !clientData(mc).flamingHandsLit);
+        click("flaminghands: Fireball alone");
+        waitUntil("flaminghands: a fireball alone", 10, mc -> clientData(mc).fireball.active());
+        step("flaminghands: Fireball alone starts at the wrist", 0, mc -> {
+            FireballCast cast = clientData(mc).fireball;
+            check("Fireball alone conjures from the start, not from the hand's frame (" + cast.phase() + " " + cast.age() + ")",
+                    cast.phase() == FireballCast.Phase.CONJURE && cast.age() < FireballCast.HANDS_HOLD_TICKS);
         });
+        waitUntil("flaminghands: Fireball alone hovers", 30, mc -> clientData(mc).fireball.phase() == FireballCast.Phase.HOVER);
+        click("flaminghands: Fireball alone thrown");
+        waitUntil("flaminghands: Fireball alone's throw is over", 30, mc -> !clientData(mc).fireball.active());
         choose("flaminghands: put Fireball away", Ability.LUMEN_FIREBALL);
+        choose("flaminghands: Flaming Hands on again", Ability.LUMEN_FLAMING_HANDS);
+        waitUntil("flaminghands: lit again for the rest", 20, mc -> clientData(mc).flamingHandsLit);
 
         // --- switched off on the menu: it goes out
         choose("flaminghands: switch off", Ability.LUMEN_FLAMING_HANDS);

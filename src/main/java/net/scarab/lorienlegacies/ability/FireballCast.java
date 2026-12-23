@@ -27,6 +27,11 @@ public final class FireballCast {
     public static final int GROW_TICKS = 80;
     /** A full-grown ball is this many times the normal one: its flames, its reach and its blast. */
     public static final float MAX_SIZE = 2.5F;
+    /**
+     * Flaming Hands (piece 13) stops at this tick of the conjure: the fire covers the whole hand, the moment before
+     * it draws together into the ball (which starts to form at 70% of the conjure).
+     */
+    public static final int HANDS_HOLD_TICKS = 6;
 
     public enum Phase {
         NONE, CONJURE, POP, HOVER, THROW;
@@ -155,6 +160,15 @@ public final class FireballCast {
 
     public void cancel() {
         start(Phase.NONE);
+    }
+
+    /**
+     * Starts the conjure {@code age} ticks in: the fire is already that far over the hand (Flaming Hands, piece 13),
+     * so the conjure carries on from there.
+     */
+    public void conjureFrom(int age) {
+        start(Phase.CONJURE);
+        this.age = Math.max(0, Math.min(age, CONJURE_TICKS - 1));
     }
 
     /**

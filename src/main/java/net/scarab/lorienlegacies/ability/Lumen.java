@@ -58,27 +58,31 @@ public final class Lumen {
     }
 
     /**
-     * A left click with Fireball chosen: conjures a fireball, or throws the one on the hand (FireballCast). Not
-     * while the hand burns with Flaming Hands: then a click is a punch (the user, 23 Dec 2026: "flaming hands
-     * shouldnt toss a fireball").
+     * A left click with Fireball chosen: conjures a fireball, or throws the one on the hand (FireballCast). With
+     * Flaming Hands lit too, a click on a mob in the hand's reach is the burning hand's hit and never comes here
+     * (ClientInput); a click further off conjures from where the hand's fire is (piece 13).
      */
     public static void click(ServerPlayer player, LegacyData data) {
-        if (data.flamingHandsLit) {
-            return;
-        }
         FireballCast cast = data.fireball;
-        if (cast.click() == FireballCast.Event.CONJURE && !conjure(player, cast)) {
+        if (cast.click() == FireballCast.Event.CONJURE && !conjure(player, data)) {
             return;
         }
         sendCast(player, cast);
     }
 
-    private static boolean conjure(ServerPlayer player, FireballCast cast) {
+    /**
+     * A new fireball: it costs a fireball's stamina. A hand burning with Flaming Hands is already that far into
+     * the conjure, so it carries on from there (no second ignite: the hand is alight already).
+     */
+    private static boolean conjure(ServerPlayer player, LegacyData data) {
         if (!Stamina.spend(player, StaminaRules.FIREBALL)) {
             return false;
         }
-        cast.start(FireballCast.Phase.CONJURE);
-        sound(player, ModContent.LUMEN_IGNITE, 1.0F);
+        int from = data.flamingHandsLit ? data.flamingHandsAge : 0;
+        data.fireball.conjureFrom(from);
+        if (from == 0) {
+            sound(player, ModContent.LUMEN_IGNITE, 1.0F);
+        }
         return true;
     }
 
@@ -91,8 +95,7 @@ public final class Lumen {
         if (!cast.active()) {
             return;
         }
-        // the hand catching fire with Flaming Hands puts out a fireball on it: a burning hand tosses none
-        if (!player.isAlive() || player.isSpectator() || !data.has(Legacy.LUMEN) || !data.isOn(Ability.LUMEN_FIREBALL) || data.flamingHandsLit) {
+        if (!player.isAlive() || player.isSpectator() || !data.has(Legacy.LUMEN) || !data.isOn(Ability.LUMEN_FIREBALL)) {
             cast.cancel();
             sendCast(player, cast);
             return;
@@ -110,7 +113,7 @@ public final class Lumen {
             case THROW -> sendCast(player, cast);
             case RELEASED -> release(player, cast.size(0.0F));
             case CONJURE_NEXT -> {
-                conjure(player, cast);
+                conjure(player, data);
                 sendCast(player, cast);
             }
             default -> {
@@ -183,6 +186,8 @@ public final class Lumen {
         }
         boolean lit = data.has(Legacy.LUMEN) && Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)
                 && Stamina.drain(player, StaminaRules.FLAMING_HANDS_PER_TICK);
+        // its fire grows over the hand as a conjure's does, and grows again after a fireball had the hand
+        data.flamingHandsAge = lit && !data.fireball.active() ? Math.min(data.flamingHandsAge + 1, FireballCast.HANDS_HOLD_TICKS) : 0;
         if (lit != data.flamingHandsLit) {
             data.flamingHandsLit = lit;
             if (lit) {
@@ -201,10 +206,12 @@ public final class Lumen {
 
     /**
      * Every melee hit. A burning hand (Flaming Hands) burns what it hits as a fireball's burst would, from where
-     * it touched; otherwise, while a Lumen player is on fire, the hit sets the target on fire.
+     * it touched; not while a fireball is on the hand (the hand is not covered in flames then). Otherwise, while
+     * a Lumen player is on fire, the hit sets the target on fire.
      */
     public static void onAttack(ServerPlayer player, LivingEntity target) {
-        if (Legacies.data(player).flamingHandsLit && Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)) {
+        LegacyData data = Legacies.data(player);
+        if (data.flamingHandsLit && !data.fireball.active() && Legacies.active(player, Ability.LUMEN_FLAMING_HANDS)) {
             Incineration.touch(player.serverLevel(), target, player, touchPoint(player, target));
             return;
         }

@@ -65,11 +65,6 @@ public final class HandFire implements HandEffect {
     private static final float MANTLE_FLOW = 1.3F;
     /** Flaming Hands going out: its flames shrink away in this many ticks. */
     private static final int HANDS_OUT_TICKS = 4;
-    /**
-     * Flaming Hands stops at this tick of the conjure: the fire covers the whole hand, the moment before it
-     * draws together into the ball (the ball would start to form at 70% of the conjure).
-     */
-    private static final int HANDS_HOLD_TICKS = 6;
 
     private static final Map<Player, Hand> HANDS = new WeakHashMap<>();
     /** Set while this class draws the first-person arm, so the third-person arm pose stays out of it. */
@@ -90,7 +85,7 @@ public final class HandFire implements HandEffect {
         float flash;
         /** This throw's real fireball has appeared: the hand's ball is gone. */
         boolean ballOut;
-        /** Flaming Hands: ticks its fire has grown over the hand (at most HANDS_HOLD_TICKS, then it stays). */
+        /** Flaming Hands: ticks its fire has grown over the hand (at most FireballCast.HANDS_HOLD_TICKS, then it stays). */
         int lit;
         /** Flaming Hands: 1 while it burns, down to 0 as it goes out. */
         float shown;
@@ -118,13 +113,13 @@ public final class HandFire implements HandEffect {
             hand = new Hand();
             HANDS.put(player, hand);
         }
-        // Flaming Hands grows as a conjure does and stays; a burning hand tosses no fireball (the server puts
-        // out one on the hand as it catches fire), so a cast here is only the moment before that news comes
+        // Flaming Hands grows as a conjure does and stays; a fireball has the hand while it is on it (its conjure
+        // carries on from where this fire is), and after the throw this fire grows again from the wrist
         if (cast.active()) {
             hand.lit = 0;
             hand.shown = 0.0F;
         } else if (data.flamingHandsLit) {
-            hand.lit = Math.min(hand.lit + 1, HANDS_HOLD_TICKS);
+            hand.lit = Math.min(hand.lit + 1, FireballCast.HANDS_HOLD_TICKS);
             hand.shown = 1.0F;
         } else {
             hand.shown = Math.max(0.0F, hand.shown - 1.0F / HANDS_OUT_TICKS);
@@ -174,12 +169,12 @@ public final class HandFire implements HandEffect {
         return hand != null && hand.shown > 0.0F;
     }
 
-    /** Flaming Hands: ticks into the conjure its fire has grown, smooth between ticks, up to HANDS_HOLD_TICKS. */
+    /** Flaming Hands: ticks into the conjure its fire has grown, smooth between ticks, up to FireballCast.HANDS_HOLD_TICKS. */
     private static float handsTime(@Nullable Hand hand, float partial) {
         if (hand == null) {
             return 0.0F;
         }
-        return hand.lit < HANDS_HOLD_TICKS && hand.shown >= 1.0F ? Math.min(hand.lit + partial, HANDS_HOLD_TICKS) : hand.lit;
+        return hand.lit < FireballCast.HANDS_HOLD_TICKS && hand.shown >= 1.0F ? Math.min(hand.lit + partial, FireballCast.HANDS_HOLD_TICKS) : hand.lit;
     }
 
     /** Flaming Hands: 1 while it burns, shrinking to 0 as it goes out. */
