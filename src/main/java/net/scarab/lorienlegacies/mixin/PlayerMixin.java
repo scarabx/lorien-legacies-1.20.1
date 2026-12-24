@@ -1,5 +1,6 @@
 package net.scarab.lorienlegacies.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,6 +78,13 @@ public abstract class PlayerMixin extends LivingEntity implements LegacyHolder {
             LegacyFlight.travelSuperman(lorienlegacies$self(), jumping);
             ci.cancel();
         }
+    }
+
+    /** Avex flight mines at ground speed: vanilla's off-the-ground penalty (5x slower) is skipped. */
+    @ModifyExpressionValue(method = "getDestroySpeed", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/player/Player;onGround()Z"))
+    private boolean lorienlegacies$avexMining(boolean onGround) {
+        return onGround || LegacyFlight.minesAsOnGround(lorienlegacies$self());
     }
 
     /** Ximic sees the attack (even one Skin stops), then Pondus may stop it. */

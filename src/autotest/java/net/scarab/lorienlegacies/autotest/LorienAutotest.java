@@ -51,6 +51,7 @@ public class LorienAutotest implements ClientModInitializer {
             Map.entry("centre", CentreScenario::build),
             Map.entry("art", ArtScenario::build),
             Map.entry("flight", FlightScenario::build),
+            Map.entry("avexmining", AvexMiningScenario::build),
             Map.entry("abilities", AbilitiesScenario::build),
             Map.entry("hum", HumScenario::build),
             Map.entry("drain", DrainScenario::build),

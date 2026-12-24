@@ -1684,6 +1684,22 @@ thrown items, held items, frozen solid, running on the spot).
 screenshot each), "usescenesvr", "hologramcontrols" (pace 3/4, pause, 2x, 0.5x, back and forward 5 s, Escape, Accelix
 running on the spot), "hologramcontrolsvr"; "tutorial", "tutorialvr" and "gainscenes" again: all pass.
 
+### Piece 19 (the user, 24 Dec 2026): mining at full speed while flying with Avex
+
+The user: "make it so you are not penalised and not forced to mine slow make normal mining/breaking
+physics apply while in avex creative flight mode".
+
+- Vanilla breaks blocks 5 times slower while your feet are off the ground. While flying with Avex
+  (creative-style or superman flight) that penalty is skipped: blocks break as fast as standing on the
+  ground. Everything else in mining is vanilla (tool, enchantments, Haste, water penalty).
+- Only Avex flight: falling, jumping, slow-falling after Avex is cut, and Intangibility's flight on its
+  own keep the penalty.
+- **Built:** `LegacyFlight.minesAsOnGround`; `PlayerMixin` turns `onGround()` inside
+  `Player.getDestroySpeed` true for it.
+- **Tests:** `AvexMiningScenario` ("avexmining"): ground speed on the ground, 1/5 off the ground,
+  ground speed flying with Avex, 1/5 flying without Avex.
+- **Difference to check:** a new behaviour the user asked for; the old mod mined slowly while flying.
+
 ## New features
 
 Things the old mod never had.

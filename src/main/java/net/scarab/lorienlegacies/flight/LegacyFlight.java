@@ -25,6 +25,9 @@ import net.scarab.lorienlegacies.stamina.StaminaRules;
  * them, so you never sink through the world. It only ever turns flight on. With Avex, whichever flight
  * mode you are in carries straight through solid blocks, and Avex keeps the flight after the grace.
  *
+ * <p>Mining while flying with Avex is as fast as on the ground: vanilla's five-times-slower penalty
+ * for digging off the ground does not apply ({@link #minesAsOnGround}, PlayerMixin.getDestroySpeed).
+ *
  * <p>When Avex is cut mid-air (exhausted, or switched off) you slow-fall until you land, exactly as
  * with Slow Falling (VanillaEffects), without the effect.
  *
@@ -81,6 +84,11 @@ public final class LegacyFlight {
     /** Fabric's custom elytra event: superman flight holds the fall-flying pose without an elytra. */
     public static boolean holdsSupermanPose(LivingEntity entity) {
         return entity instanceof Player player && isSuperman(player);
+    }
+
+    /** Flying with Avex (either mode): blocks break as fast as when standing on the ground. */
+    public static boolean minesAsOnGround(Player player) {
+        return canAvex(player) && player.getAbilities().flying;
     }
 
     public static boolean slowFalling(Player player) {
