@@ -141,8 +141,14 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **The fire sheet is 1024 px**: the old 64-pixel cells in its top-left quarter, the 128-pixel flowing
   flames (16-frame loops) in its right half (`FireRender.cell` / `FireRender.flow`). The flowing loops
   scroll two noise layers half a loop apart, each fading out before it jumps back, so they have no seam.
-- **1.20.1 has no `BlockTags.NON_FLAMMABLE_WOOD`** (only the item tag): `Scorch` tells burnable planks by
-  `BlockState.ignitedByLava()` (crimson and warped planks have none).
+- **Burning blocks (piece 14, `ability/BlockFire`): drops from what a turned block held up cannot be
+  stopped by `setBlock` flags.** `Level.markAndNotifyBlock` passes `flags & -34` to the neighbours' shape
+  updates, clearing `UPDATE_SUPPRESS_DROPS`, so a torch, carpet or flower popping off its burned support
+  always drops. `BlockFire.burnPopped` burns to ash every item entity next to the turned block with
+  `tickCount == 0` (born this tick: the world tick ends after the entities have ticked).
+- **A waiting or burning block is "gone" only when it is another block, never when its state changed.**
+  Fences, panes, walls, stairs, grass (`snowy`), redstone and double chests change state as their
+  neighbours burn away or the snow above melts; comparing states left them standing forever.
 
 ## Stamina settings and overexertion (piece 8) - `stamina/Stamina`, `stamina/StaminaSettings`
 

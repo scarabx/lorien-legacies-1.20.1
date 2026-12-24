@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "lorienlegacies:charred_earth"
+    "lorienlegacies:charred_earth",
+    "lorienlegacies:ash"
   ]
 }

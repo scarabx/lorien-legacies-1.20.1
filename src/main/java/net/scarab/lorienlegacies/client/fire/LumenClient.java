@@ -55,6 +55,7 @@ public final class LumenClient {
                 Legacies.data(burning).burningHand = packet.lit();
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(Packets.BlockBurns.TYPE, (packet, player, sender) -> BlockFlames.caught(packet.entries()));
         ClientPlayNetworking.registerGlobalReceiver(Packets.LumenFx.TYPE, (packet, player, sender) ->
                 FireFx.ended(packet.kind(), new Vec3(packet.x(), packet.y(), packet.z()), new Vec3(packet.dx(), packet.dy(), packet.dz()),
                         packet.size()));
@@ -70,6 +71,7 @@ public final class LumenClient {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             FireFx.clear();
             FireSounds.clear();
+            BlockFlames.clear();
         });
     }
 
@@ -83,5 +85,6 @@ public final class LumenClient {
             FireSounds.hover(player);
         }
         FireFx.tick(mc.level);
+        BlockFlames.tick(mc.level);
     }
 }

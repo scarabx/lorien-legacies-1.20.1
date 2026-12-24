@@ -441,6 +441,55 @@ def fizzle():
     return fade(norm(x), 0.002, 0.2)
 
 
+def block_catch(seed):
+    """A block catching fire from a blast (piece 14): a soft whoomp as the flames take, a few crackles after."""
+    rnd = random.Random(seed)
+    n = samples(0.5)
+    whoomp = band(noise(n, rnd), lambda t: 160 + 900 * min(1, t / 0.12) ** 0.7, 1.2)
+    whoomp = mul(whoomp, env(n, attack_decay(0.035, 0.12, 0.02)))
+    body = mul(low(noise(n, rnd), 240), env(n, attack_decay(0.03, 0.14)))
+    crack = crackles(n, lambda t: 0 if t < 0.06 else 30 * math.exp(-(t - 0.06) / 0.2), rnd, size=0.7)
+    x = mix(n, (whoomp, 1.4, 0), (body, 0.9, 0), (crack, 0.7, 0))
+    return reverb(fade(norm(x), 0.002, 0.12), 0.2, 0.1)
+
+
+def block_burn_loop():
+    """Blocks burning (piece 14): the deep crackling roar of a building on fire, wood popping and snapping in it."""
+    rnd = random.Random(88)
+
+    def make(seconds):
+        n = samples(seconds)
+        roar = mul(low(noise(n, rnd), 520), wobble(n, 4, rnd, 0.5))
+        flutter = mul(band(noise(n, rnd), 900, 0.7), wobble(n, 9, rnd, 0.6))
+        hiss = mul(high(noise(n, rnd), 3500), wobble(n, 6, rnd, 0.4))
+        crack = crackles(n, 55, rnd, size=0.8)
+        pops = crackles(n, 6, rnd, bright=1200, size=1.6)
+        return mix(n, (roar, 1.0, 0), (flutter, 0.5, 0), (hiss, 0.08, 0), (crack, 0.8, 0), (pops, 0.6, 0))
+
+    return norm(loop(make, 3.2, 0.5))
+
+
+def block_crumble(seed):
+    """A burned block falling to ash (piece 14): a dull settling thump, a dry rush, grains of charcoal crumbling."""
+    rnd = random.Random(seed)
+    n = samples(0.8)
+    thump = mul(low(noise(n, rnd), 120), env(n, attack_decay(0.008, 0.07)))
+    rush = mul(low(high(noise(n, rnd), 1200), 6000), env(n, attack_decay(0.01, 0.15)))
+    grains = [0.0] * n
+    for _ in range(500):
+        t = min(0.75, rnd.expovariate(1 / 0.16) + 0.01)
+        i0 = samples(t)
+        length = rnd.randint(40, 120)
+        amp = rnd.uniform(0.05, 0.3) * math.exp(-t / 0.35)
+        for k in range(length):
+            if i0 + k < n:
+                grains[i0 + k] += rnd.uniform(-1, 1) * amp * (1 - k / length)
+    grains = band(grains, 3600, 0.7)
+    crunch = crackles(n, lambda t: 50 * math.exp(-t / 0.18), rnd, bright=800, size=0.8)
+    x = mix(n, (thump, 0.9, 0), (rush, 0.6, 0), (grains, 1.3, 0), (crunch, 0.6, 0.01))
+    return fade(norm(x), 0.002, 0.2)
+
+
 SOUNDS = {
     "menu/choose": hum,
     "lumen/ignite": ignite,
@@ -455,6 +504,11 @@ SOUNDS = {
     "lumen/melt": melt,
     "lumen/cool": cool,
     "lumen/fizzle": fizzle,
+    "lumen/block_catch1": lambda: block_catch(131),
+    "lumen/block_catch2": lambda: block_catch(132),
+    "lumen/block_burn": block_burn_loop,
+    "lumen/block_crumble1": lambda: block_crumble(141),
+    "lumen/block_crumble2": lambda: block_crumble(142),
 }
 
 

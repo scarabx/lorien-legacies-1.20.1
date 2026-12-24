@@ -15,14 +15,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.content.LumenFireball;
-import net.scarab.lorienlegacies.content.ModContent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -44,12 +42,11 @@ import java.util.Map;
 public final class FireFx {
     /** The fireball's radius in flight (blocks). */
     public static final float BALL_RADIUS = 0.3F;
-    private static final int MAX_SPARKS = 5000;
+    private static final int MAX_SPARKS = 8000;
 
     private static final List<Spark> SPARKS = new ArrayList<>();
     private static final List<Puddle> PUDDLES = new ArrayList<>();
     private static final Map<Integer, Body> BODIES = new HashMap<>();
-    private static final List<Smoulder> SMOULDERS = new ArrayList<>();
     private static final RandomSource RANDOM = RandomSource.create();
     private static final Vector3f WORLD_UP = new Vector3f(0.0F, 1.0F, 0.0F);
     /** How far a flying fireball's flame leans back from its flight (1 would be 45 degrees). */
@@ -264,18 +261,14 @@ public final class FireFx {
     /** A fireball of {@code size} (1 normal) ended at {@code at}, flying along {@code motion}. */
     public static void ended(byte kind, Vec3 at, Vec3 motion, float size) {
         switch (kind) {
-            case Incineration.FX_BLAST -> {
-                blast(at, motion, size);
-                // the ground it charred (as far as its blast reaches) smoulders
-                SMOULDERS.add(new Smoulder(at, Incineration.RADIUS * size));
-            }
+            case Incineration.FX_BLAST -> blast(at, motion, size);    // what it reaches burns: BlockFlames (piece 14)
             case Incineration.FX_STEAM -> steam(at, size);
+            case Incineration.FX_ASH -> ashPuff(at, size);
             default -> burnOut(at, motion, size);
         }
     }
 
     public static void clear() {
-        SMOULDERS.clear();
         SPARKS.clear();
         PUDDLES.clear();
         BODIES.clear();
@@ -593,76 +586,74 @@ public final class FireFx {
      * Ground a fireball charred (ability.Scorch) smoulders for a while: little flames dying down at
      * first, then embers and threads of smoke rising off the black.
      */
-    private static final class Smoulder {
-        static final int TICKS = 90;
-        /** The blocks change a tick or two after the blast's news arrives. */
-        static final int DELAY = 2;
-        final Vec3 at;
-        final double radius;
-        int age;
+    // ================================================================== burning blocks (piece 14, BlockFlames)
 
-        Smoulder(Vec3 at, double radius) {
-            this.at = at;
-            this.radius = radius;
-        }
+    /** A tongue of flame rising from a burning block's face, its root at (x, y, z). */
+    static void blockFlame(double x, double y, double z, float size) {
+        add(tongue(x, y, z, size, 7 + RANDOM.nextInt(6)));
+    }
 
-        /** True when it is over. */
-        boolean tick(ClientLevel level) {
-            if (++age < DELAY) {
-                return false;
-            }
-            float left = 1.0F - (age - DELAY) / (float) TICKS;
-            if (left <= 0.0F) {
-                return true;
-            }
-            int tries = Math.round(Mth.clamp((float) (radius * radius) * 0.6F, 2.0F, 18.0F) * left);
-            for (int i = 0; i < tries; i++) {
-                Vec3 top = charredTop(level);
-                if (top == null) {
-                    continue;
-                }
-                double x = top.x, y = top.y + 0.02, z = top.z;
-                if (left > 0.6F && RANDOM.nextInt(3) == 0) {
-                    add(tongue(x, y, z, 0.25F + RANDOM.nextFloat() * 0.35F * left, 6 + RANDOM.nextInt(6)));
-                } else if (RANDOM.nextInt(3) == 0) {
-                    ember(x, y, z, jitter(0.02), 0.03 + RANDOM.nextDouble() * 0.04, jitter(0.02), 12 + RANDOM.nextInt(16));
-                } else {
-                    Spark smoke = new Spark().at(x, y, z).move(jitter(0.01), 0.025 + RANDOM.nextDouble() * 0.02, jitter(0.01))
-                            .cell(Flames.SMOKE, 0, true).size(0.25F, 0.9F + RANDOM.nextFloat() * 0.5F).life(24 + RANDOM.nextInt(20))
-                            .physics(0.94F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.45F + 0.3F * left);
-                    smoke.lit = true;
-                    smoke.roll = RANDOM.nextFloat() * Mth.TWO_PI;
-                    smoke.spin = jitter(0.05F);
-                    add(smoke);
-                }
-            }
-            return false;
-        }
+    /** An ember drifting up off a burning block. */
+    static void blockEmber(double x, double y, double z) {
+        ember(x, y, z, jitter(0.03), 0.04 + RANDOM.nextDouble() * 0.05, jitter(0.03), 14 + RANDOM.nextInt(16));
+    }
 
-        /** A random point on top of a charred block in its reach (open to the air above), or null. */
-        private Vec3 charredTop(ClientLevel level) {
-            double a = RANDOM.nextDouble() * Mth.TWO_PI;
-            double d = Math.sqrt(RANDOM.nextDouble()) * radius;
-            double x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
-            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int y = Mth.floor(at.y + radius); y >= Mth.floor(at.y - radius) - 1; y--) {
-                pos.set(Mth.floor(x), y, Mth.floor(z));
-                BlockState state = level.getBlockState(pos);
-                if (state.isAir()) {
-                    continue;
-                }
-                if (charred(state) && level.getBlockState(pos.above()).isAir()) {
-                    return new Vec3(x, y + 1.0, z);
-                }
-                return null;
-            }
-            return null;
-        }
+    /** Smoke rising off a burning or smouldering block, {@code dense} 0 to 1. */
+    static void blockSmoke(double x, double y, double z, float dense) {
+        Spark smoke = new Spark().at(x, y, z).move(jitter(0.01), 0.025 + RANDOM.nextDouble() * 0.02, jitter(0.01))
+                .cell(Flames.SMOKE, 0, true).size(0.3F, 1.0F + RANDOM.nextFloat() * 0.6F).life(26 + RANDOM.nextInt(20))
+                .physics(0.94F, 0.002F).tint(1.0F, 1.0F, 1.0F, 0.35F + 0.4F * dense);
+        smoke.lit = true;
+        smoke.roll = RANDOM.nextFloat() * Mth.TWO_PI;
+        smoke.spin = jitter(0.05F);
+        add(smoke);
+    }
 
-        private static boolean charred(BlockState state) {
-            return state.is(ModContent.CHARRED_EARTH) || state.is(ModContent.SCORCHED_STONE) || state.is(ModContent.CHARRED_LOG)
-                    || state.is(ModContent.CHARRED_PLANKS);
+    /** A burned block crumbles: ash puffs and flakes from all of it that sink and settle, a few last embers. */
+    static void blockAsh(AABB box) {
+        float scale = (float) Mth.clamp(Math.cbrt(box.getXsize() * box.getYsize() * box.getZsize()), 0.35, 1.0);
+        for (int i = 0; i < Math.round(4 * scale) + 1; i++) {
+            Vec3 p = inside(box);
+            Spark ash = new Spark().at(p.x, p.y, p.z).move(jitter(0.03), 0.01 + RANDOM.nextDouble() * 0.02, jitter(0.03))
+                    .cell(Flames.ASH, 0, true).size((0.6F + RANDOM.nextFloat() * 0.3F) * scale, (1.3F + RANDOM.nextFloat() * 0.5F) * scale)
+                    .life(40 + RANDOM.nextInt(30)).physics(0.9F, -0.004F).tint(1.0F, 1.0F, 1.0F, 0.9F);
+            ash.lit = true;
+            ash.roll = RANDOM.nextFloat() * Mth.TWO_PI;
+            ash.spin = jitter(0.03F);
+            ash.fadeIn = 0.0F;
+            ash.fadeOut = 0.5F;
+            add(ash);
         }
+        for (int i = 0; i < Math.round(22 * scale) + 3; i++) {
+            Vec3 p = inside(box);
+            Spark flake = new Spark().at(p.x, p.y, p.z).move(jitter(0.04), 0.02 + RANDOM.nextDouble() * 0.04, jitter(0.04))
+                    .cell(Flames.BITS, Flames.FLAKE + RANDOM.nextInt(Flames.FLAKES), false).size(0.07F + RANDOM.nextFloat() * 0.08F, 0.07F)
+                    .life(60 + RANDOM.nextInt(60)).physics(0.93F, -0.009F);
+            flake.lit = true;
+            flake.settles = true;
+            flake.flutter = 0.015F + RANDOM.nextFloat() * 0.02F;
+            flake.roll = RANDOM.nextFloat() * Mth.TWO_PI;
+            flake.spin = jitter(0.2F);
+            flake.fadeIn = 0.0F;
+            flake.fadeOut = 0.25F;
+            add(flake);
+        }
+        for (int i = 0; i < 3; i++) {
+            Vec3 p = inside(box);
+            ember(p.x, p.y, p.z, jitter(0.05), 0.03 + RANDOM.nextDouble() * 0.05, jitter(0.05), 12 + RANDOM.nextInt(14));
+        }
+    }
+
+    /** Something touching a burning block burned to ash in a puff (an item, a boat, a painting: FX_ASH). */
+    private static void ashPuff(Vec3 at, float size) {
+        double half = size * 0.5;
+        blockAsh(new AABB(at.x - half, at.y - half, at.z - half, at.x + half, at.y + half, at.z + half));
+        add(tongue(at.x, at.y - half, at.z, 0.5F * size + 0.2F, 7));
+    }
+
+    private static Vec3 inside(AABB box) {
+        return new Vec3(box.minX + RANDOM.nextDouble() * box.getXsize(), box.minY + RANDOM.nextDouble() * box.getYsize(),
+                box.minZ + RANDOM.nextDouble() * box.getZsize());
     }
 
     private static Spark tongue(double x, double y, double z, float size, int life) {
@@ -725,7 +716,6 @@ public final class FireFx {
             }
         }
         PUDDLES.removeIf(puddle -> ++puddle.age > Puddle.STAYS + Puddle.FADE + Incineration.MELT_TICKS);
-        SMOULDERS.removeIf(smoulder -> smoulder.tick(level));
 
         float sky = level.getSkyDarken(1.0F);
         Iterator<Spark> it = SPARKS.iterator();
@@ -741,6 +731,9 @@ public final class FireFx {
             if (++s.age >= s.life) {
                 it.remove();
                 continue;
+            }
+            if (s.resting && s.settles && s.age % 4 == 0 && !solid(level, s.x, s.y - 0.05, s.z)) {
+                s.resting = false;                             // what it lay on is gone (burned away): it falls on
             }
             if (!s.resting) {
                 s.vy += s.lift;

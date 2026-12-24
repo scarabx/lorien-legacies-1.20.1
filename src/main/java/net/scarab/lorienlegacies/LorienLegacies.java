@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.scarab.lorienlegacies.ability.Abilities;
 import net.scarab.lorienlegacies.ability.Afflictions;
+import net.scarab.lorienlegacies.ability.BlockFire;
 import net.scarab.lorienlegacies.bestowal.Bestowal;
 import net.scarab.lorienlegacies.bestowal.Watching;
 import net.scarab.lorienlegacies.command.LegacyCommand;
@@ -48,6 +49,7 @@ public class LorienLegacies implements ModInitializer {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> ServerNetwork.sendData(newPlayer));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> ServerNetwork.sendData(player));
 
+        ServerTickEvents.END_WORLD_TICK.register(BlockFire::tick);
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             server.getPlayerList().getPlayers().forEach(Bestowal::tick);
             Afflictions.tick(server);

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.ability.BlockFire;
 import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.content.LumenFireball;
@@ -37,8 +38,8 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * times its size and stays there however long it is held. A grown ball flies 40 blocks before it burns out
  * in mid-air, a normal one 150. Over a grass floor, a normal ball burns only the pig it hits and chars
  * the ground round its burst within its small blast; a grown one burns a pig 4 blocks aside too and chars the ground further round the burst: grass to
- * Charred Earth, stone to Scorched Stone, a log to a Charred Log (its direction kept), planks to Charred
- * Planks, while a flower and the short grass burn away. The growth is paid as it grows (the user, 4 Dec 2026):
+ * Charred Earth, stone to Scorched Stone, while a log, planks, a flower and the short grass burn away to ash
+ * (piece 14: each block burns a while first, so the ground is checked once the fire has burned out). The growth is paid as it grows (the user, 4 Dec 2026):
  * 12 for the conjure, 36 in all full grown; on a short bar (overexertion off) it stops growing when the stamina runs out, the
  * same size on server and client, and that ball is still thrown, exhausted as you are. Screenshots go to
  * run-autotest/screenshots/bigfireball_*.
@@ -122,6 +123,11 @@ final class BigFireballScenario {
             }
         }
         return n;
+    }
+
+    /** Burned away: nothing there, or the ash settled from it. */
+    private static boolean gone(BlockState state) {
+        return state.isAir() || state.is(ModContent.ASH);
     }
 
     /** How far the charred block farthest from {@code offset} (a block of the test ground) is, in blocks. */
@@ -351,6 +357,13 @@ final class BigFireballScenario {
             server(mc, (level, player) -> {
                 check("the pig hit burns", MOBS.get("first pig").isDeadOrDying());
                 check("the pig 4 blocks aside is out of a normal blast's reach", MOBS.get("first pig aside").isAlive());
+            });
+            screenshot(mc, "bigfireball_5_normal_blast");
+        });
+        step("bigfireball: normal smoulder shot", 20, mc -> screenshot(mc, "bigfireball_5b_normal_smoulder"));
+        waitUntil("bigfireball: the normal blast's fire has burned out", 300, mc -> !BlockFire.busy(mc.getSingleplayerServer().overworld()));
+        step("bigfireball: normal ground checks", 0, mc -> {
+            server(mc, (level, player) -> {
                 int charred = charred(level);
                 NUM.put("bigfireball normal charred", (double) charred);
                 check("a normal ball chars the ground round its burst too (" + charred + " blocks)", charred >= 3);
@@ -358,9 +371,7 @@ final class BigFireballScenario {
                 check("only as far as its small blast reaches: all within 3.5 blocks of the pig (farthest " + fmt(far) + ")", far <= 3.5);
                 check("the grass far from the burst is untouched", at(level, FAR).is(Blocks.GRASS_BLOCK) && at(level, FAR_CORNER).is(Blocks.GRASS_BLOCK));
             });
-            screenshot(mc, "bigfireball_5_normal_blast");
         });
-        step("bigfireball: normal smoulder shot", 20, mc -> screenshot(mc, "bigfireball_5b_normal_smoulder"));
         waitUntil("bigfireball: the first pig's ash is gone", 80, mc -> MOBS.get("first pig").isRemoved());
         step("bigfireball: normal charred shot", 0, mc -> screenshot(mc, "bigfireball_5c_normal_charred"));
 
@@ -382,24 +393,26 @@ final class BigFireballScenario {
             check("the pig hit burns", MOBS.get("second pig").isDeadOrDying());
             check("so does the pig 4 blocks aside: a grown ball's blast reaches further",
                     MOBS.get("second pig aside").isDeadOrDying() && Incineration.kind(MOBS.get("second pig aside")) == Incineration.ASH);
+        }));
+        step("bigfireball: big blast shot", 0, mc -> screenshot(mc, "bigfireball_8_blast"));
+        step("bigfireball: big blast shot 2", 4, mc -> screenshot(mc, "bigfireball_9_blast_late"));
+        waitUntil("bigfireball: the big blast's fire has burned out", 300, mc -> !BlockFire.busy(mc.getSingleplayerServer().overworld()));
+        step("bigfireball: big blast ground checks", 0, mc -> server(mc, (level, player) -> {
             int earth = count(level, ModContent.CHARRED_EARTH);
             check("the grass round the burst turned to Charred Earth (" + earth + " blocks)", earth >= 15);
             int normal = NUM.get("bigfireball normal charred").intValue();
             check("a grown ball chars far more than a normal one (" + charred(level) + " blocks, the normal one " + normal + ")",
                     charred(level) > 2 * normal);
             check("the stone turned to Scorched Stone (" + at(level, STONE) + ")", at(level, STONE).is(ModContent.SCORCHED_STONE));
-            BlockState log = at(level, LOG);
-            check("the log turned to a Charred Log (" + log + ")", log.is(ModContent.CHARRED_LOG));
-            check("lying the same way", log.hasProperty(RotatedPillarBlock.AXIS) && log.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.X);
-            check("the planks turned to Charred Planks (" + at(level, PLANKS) + ")", at(level, PLANKS).is(ModContent.CHARRED_PLANKS));
-            check("the poppy burned away (" + at(level, POPPY) + ")", at(level, POPPY).isAir());
-            check("so did the short grass (" + at(level, SHORT_GRASS) + ")", at(level, SHORT_GRASS).isAir());
+            // piece 14: wood burns to ash and is gone (it used to char to Charred Logs and Planks)
+            check("the log burned away to ash (" + at(level, LOG) + ")", gone(at(level, LOG)));
+            check("so did the planks (" + at(level, PLANKS) + ")", gone(at(level, PLANKS)));
+            check("the poppy burned away (" + at(level, POPPY) + ")", gone(at(level, POPPY)));
+            check("so did the short grass (" + at(level, SHORT_GRASS) + ")", gone(at(level, SHORT_GRASS)));
             check("they dropped nothing", drops(level, Items.POPPY) == 0 && drops(level, Items.GRASS_BLOCK) == 0 && drops(level, Items.DIRT) == 0);
             check("the grass far from the burst is untouched", at(level, FAR).is(Blocks.GRASS_BLOCK) && at(level, FAR_CORNER).is(Blocks.GRASS_BLOCK));
             check("the player's stone pad is untouched", at(level, new BlockPos(0, -1, 0)).is(Blocks.STONE));
         }));
-        step("bigfireball: big blast shot", 0, mc -> screenshot(mc, "bigfireball_8_blast"));
-        step("bigfireball: big blast shot 2", 4, mc -> screenshot(mc, "bigfireball_9_blast_late"));
         step("bigfireball: look at the ground", 0, mc -> server(mc, (level, player) -> {
             // flying: the camera spots are over open sky
             player.getAbilities().mayfly = true;

@@ -2,10 +2,13 @@ package net.scarab.lorienlegacies.network;
 
 import net.fabricmc.fabric.api.networking.v1.FabricPacket;
 import net.fabricmc.fabric.api.networking.v1.PacketType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.scarab.lorienlegacies.LorienLegacies;
+
+import java.util.List;
 
 /**
  * The mod's packets. To the client: the data, and Lumen's fire (a player's cast, a burning hand, a burned
@@ -160,6 +163,32 @@ public final class Packets {
             buf.writeFloat(dy);
             buf.writeFloat(dz);
             buf.writeFloat(size);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Server to client: blocks a fireball's blast set burning caught now (piece 14, ability.BlockFire). Each burns
+     * {@code ticks}, then chars ({@code chars}: the natural ground) or crumbles into ash; the client draws it all.
+     */
+    public record BlockBurns(List<Entry> entries) implements FabricPacket {
+        public static final PacketType<BlockBurns> TYPE = PacketType.create(id("block_burns"), buf ->
+                new BlockBurns(buf.readList(b -> new Entry(b.readBlockPos(), b.readVarInt(), b.readBoolean()))));
+
+        public record Entry(BlockPos pos, int ticks, boolean chars) {
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeCollection(entries, (b, entry) -> {
+                b.writeBlockPos(entry.pos());
+                b.writeVarInt(entry.ticks());
+                b.writeBoolean(entry.chars());
+            });
         }
 
         @Override

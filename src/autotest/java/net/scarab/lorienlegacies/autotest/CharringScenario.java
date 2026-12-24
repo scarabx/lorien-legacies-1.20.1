@@ -18,6 +18,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.ability.BlockFire;
 import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.content.LumenFireball;
@@ -235,6 +236,7 @@ final class CharringScenario {
     private static void groundRound(String round, int growTicks, String shot) {
         step("charring: " + round + ": set up", 2, mc -> server(mc, (level, player) -> floor(level, player, GROUND_PITCH)));
         throwBall(round, growTicks);
+        waitUntil("charring: " + round + ": the fire has burned out", 300, mc -> !BlockFire.busy(mc.getSingleplayerServer().overworld()));
         step("charring: " + round + ": measure", 1, mc -> server(mc, (level, player) -> {
             Vec3 at = burst(level, null);
             measure(level, round, at);
@@ -259,6 +261,7 @@ final class CharringScenario {
             spawnPig(level, round, feet);
         }));
         throwBall(round, FireballCast.GROW_TICKS);
+        waitUntil("charring: " + round + ": the fire has burned out", 300, mc -> !BlockFire.busy(mc.getSingleplayerServer().overworld()));
         step("charring: " + round + ": measure", 1, mc -> server(mc, (level, player) -> {
             Vec3 at = burst(level, BODIES.get(round));
             measure(level, round, at);

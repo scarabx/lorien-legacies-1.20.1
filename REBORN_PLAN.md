@@ -1301,7 +1301,7 @@ fire (it starts at the wrist only if the hand's fire has only just begun, as rig
 put away when the stamina is emptied (Fireball stayed chosen); its icon is new; the fire on the hand (and a
 conjure's) is bigger and covers the whole hand, and in VR it is now quite large.
 
-### Piece 14 (the user, 24 Dec 2026): every block burns, then turns to ash (asked, not built)
+### Piece 14 (the user, 24 Dec 2026): every block burns, then turns to ash
 
 **The user's words:** "The turning blocks to ash doesn't work correctly. It doesn't turn all blocks to ash. Make it
 turn all blocks to ash. Stairs, slabs, wool, everything and anything. Whether it's a roof, a wall, or a floor. And
@@ -1315,7 +1315,7 @@ Stone, logs and planks to Charred Logs and Planks, and burns plants away; everyt
 glass, sand, ores, metal...) is left as it is. Only blocks with a face open to the air, inside a ragged ball round
 the burst, where the thrower may build.
 
-**Open, asked 24 Dec 2026 (Claude's suggestion in brackets):**
+**Asked 24 Dec 2026, Claude's suggestions in brackets; the user: "Use your suggestions":**
 1. What a block turns into: (it burns for a while in the mod's own flames, then crumbles into ash that falls and
    settles as a thin layer of ash on what is below, as a burned mob's ash does: a roof or a wall burns away, a
    floor or the ground is left as a charred block, so the blast leaves a scorched hollow, not a hole into the
@@ -1327,6 +1327,70 @@ the burst, where the thrower may build.
    chest burns with what is in it).
 4. How long a block burns before it falls to ash: (2 to 4 seconds each, starting at the burst and spreading
    outwards, so the burning and the ash go through the blast area progressively).
+
+**How it is built** (the details are Claude's, from the suggestions the user took; each is one number or one rule
+in `ability/Scorch.java` or `ability/BlockFire.java`, easy to change after playtesting):
+- **What burns:** every block a blast reaches that can be broken. Not bedrock, barriers, portals, command blocks and
+  the like (blocks that cannot be broken); not water, lava or anything waterlogged (wet); not blocks already burned
+  (the charred blocks and ash). Only where the thrower may build, as before.
+- **What each becomes:**
+  - The natural ground stays and chars: soil, sand, gravel, clay, soul sand and soil become Charred Earth; stone,
+    deepslate, tuff, netherrack, basalt, blackstone, end stone, sandstone, terracotta, obsidian and ores become
+    Scorched Stone (cobblestone is built, so it burns away now; it used to become Scorched Stone). It burns on its surface and the fire goes no deeper into it, so a blast never opens a hole
+    into the caves.
+  - Snow and ice melt the moment the fire reaches them: snow is gone, ice turns to water (gone in the Nether).
+  - Everything else burns away: wood, logs, leaves, plants, wool, carpets, stairs, slabs, fences, doors, glass,
+    bricks, metal, furniture, anything. It burns, then crumbles into ash and is gone; a chest burns with what is
+    in it. Logs and planks burn to ash too now, where they used to become Charred Logs and Planks.
+- **Progressively:** the blast reaches what it did (a ragged ball of 2 blocks times the ball's size round the
+  burst). What is open to the air catches first, nearest the burst first (a block of distance every 6 ticks,
+  with a little chance in it). A block that burns away sets what touches it alight 6 to 12 ticks after it caught,
+  inside the blast's reach only: a wall burns through, what is behind and under it catches, and the fire never
+  goes on past the blast's reach. Each block burns 2 to 4 seconds before it turns.
+- **The look:** the mod's own flames (tongues of flame from each burning block's open faces, embers, smoke), the
+  block cracking apart over the second half of its burning, then (burning away) bursting into a cloud of ash and
+  flakes that sinks and settles, as a burned mob's ash does. The ash lands on what is below as a thin layer of
+  **Ash** (a new block, layered like snow: about one layer for every two blocks burned away, at most three deep),
+  once what it lands on has stopped burning. Charred ground smoulders a few seconds more.
+- **The sound** (new, made from scratch in `tools/gen_sounds.py`): a soft whoomp as a block catches, the
+  crackling roar of the burning (one sound following the fire, louder the more burns), and a dry crumble as a
+  block falls to ash.
+- **Anything touching it:** a mob touching a burning block burns to ash, as a burning hit burns it (the Warden,
+  the Wither and the Ender Dragon take 18, as from a fireball); a player is set alight and takes 18; a Lumen
+  holder is not hurt (their legacy guards them from fire); a dropped item, minecart, boat, painting, item frame
+  or armour stand burns to ash and is gone.
+- **Ash** (the block): grey, layered like snow, broken at once by hand or with a shovel, drops nothing; in the
+  creative menu's Natural Blocks tab with the charred blocks.
+- **Found while building it:** what a burning block holds up (a torch on a wall, a carpet on a floor, a flower on
+  charred ground, a door's other half) pops off when that block goes first; what it would drop burns to ash at
+  once, so nothing is left lying about. A block that only changes shape while it waits or burns (a fence that lost
+  a neighbour, stairs re-turned at a corner, grass whose snow melted) still burns; only another block in its place
+  stops it. Ash flakes that settled on a roof fall on when the roof burns away, instead of hanging in the air.
+  Charred Logs and Charred Planks stay in the game (old worlds have them) but a blast no longer makes them.
+- **Tests (24 Dec 2026), all pass (139 checks, screenshots looked at):** `blockash`, new: a hut (a wool front,
+  planks and stone-brick sides, a glass back, a roof of slabs with a row of stairs, a planks floor with a carpet, a
+  chest of diamonds, a wall torch) with leaves, a poppy, snow, ice, bedrock and a waterlogged slab round it takes a
+  blast from inside. Nothing turns at once; 12 ticks in only 9 of about 474 blocks burn; the floor catches at 10 to
+  12 ticks, the roof's far corner at 26 to 27, the open grass outside at 21 to 23, the ground under the floor only
+  after the floor (22 to 23); each block standing on its own burns 41 to 68 ticks before it goes; all the hut
+  burns away, the diamonds with it, nothing left lying about (the torch, carpet and poppy that popped off burned
+  too); ash settles (25 blocks of it, at most 3 layers); no vanilla fire; the grass chars and the dirt under it
+  does not; the ground under the burned floor chars; snow gone, ice water, bedrock and the waterlogged slab
+  stand, the grass out of reach untouched. A pig put on burning grass burns to ash, an armour stand and a dropped
+  item burn away, the player holding Lumen standing in it is not hurt; the client draws the burning (178
+  blocks). Shots: the flames on the walls and roof, the cracks, the ash cloud and flakes, the ash ring where the
+  walls stood. Older checks it touches, now waiting for the fire to burn out: `charring` (sizes, reach, the pig
+  rounds), `bigfireball` (the grass chars, the stone scorches, the log, planks and poppy burn to ash, nothing
+  dropped), `fireball`. Not tested: the sounds (the test games are muted), another player seeing it, a fire
+  across many chunks, and how it feels in real play.
+
+**Differences for the playtest:** a blast no longer turns anything at once: everything it reaches catches, nearest
+first, burns 2 to 4 seconds in the mod's own flames, cracks, and turns; walls, roofs, floors, wool, stairs, slabs,
+glass, bricks, cobblestone, metal, chests and all burn away to ash (they were left as they were); logs and planks
+burn away too (they became Charred Logs and Planks); snow and ice melt; the ground chars as before, now after its
+burning; anything touching a burning block burns (a player not holding Lumen takes 18); ash settles as the new Ash
+block; three new sounds (catching, the fire's roar, crumbling); the blast's one smoulder is now each charred
+block's own.
 
 ## New features
 

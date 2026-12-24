@@ -29,7 +29,8 @@ copied. Written into src/main/resources/assets/lorienlegacies/textures/effect/:
   puddle_glow.png  128 x 128, the puddle's heat (added light, faded as it cools)
 
 And the charred blocks a grown fireball leaves (piece 6), 16 x 16, into textures/block/: charred_earth,
-scorched_stone, charred_log (bark), charred_log_top (the cut end), charred_planks.
+scorched_stone, charred_log (bark), charred_log_top (the cut end), charred_planks; and ash (piece 14), the ash
+that settles from what a blast burned away.
 
 Shapes are painted at twice the size and scaled down, so edges are smooth.
 """
@@ -602,6 +603,28 @@ def charred_earth():
     return block_image(fn)
 
 
+def ash():
+    """Ash settled from what burned away (piece 14): soft pale grey powder, darker grey crumbs, a few black bits of char."""
+    n = Noise(2301, 4)
+    m = Noise(2302, 8)
+    r_ = random.Random(2303)
+    grain = [[r_.random() for _ in range(BLOCK)] for _ in range(BLOCK)]
+
+    def fn(x, y):
+        drift = n.fbm(x / 4, y / 4, 2)
+        fine = m.fbm(x / 2, y / 2, 2)
+        g = 0.50 + (drift - 0.5) * 0.16 + (fine - 0.5) * 0.08 + (grain[y][x] - 0.5) * 0.06
+        if grain[y][x] > 0.95:
+            g = 0.66                                        # pale specks
+        elif grain[y][x] < 0.05:
+            g = 0.16                                        # bits of char
+        elif grain[y][x] < 0.14:
+            g -= 0.12                                       # darker crumbs
+        return g * 0.99, g * 0.98, g * 0.97
+
+    return block_image(fn)
+
+
 def scorched_stone():
     """Stone blackened by fire: soot over most of it, grey stone showing in a few worn spots, cracks."""
     soot = Noise(2201, 8)
@@ -726,7 +749,7 @@ def save_block(img, name):
 def main():
     files = {"fire_fx": sheet, "ash_skin": ash_skin, "ash_embers": ash_embers, "molten": molten, "puddle": puddle,
              "puddle_glow": puddle_glow}
-    blocks = {"charred_earth": charred_earth, "scorched_stone": scorched_stone, "charred_log": charred_log,
+    blocks = {"charred_earth": charred_earth, "scorched_stone": scorched_stone, "charred_log": charred_log, "ash": ash,
               "charred_log_top": charred_log_top, "charred_planks": charred_planks}
     wanted = sys.argv[1:] or list(files) + list(blocks)
     for name in wanted:

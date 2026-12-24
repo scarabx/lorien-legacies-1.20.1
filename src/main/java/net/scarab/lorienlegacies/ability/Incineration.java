@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * What Lumen's fireball does where it bursts (piece 5): flames engulf every mob close by and it dies on the
@@ -54,6 +55,8 @@ public final class Incineration {
     public static final byte FX_BLAST = 0;
     public static final byte FX_STEAM = 1;
     public static final byte FX_BURN_OUT = 2;
+    /** Something touching a burning block burned to ash in a puff (an item, a boat, a painting: piece 14). */
+    public static final byte FX_ASH = 3;
 
     /** Mobs whose body is this close to the burst burn with it (times the ball's size: piece 6). */
     public static final double RADIUS = 2.0;
@@ -133,7 +136,7 @@ public final class Incineration {
                 strike(level, entity, source, null);
             }
         }
-        Scorch.around(level, at, radius, owner);
+        Scorch.around(level, at, radius, owner);              // what it reaches burns, then turns (piece 14)
     }
 
     /**
@@ -144,6 +147,25 @@ public final class Incineration {
         if (entity.isAlive() && !entity.isSpectator()) {
             strike(level, entity, source(level, owner, owner), at.subtract(entity.position()));
         }
+    }
+
+    /**
+     * Piece 14: {@code entity} touches a block a fireball set burning, at {@code at}. It burns as a burning hand's
+     * hit burns it, from that spot; {@code owner} is who threw the fireball, if they are still about.
+     */
+    public static void burnTouching(ServerLevel level, Entity entity, @Nullable UUID owner, Vec3 at) {
+        Entity thrower = owner == null ? null : level.getEntity(owner);
+        DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(LUMEN_FIRE),
+                thrower);
+        strike(level, entity, source, at.subtract(entity.position()));
+    }
+
+    /** Piece 14: a thing (an item, a minecart, a boat, a painting, an armour stand) touching a burning block burns to ash. */
+    public static void toAsh(ServerLevel level, Entity entity) {
+        Vec3 at = entity.getBoundingBox().getCenter();
+        fx(level, FX_ASH, at, Vec3.ZERO, Math.max(0.3F, (entity.getBbWidth() + entity.getBbHeight()) / 2.0F));
+        sound(level, at, ModContent.LUMEN_BLOCK_CRUMBLE, 0.5F, 1.3F);
+        entity.discard();
     }
 
     /** A fireball of {@code size} went out: in water (steam), or it flew its whole range and burned itself out. */

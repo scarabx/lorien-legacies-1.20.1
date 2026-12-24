@@ -71,5 +71,25 @@
     "sounds": [
       {"name": "lorienlegacies:lumen/fizzle", "volume": 0.9}
     ]
+  },
+  "lumen.block_catch": {
+    "subtitle": "subtitles.lorienlegacies.lumen.block_catch",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/block_catch1", "volume": 0.8},
+      {"name": "lorienlegacies:lumen/block_catch2", "volume": 0.8}
+    ]
+  },
+  "lumen.block_burn": {
+    "subtitle": "subtitles.lorienlegacies.lumen.block_burn",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/block_burn", "volume": 0.9}
+    ]
+  },
+  "lumen.block_crumble": {
+    "subtitle": "subtitles.lorienlegacies.lumen.block_crumble",
+    "sounds": [
+      {"name": "lorienlegacies:lumen/block_crumble1", "volume": 0.8},
+      {"name": "lorienlegacies:lumen/block_crumble2", "volume": 0.8}
+    ]
   }
 }

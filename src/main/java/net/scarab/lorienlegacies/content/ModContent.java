@@ -14,10 +14,12 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.scarab.lorienlegacies.LorienLegacies;
 
 /** The blocks, items, entities and sounds the legacies need. Registered when this class loads (LorienLegacies.onInitialize). */
@@ -32,6 +34,10 @@ public final class ModContent {
             .mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASS).strength(2.0F).sound(SoundType.WOOD)));
     public static final Block CHARRED_PLANKS = block("charred_planks", new Block(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F).sound(SoundType.WOOD)));
+    /** What a block burned away leaves (piece 14, ability.BlockFire): a thin layer of ash, layered like snow, that never melts. */
+    public static final Block ASH = block("ash", new SnowLayerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+            .replaceable().forceSolidOff().strength(0.1F).sound(SoundType.SAND)
+            .isViewBlocking((state, level, pos) -> state.getValue(SnowLayerBlock.LAYERS) >= 8).pushReaction(PushReaction.DESTROY)));
 
     /** Only the flying iceball shows it; not obtainable. */
     public static final Item ICEBALL = item("iceball", new Item(new Item.Properties()));
@@ -78,6 +84,12 @@ public final class ModContent {
     public static final SoundEvent LUMEN_COOL = sound("lumen.cool");
     /** A fireball going out in water, or burning itself out. */
     public static final SoundEvent LUMEN_FIZZLE = sound("lumen.fizzle");
+    /** A block catching fire from a blast (piece 14). */
+    public static final SoundEvent LUMEN_BLOCK_CATCH = sound("lumen.block_catch");
+    /** Blocks burning (a loop, following the fire). */
+    public static final SoundEvent LUMEN_BLOCK_BURN = sound("lumen.block_burn");
+    /** A burned block, or a thing, crumbling into ash. */
+    public static final SoundEvent LUMEN_BLOCK_CRUMBLE = sound("lumen.block_crumble");
 
     private ModContent() {
     }
@@ -89,6 +101,7 @@ public final class ModContent {
             entries.accept(SCORCHED_STONE);
             entries.accept(CHARRED_LOG);
             entries.accept(CHARRED_PLANKS);
+            entries.accept(ASH);
         });
     }
 
