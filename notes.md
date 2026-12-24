@@ -260,13 +260,12 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_24_12_25 - changes in 43065d5..a21f3f6
+26_12_24_12_57 - changes in a21f3f6..6531bf3
 
-- Reborn piece 17: every legacy but Telekinesis now has a hologram of how it is gained. Click its grey icon on the radial menu (the trigger in VR) and it plays, as Lumen's does.
-- Every scene tells the same story on the same clock: the danger, two hearts (a close call), the legacy stirring, the 30-second wait while the hearts come back, the danger again, the wake, then what the legacy does now. Submari: drowning in a pool. Glacen: powder snow and frozen hearts. Pondus: buried in falling sand, then walking out through it. Avex: a fall from a pillar (a miss kills you, as in the game; the next time it wakes in the air and flies). Kinetic Detonation: a creeper's blast, then a thrown stone that blows up. Accelix: caught by zombies while running, then gone in a streak. Novis: hemmed in a corner, then invisible. Teletras: cornered on three sides, then a teleport. Noxen: a fight in the dark, then pale night sight. Sturma: a fight in a thunderstorm, then lightning. Regeneras: the rare one that never stirs, then fast healing. Ximic: with five legacies, then learning Accelix by watching an ocelot.
-- Lumen's scene is the same; its title and lines now come from the shared ones.
-- The hologram's words now grow upward when they need more than three lines, so a long line no longer runs into the hotbar, and a long legacy name stays on one line in the title.
-- Tests: gainscenes (all 12 scenes, 3 moments each) and gainscenesvr added; tutorial updated. All pass.
+- Reborn piece 18: a usage hologram for every ability (right-click it on the radial menu, or the use button in VR); all 20 besides Lumen's two are new.
+- Hologram controls: while a hologram plays, a bar at the top of the screen with back 5 s, pause/play, forward 5 s, a speed slider (0.25x to 2x) and close; keys too (space, arrows). Escape or close ends the hologram.
+- The gain holograms play at three quarters of their old pace.
+- Accelix's gain hologram: at the edge of the scene the figure keeps running on the spot while the zombies hit it.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
