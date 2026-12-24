@@ -232,11 +232,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_24_10_10 - changes in b7a0bed..006ad00
+26_12_24_10_29 - changes in 006ad00..88de403
 
-- Reborn piece 13: Pyrokinesis goes out at the same pace it lights. Going out was drawn a tick ahead, so it began with a jump from the whole fire to five sixths of it; now lighting and going out are the same 6 even ticks, one the other run backwards.
-- REBORN_PLAN.md: piece 14 written down (every block burns a while in the mod's own flames, then turns to ash, progressively; anything touching it burns) with the user's four answers, and the hologram tutorial idea.
-- Test: pyrokinesis passes (the going-out shots played backwards match the lighting's).
+- Reborn piece 14: every block a fireball's blast reaches burns a while, then turns to ash, progressively. Blocks catch from the burst outwards (nearest first), burn 2 to 4 seconds in Lumen's own flames with embers, smoke and cracks, then crumble into a cloud of ash and flakes; walls, roofs, floors, wool, stairs, slabs, glass, bricks, metal and chests (with what is in them) all burn away, logs and planks too. The natural ground chars (Charred Earth, Scorched Stone) and the fire goes no deeper into it; snow and ice melt; bedrock, wet blocks and anything the thrower may not build at do not burn.
+- Anything touching a burning block burns: mobs burn to ash, a player not holding Lumen is set alight and takes 18, items, armour stands, minecarts, boats and paintings burn away. What a burning block held up (a torch, a carpet, a flower) burns too instead of dropping.
+- New Ash block, layered like snow: the ash of what burned away settles on what is below, at most 3 layers deep.
+- New sounds made from scratch: a block catching, the crackling roar of the fire, a block crumbling to ash.
+- Tests: new blockash test; charring, bigfireball and fireball updated to wait for the fire; all pass (139 checks).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
