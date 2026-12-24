@@ -248,14 +248,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_24_11_18 - changes in 88de403..91b3f83
+26_12_24_11_43 - changes in 91b3f83..43065d5
 
-- Reborn piece 15: the hologram tutorial. A small see-through scene in the world, at waist height in front of you, shows how a legacy is gained and how its powers are used, with a moving figure in your own skin, short lines of words on the front of its floor, a disc of light under it, and the scanlines of a hologram. It keeps its own colours with a touch of the legacy's colour. It ends by itself, when the radial menu opens again, or when you walk 12 blocks away.
-- How Lumen is gained: the figure walks into lava and drops to two hearts, steps out alive (a close call), and nothing happens yet; a 3-minute clock shows the safe time, then a second close call wakes Lumen with a burst of light, and the figure walks out with its hands alight. The lines explain the close call, the chance that grows with each miss, and the 3 safe minutes.
-- How Pyrokinesis is used: hands alight, a pig burns to ash at a touch, then the figure holds, grows a fireball and throws it at a zombie; the zombie, the planks, the poppy and the grass burn and turn to ash. How Human Fireball is used: the figure is wrapped in fire, the stamina bar drains, fire springs up where it walks and a pig touching it burns and dies.
-- The radial menu now shows every legacy: the ones not yet yours are grey icons that say how they wake (all 14). Clicking a grey Lumen (the trigger in VR) plays how it is gained; right-clicking Pyrokinesis or Human Fireball (the use button in VR) plays how it is used, without choosing it.
-- Only Lumen has scenes so far; the hologram makes no sounds yet.
-- Tests: new tutorial and tutorialvr tests; radial updated for the grey icons; all pass.
+- Reborn piece 16: getting a legacy feels like going after a superpower, not a chore. The chance is now 20% on the first close call and 20% more after each one that gives nothing: usually 2 or 3 close calls for a legacy, never more than 5 (before 5% + 5%, about 5 on average and sometimes 9 or more).
+- Each legacy has its own short wait: a close call tries for a legacy only 30 seconds after the last try for it (before 3 minutes, shared by every legacy). A try for Lumen no longer makes Submari wait, and a plain zombie hit no longer blocks anything. Being hurt again and again in the same danger is still one try. Regeneras waits 30 seconds after any close call.
+- A try that gives nothing makes the legacy stir: its picture glows in front of your eyes in its colour for about three seconds, with a heartbeat and a line, stronger each time ("Something stirs in you...", "It is waking...", "It is almost awake."). In VR it hangs in front of your eyes and the controllers pulse with the beats.
+- The tutorial's Lumen gain scene shows the stirring after the first close call, the clock shows 0:30, and its lines say so.
+- Tests: bestowal, tutorial and tutorialvr updated; all pass.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
