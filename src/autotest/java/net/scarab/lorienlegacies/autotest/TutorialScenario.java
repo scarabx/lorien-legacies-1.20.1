@@ -47,15 +47,15 @@ final class TutorialScenario {
         return line == null ? "" : line.getString();
     }
 
-    private static String text(String key) {
-        return Component.translatable(key).getString();
-    }
-
     /** Waits for the scene to reach tick {@code at}, then checks its line and takes a screenshot. */
     private static void moment(String name, int at, String lineKey, String shot) {
+        moment(name, at, Component.translatable(lineKey), shot);
+    }
+
+    private static void moment(String name, int at, Component words, String shot) {
         waitUntil("tutorial: " + name, at + 100, mc -> Hologram.script() != null && Hologram.script().time() >= at);
         step("tutorial: " + name + ", seen", 0, mc -> {
-            check(name + ": the words are \"" + text(lineKey) + "\" (" + line() + ")", line().equals(text(lineKey)));
+            check(name + ": the words are \"" + words.getString() + "\" (" + line() + ")", line().equals(words.getString()));
             screenshot(mc, shot);
         });
     }
@@ -113,12 +113,13 @@ final class TutorialScenario {
         step("tutorial: still holding the key", 4, mc -> check("the menu stays shut while the key is still held", !RadialMenu.isOpen()));
         step("tutorial: let go", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
         moment("into the lava", 50, "tutorial.lorienlegacies.gain.lumen.1", "tutorial_2_gain_lava");
-        moment("two hearts", 84, "tutorial.lorienlegacies.gain.lumen.2", "tutorial_3_gain_two_hearts");
-        moment("it stirs", 124, "tutorial.lorienlegacies.gain.lumen.3", "tutorial_4_gain_stirs");
-        moment("thirty seconds", 200, "tutorial.lorienlegacies.gain.lumen.4", "tutorial_5_gain_thirty_seconds");
-        moment("lava again", 290, "tutorial.lorienlegacies.gain.lumen.4", "tutorial_6_gain_lava_again");
-        moment("Lumen wakes", 318, "tutorial.lorienlegacies.gain.lumen.5", "tutorial_7_gain_wakes");
-        moment("the hand burns", 350, "tutorial.lorienlegacies.gain.lumen.5", "tutorial_8_gain_hand");
+        moment("two hearts", 84, "tutorial.lorienlegacies.gain.close_call", "tutorial_3_gain_two_hearts");
+        moment("it stirs", 124, "tutorial.lorienlegacies.gain.stirs", "tutorial_4_gain_stirs");
+        moment("thirty seconds", 200, "tutorial.lorienlegacies.gain.wait", "tutorial_5_gain_thirty_seconds");
+        moment("lava again", 290, "tutorial.lorienlegacies.gain.wait", "tutorial_6_gain_lava_again");
+        Component yours = Component.translatable("tutorial.lorienlegacies.gain.yours", Legacy.LUMEN.displayName());
+        moment("Lumen wakes", 318, yours, "tutorial_7_gain_wakes");
+        moment("the hand burns", 350, yours, "tutorial_8_gain_hand");
         waitUntil("tutorial: it ends by itself", 200, mc -> !Hologram.showing());
         step("tutorial: ended", 0, mc -> check("Lumen still not given by watching it", !Legacies.data(mc.player).has(Legacy.LUMEN)));
 
@@ -160,8 +161,9 @@ final class TutorialScenario {
         step("tutorial: walk away", 0, mc -> server(mc, (level, player) ->
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() - 13.5, 0, 0)));
         waitUntil("tutorial: going more than 12 blocks away ended it", 60, mc -> !Hologram.showing());
-        step("tutorial: a legacy with no scene yet", 0, mc -> {
-            check("Avex has no gain scene yet: a click on it plays nothing", !Tutorials.hasGain(Legacy.AVEX) && !Tutorials.showGain(Legacy.AVEX));
+        step("tutorial: an ability with no scene yet", 0, mc -> {
+            check("Avex's Flight has no use scene yet: it plays nothing",
+                    !Tutorials.hasUse(Ability.AVEX_FLIGHT) && !Tutorials.showUse(Ability.AVEX_FLIGHT));
             check("no hologram", !Hologram.showing());
         });
     }

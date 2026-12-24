@@ -62,6 +62,7 @@ public final class Stage {
     final ClientLevel level;
     private final List<Prop> props = new ArrayList<>();
     private final List<float[]> lava = new ArrayList<>();
+    private final List<float[]> water = new ArrayList<>();
     private final List<Actor> actors = new ArrayList<>();
     private final List<Bit> bits = new ArrayList<>();
     private final List<Ball> balls = new ArrayList<>();
@@ -82,6 +83,24 @@ public final class Stage {
     private int stirAt = -1000;
     private float stirStrength;
     private int burstAt = -1000;
+    /** Whose burst it is: the scene's legacy, or one learned by watching (Ximic). */
+    private Legacy burstLegacy;
+    /** The light on the stage: {@code dark} 0 (lit) to 1 (pitch dark), {@code nightSight} 0 to 1 (Noxen's pale sight). */
+    float dark;
+    private float darkShown;
+    private float darkShownO;
+    float nightSight;
+    private float sightShown;
+    private float sightShownO;
+    /** The hearts frozen, as in powder snow. */
+    boolean frozenHearts;
+    /** Rain falling over the stage. */
+    boolean raining;
+    /** Legacies shining in a row over the figure (Ximic: the five you have). */
+    final List<Legacy> owned = new ArrayList<>();
+    private final List<Bolt> bolts = new ArrayList<>();
+    private final List<Thrown> thrown = new ArrayList<>();
+    private int flashAt = -1000;
     /** A clock over the figure counting down (seconds left; below 0, none), and the stamina bar (0 to 1; below 0, none). */
     float clock = -1.0F;
     float stamina = -1.0F;
@@ -93,6 +112,7 @@ public final class Stage {
     Stage(Legacy legacy, ClientLevel level) {
         this.legacy = legacy;
         this.level = level;
+        this.burstLegacy = legacy;
     }
 
     // ================================================================== building the scene
@@ -114,6 +134,11 @@ public final class Stage {
     /** A block of lava whose cell starts at (x, y, z): its surface just under the top of the cell. */
     void lava(float x, float y, float z) {
         lava.add(new float[]{x, y, z});
+    }
+
+    /** A block of water whose cell starts at (x, y, z), drawn see-through; its top just under the top of the cell. */
+    void water(float x, float y, float z) {
+        water.add(new float[]{x, y, z});
     }
 
     /** The figure: a player in your own skin. */
@@ -167,7 +192,7 @@ public final class Stage {
     void burst() {
         burstAt = time;
         Vector3f c = figure.centre();
-        int rgb = legacy.color;
+        int rgb = burstLegacy.color;
         for (int i = 0; i < 40; i++) {
             Bit spark = new Bit(Bit.SPARK, c.x, c.y, c.z);
             float a = RANDOM.nextFloat() * Mth.TWO_PI;
@@ -183,6 +208,135 @@ public final class Stage {
             spark.b = (rgb & 255) / 255.0F;
             bits.add(spark);
         }
+    }
+
+    /** Another legacy wakes (Ximic learning one by watching): its burst and its picture rising. */
+    void burst(Legacy which) {
+        burstLegacy = which;
+        burst();
+    }
+
+    /** Bubbles rising from a spot (under water). */
+    void bubbles(float x, float y, float z, int count) {
+        for (int i = 0; i < count; i++) {
+            Bit bubble = new Bit(Bit.BUBBLE, x + (RANDOM.nextFloat() - 0.5F) * 0.5F, y, z + (RANDOM.nextFloat() - 0.5F) * 0.5F);
+            bubble.vy = 0.05F + RANDOM.nextFloat() * 0.04F;
+            bubble.life = 14 + RANDOM.nextInt(10);
+            bubble.size = 0.12F + RANDOM.nextFloat() * 0.1F;
+            bits.add(bubble);
+        }
+    }
+
+    /** Snowflakes and frost drifting round a spot. */
+    void snow(float x, float y, float z, float spread, int count) {
+        for (int i = 0; i < count; i++) {
+            Bit flake = new Bit(Bit.SNOW, x + (RANDOM.nextFloat() - 0.5F) * spread, y + RANDOM.nextFloat() * spread * 0.6F,
+                    z + (RANDOM.nextFloat() - 0.5F) * spread);
+            flake.vy = -0.01F - RANDOM.nextFloat() * 0.015F;
+            flake.vx = (RANDOM.nextFloat() - 0.5F) * 0.02F;
+            flake.life = 20 + RANDOM.nextInt(20);
+            flake.size = 0.09F + RANDOM.nextFloat() * 0.07F;
+            bits.add(flake);
+        }
+    }
+
+    /** Puffs of dust ({@code rgb}) over a box: sand dug out, a block crumbling. */
+    void dust(float x0, float y0, float z0, float x1, float y1, float z1, int rgb, int count) {
+        for (int i = 0; i < count; i++) {
+            Bit puff = new Bit(Bit.DUST, Mth.lerp(RANDOM.nextFloat(), x0, x1), Mth.lerp(RANDOM.nextFloat(), y0, y1), Mth.lerp(RANDOM.nextFloat(), z0, z1));
+            puff.vy = 0.01F;
+            puff.vx = (RANDOM.nextFloat() - 0.5F) * 0.04F;
+            puff.vz = (RANDOM.nextFloat() - 0.5F) * 0.04F;
+            puff.life = 18 + RANDOM.nextInt(14);
+            puff.size = 0.6F + RANDOM.nextFloat() * 0.4F;
+            puff.r = ((rgb >> 16) & 255) / 255.0F;
+            puff.g = ((rgb >> 8) & 255) / 255.0F;
+            puff.b = (rgb & 255) / 255.0F;
+            bits.add(puff);
+        }
+    }
+
+    /** Small sparks of {@code rgb} bursting from a spot: something vanishing, or appearing. */
+    void sparkle(float x, float y, float z, int rgb, int count) {
+        for (int i = 0; i < count; i++) {
+            Bit spark = new Bit(Bit.SPARK, x + (RANDOM.nextFloat() - 0.5F) * 0.6F, y + RANDOM.nextFloat() * 1.6F,
+                    z + (RANDOM.nextFloat() - 0.5F) * 0.6F);
+            float a = RANDOM.nextFloat() * Mth.TWO_PI;
+            spark.vx = Mth.cos(a) * 0.04F;
+            spark.vz = Mth.sin(a) * 0.04F;
+            spark.vy = 0.02F + RANDOM.nextFloat() * 0.03F;
+            spark.life = 10 + RANDOM.nextInt(10);
+            spark.size = 0.16F + RANDOM.nextFloat() * 0.1F;
+            spark.r = ((rgb >> 16) & 255) / 255.0F;
+            spark.g = ((rgb >> 8) & 255) / 255.0F;
+            spark.b = (rgb & 255) / 255.0F;
+            bits.add(spark);
+        }
+    }
+
+    /** A glowing trail left where an actor is now (Accelix's speed). */
+    void streak(Actor actor, int rgb) {
+        Vector3f c = actor.centre();
+        for (int i = 0; i < 3; i++) {
+            Bit trail = new Bit(Bit.SPARK, c.x, c.y - 0.5F + i * 0.45F, c.z);
+            trail.life = 8;
+            trail.size = 0.55F;
+            trail.r = ((rgb >> 16) & 255) / 255.0F * 0.7F;
+            trail.g = ((rgb >> 8) & 255) / 255.0F * 0.7F;
+            trail.b = (rgb & 255) / 255.0F * 0.7F;
+            bits.add(trail);
+        }
+    }
+
+    /** Something blows up at (x, y, z), as a creeper does: a white flash, grey smoke and flying bits of earth. */
+    void explode(float x, float y, float z) {
+        blasts.add(new int[]{time, Float.floatToIntBits(x), Float.floatToIntBits(y), Float.floatToIntBits(z), 1});
+        for (int i = 0; i < 12; i++) {
+            Bit puff = new Bit(Bit.ASH, x + (RANDOM.nextFloat() - 0.5F) * 1.8F, y + RANDOM.nextFloat() * 1.4F, z + (RANDOM.nextFloat() - 0.5F) * 1.8F);
+            puff.vx = (RANDOM.nextFloat() - 0.5F) * 0.08F;
+            puff.vy = 0.02F + RANDOM.nextFloat() * 0.04F;
+            puff.vz = (RANDOM.nextFloat() - 0.5F) * 0.08F;
+            puff.life = 20 + RANDOM.nextInt(20);
+            puff.size = 1.0F + RANDOM.nextFloat() * 0.8F;
+            bits.add(puff);
+        }
+        for (int i = 0; i < 24; i++) {
+            Bit clod = new Bit(Bit.FLAKE, x + (RANDOM.nextFloat() - 0.5F) * 0.6F, y + 0.3F, z + (RANDOM.nextFloat() - 0.5F) * 0.6F);
+            clod.vx = (RANDOM.nextFloat() - 0.5F) * 0.3F;
+            clod.vz = (RANDOM.nextFloat() - 0.5F) * 0.3F;
+            clod.vy = 0.1F + RANDOM.nextFloat() * 0.2F;
+            clod.fall = true;
+            clod.life = 30 + RANDOM.nextInt(20);
+            clod.size = 0.1F + RANDOM.nextFloat() * 0.08F;
+            clod.col = Flames.FLAKE + RANDOM.nextInt(Flames.FLAKES);
+            bits.add(clod);
+        }
+    }
+
+    /** A small block thrown from {@code actor}'s hand to {@code to}, in an arc, landing after {@code ticks}. */
+    void throwBlock(BlockState state, Actor actor, Vector3f to, int ticks) {
+        actor.swing();
+        Vector3f from = actor.centre().add(0.0F, 0.5F, 0.0F);
+        thrown.add(new Thrown(state, from, to, time, ticks));
+    }
+
+    /** A flash of lightning lighting the whole stage white for a moment. */
+    void flash() {
+        flashAt = time;
+    }
+
+    /** A bolt of lightning from the sky down to (x, 0, z), with its flash. */
+    void bolt(float x, float z) {
+        List<Vector3f> points = new ArrayList<>();
+        float px = x, pz = z;
+        for (int i = 8; i >= 0; i--) {
+            points.add(new Vector3f(px, i * 1.1F, pz));
+            px = x + (RANDOM.nextFloat() - 0.5F) * 0.9F * i / 8.0F;
+            pz = z + (RANDOM.nextFloat() - 0.5F) * 0.5F * i / 8.0F;
+        }
+        points.get(points.size() - 1).set(x, 0.0F, z);
+        bolts.add(new Bolt(points, time));
+        flash();
     }
 
     /** A picture shown over the figure for a while, rising a little: the ability just chosen on the menu. */
@@ -283,6 +437,21 @@ public final class Stage {
         hearts = Mth.approach(hearts, heartsOn ? 1.0F : 0.0F, 0.12F);
         auraShownO = auraShown;
         auraShown += (aura - auraShown) * 0.08F;
+        darkShownO = darkShown;
+        darkShown += (dark - darkShown) * 0.15F;
+        sightShownO = sightShown;
+        sightShown += (nightSight - sightShown) * 0.1F;
+        if (raining) {
+            for (int i = 0; i < 4; i++) {
+                Bit drop = new Bit(Bit.RAIN, -3.5F + RANDOM.nextFloat() * 7.0F, 5.0F + RANDOM.nextFloat(), -1.5F + RANDOM.nextFloat() * 3.0F);
+                drop.vy = -0.45F;
+                drop.life = 13;
+                drop.size = 0.28F;
+                bits.add(drop);
+            }
+        }
+        bolts.removeIf(bolt -> time - bolt.at > Bolt.TICKS);
+        thrown.removeIf(stone -> time - stone.start > stone.ticks);
         for (Actor actor : actors) {
             actor.tick();
         }
@@ -298,7 +467,7 @@ public final class Stage {
         }
         balls.removeIf(ball -> time > ball.start + ball.ticks);
         pictures.removeIf(picture -> time - picture.from > Picture.TICKS);
-        blasts.removeIf(blast -> time - blast[0] > 12);
+        blasts.removeIf(blast -> time - blast[0] > 14);
         staminaO = stamina;
         if (lava.size() > 0 && RANDOM.nextFloat() < 0.25F) {
             float[] cell = lava.get(RANDOM.nextInt(lava.size()));
@@ -316,17 +485,45 @@ public final class Stage {
     void draw(PoseStack world, PoseStack stage, Hologram.Place place, MultiBufferSource.BufferSource buffers, float partial) {
         Minecraft mc = Minecraft.getInstance();
         int light = LightTexture.FULL_BRIGHT;
+        // the stage's light: dark (Noxen's fight), or seen pale in the dark (night sight)
+        float darkK = Mth.lerp(partial, darkShownO, darkShown);
+        float sightK = Mth.lerp(partial, sightShownO, sightShown);
+        float lit = 1.0F - 0.9F * darkK * (1.0F - 0.72F * sightK);
+        float lr = lit * (1.0F - 0.35F * sightK), lg = lit * (1.0F - 0.08F * sightK), lb = lit;
         // the solid things first: blocks, lava, the figure and the mobs
         for (Prop prop : props) {
             stage.pushPose();
-            stage.translate(prop.x, prop.y, prop.z);
-            float dark = prop.dark(partial);
-            MultiBufferSource into = dark > 0.0F ? tinted(buffers, 1.0F - 0.8F * dark) : buffers;
-            mc.getBlockRenderer().renderSingleBlock(prop.state, stage, into, light, OverlayTexture.NO_OVERLAY);
+            stage.translate(prop.x, Mth.lerp(partial, prop.yo, prop.y), prop.z);
+            float burnt = 1.0F - 0.8F * prop.dark(partial);
+            mc.getBlockRenderer().renderSingleBlock(prop.state, stage, tinted(buffers, lr * burnt, lg * burnt, lb * burnt), light,
+                    OverlayTexture.NO_OVERLAY);
             stage.popPose();
         }
+        for (Thrown stone : thrown) {
+            float k = Mth.clamp((time + partial - stone.start) / stone.ticks, 0.0F, 1.0F);
+            Vector3f at = new Vector3f(stone.from).lerp(stone.to, k).add(0.0F, 1.6F * k * (1.0F - k) * 4.0F * 0.5F, 0.0F);
+            stage.pushPose();
+            stage.translate(at.x, at.y, at.z);
+            stage.mulPose(Axis.YP.rotation((time + partial) * 0.5F));
+            stage.scale(0.3F, 0.3F, 0.3F);
+            stage.translate(-0.5F, -0.5F, -0.5F);
+            mc.getBlockRenderer().renderSingleBlock(stone.state, stage, tinted(buffers, lr, lg, lb), light, OverlayTexture.NO_OVERLAY);
+            stage.popPose();
+        }
+        if (darkK > 0.01F) {
+            // the night behind it: a dark wall at the back of the stage, so the dark reads as dark through the hologram
+            int a = (int) (215 * darkK * (1.0F - 0.55F * sightK));
+            int r = (int) (6 + 20 * sightK), g = (int) (8 + 34 * sightK), b = (int) (20 + 18 * sightK);
+            VertexConsumer night = buffers.getBuffer(RenderType.textBackground());
+            Matrix4f m = stage.last().pose();
+            night.vertex(m, -3.4F, -1.0F, -1.05F).color(r, g, b, a).uv2(light).endVertex();
+            night.vertex(m, 3.4F, -1.0F, -1.05F).color(r, g, b, a).uv2(light).endVertex();
+            night.vertex(m, 3.4F, 4.6F, -1.05F).color(r, g, b, a).uv2(light).endVertex();
+            night.vertex(m, -3.4F, 4.6F, -1.05F).color(r, g, b, a).uv2(light).endVertex();
+        }
         if (!lava.isEmpty()) {
-            drawLava(stage, buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS)), light);
+            VertexConsumer out = buffers.getBuffer(RenderType.entitySolid(InventoryMenu.BLOCK_ATLAS));
+            drawLava(stage, lit < 0.999F ? new Tinted(out, lr, lg, lb) : out, light);
         }
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         boolean boxes = dispatcher.shouldRenderHitBoxes();
@@ -339,8 +536,9 @@ public final class Stage {
                 if (!actor.shown) {
                     continue;
                 }
-                float dark = actor.dark(partial);
-                MultiBufferSource into = dark > 0.0F ? tinted(buffers, 1.0F - 0.85F * dark) : buffers;
+                float burnt = 1.0F - 0.85F * actor.dark(partial);
+                float frost = actor.frost(partial);
+                MultiBufferSource into = tinted(buffers, lr * burnt * (1.0F - 0.45F * frost), lg * burnt * (1.0F - 0.2F * frost), lb * burnt);
                 dispatcher.render(actor.entity, Mth.lerp(partial, actor.xo, actor.x), Mth.lerp(partial, actor.yo, actor.y),
                         Mth.lerp(partial, actor.zo, actor.z), actor.yaw, partial, stage, into, light);
             }
@@ -355,6 +553,11 @@ public final class Stage {
             }
         }
         buffers.endBatch();
+        // water last of the solid things: it is see-through, over what is in it
+        if (!water.isEmpty()) {
+            drawWater(stage, buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)), light, lr, lg, lb);
+            buffers.endBatch();
+        }
 
         // then the light: the disc under it all
         float r = ((legacy.color >> 16) & 255) / 255.0F, g = ((legacy.color >> 8) & 255) / 255.0F, b = (legacy.color & 255) / 255.0F;
@@ -392,8 +595,31 @@ public final class Stage {
             float k = 1.0F - (t - blast[0]) / 12.0F;
             if (k > 0.0F) {
                 Vector3f at = place.toCamera(new Vector3f(Float.intBitsToFloat(blast[1]), Float.intBitsToFloat(blast[2]), Float.intBitsToFloat(blast[3])));
-                glow(fx, pose, at, up, 6.0F * (1.2F - 0.4F * k), 1.0F * k, 0.55F * k, 0.18F * k);
+                if (blast.length > 4) {
+                    // an explosion: white, then gone
+                    glow(fx, pose, at, up, 7.0F * (1.2F - 0.4F * k), 1.2F * k * k, 1.15F * k * k, 1.0F * k * k);
+                } else {
+                    glow(fx, pose, at, up, 6.0F * (1.2F - 0.4F * k), 1.0F * k, 0.55F * k, 0.18F * k);
+                }
             }
+        }
+        for (Bolt bolt : bolts) {
+            float age = t - bolt.at;
+            float k = age < 0.0F ? 0.0F : (1.0F - age / Bolt.TICKS) * (0.7F + 0.3F * Mth.sin(age * 3.1F));
+            if (k > 0.0F) {
+                for (int i = 0; i + 1 < bolt.points.size(); i++) {
+                    Vector3f a = bolt.points.get(i), b2 = bolt.points.get(i + 1);
+                    for (float f = 0.0F; f < 1.0F; f += 0.2F) {
+                        Vector3f at = place.toCamera(new Vector3f(a).lerp(b2, f));
+                        glow(fx, pose, at, up, 0.9F, 0.75F * k, 0.8F * k, 1.0F * k);
+                        glow(fx, pose, at, up, 0.35F, 1.0F * k, 1.0F * k, 1.0F * k);
+                    }
+                }
+            }
+        }
+        float flash = 1.0F - (t - flashAt) / 6.0F;
+        if (flash > 0.0F && flash <= 1.0F) {
+            glow(fx, pose, place.toCamera(new Vector3f(0.0F, 1.5F, 0.0F)), up, 16.0F, 0.6F * flash, 0.65F * flash, 0.75F * flash);
         }
         for (Ball ball : balls) {
             float k = Mth.clamp((t - ball.start) / ball.ticks, 0.0F, 1.0F);
@@ -412,6 +638,16 @@ public final class Stage {
             if (heartsShown > 0.01F) {
                 drawHearts(world, place, buffers, over, Mth.lerp(partial, healthShownO, healthShown), heartsShown);
                 over.add(0.0F, 0.42F, 0.0F);
+            }
+            if (!owned.isEmpty()) {
+                // the legacies it has, in a row
+                float step = 0.62F;
+                for (int i = 0; i < owned.size(); i++) {
+                    float x = (i - (owned.size() - 1) / 2.0F) * step;
+                    Vector3f at = new Vector3f(over).add(0.0F, 0.25F, 0.0F);
+                    billboardTexture(world, place, buffers, owned.get(i).icon(), sideways(place, at, x), 0.5F * Hologram.SCALE, 0.95F);
+                }
+                over.add(0.0F, 0.55F, 0.0F);
             }
             float bar = staminaO < 0.0F ? stamina : Mth.lerp(partial, staminaO, stamina);
             if (bar >= 0.0F) {
@@ -443,10 +679,32 @@ public final class Stage {
             if (rise >= 0.0F && rise < 1.0F) {
                 float k = rise < 0.2F ? rise / 0.2F : rise > 0.75F ? (1.0F - rise) / 0.25F : 1.0F;
                 Vector3f top = new Vector3f(over).add(0.0F, 0.3F + 1.0F * (1.0F - (1.0F - rise) * (1.0F - rise)), 0.0F);
-                billboardTexture(world, place, buffers, legacy.icon(), top, 1.2F * Hologram.SCALE, k);
+                billboardTexture(world, place, buffers, burstLegacy.icon(), top, 1.2F * Hologram.SCALE, k);
             }
         }
         buffers.endBatch();
+    }
+
+    /** A point {@code x} scene units to the viewer's right of {@code at}, as the camera sees it (a row facing you). */
+    private static Vector3f sideways(Hologram.Place place, Vector3f at, float x) {
+        Vector3f c = place.toCamera(at);
+        Vector3f right = new Vector3f(-c.z, 0.0F, c.x);
+        if (right.lengthSquared() < 1.0E-6F) {
+            right.set(1.0F, 0.0F, 0.0F);
+        }
+        right.normalize().mul(x * Hologram.SCALE);
+        Vector3f moved = place.toCamera(new Vector3f(at));
+        return toScene(place, moved.add(right));
+    }
+
+    /** {@link Hologram.Place#toCamera} undone: a camera point back into the scene's space. */
+    private static Vector3f toScene(Hologram.Place place, Vector3f camera) {
+        Vector3f zero = place.toCamera(new Vector3f());
+        Vector3f ex = place.toCamera(new Vector3f(1.0F, 0.0F, 0.0F)).sub(zero);
+        Vector3f ez = place.toCamera(new Vector3f(0.0F, 0.0F, 1.0F)).sub(zero);
+        Vector3f d = new Vector3f(camera).sub(zero);
+        float sx = ex.lengthSquared(), sz = ez.lengthSquared();
+        return new Vector3f(d.dot(ex) / sx, d.y / Hologram.SCALE, d.dot(ez) / sz);
     }
 
     /** A soft round glow facing the camera: pure light, {@code size} scene units across. */
@@ -498,6 +756,59 @@ public final class Stage {
         }
     }
 
+    /** The water: see-through blue boxes, their faces between two cells of water left out. */
+    private void drawWater(PoseStack stage, VertexConsumer out, int light, float lr, float lg, float lb) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
+                .getSprite(new ResourceLocation("block/water_still"));
+        Matrix4f m = stage.last().pose();
+        Matrix3f n = stage.last().normal();
+        float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
+        int r = (int) (63 * lr), g = (int) (118 * lg), b = (int) (228 * lb), a = 150;
+        for (float[] cell : water) {
+            float x = cell[0], y = cell[1], z = cell[2];
+            float top = has(water, x, y + 1, z) ? y + 1.0F : y + 0.875F;
+            if (!has(water, x, y + 1, z)) {
+                wv(out, m, n, x, top, z, u0, v0, r, g, b, a, light, 0, 1, 0);
+                wv(out, m, n, x, top, z + 1, u0, v1, r, g, b, a, light, 0, 1, 0);
+                wv(out, m, n, x + 1, top, z + 1, u1, v1, r, g, b, a, light, 0, 1, 0);
+                wv(out, m, n, x + 1, top, z, u1, v0, r, g, b, a, light, 0, 1, 0);
+            }
+            if (!has(water, x, y, z + 1)) { // the face towards you
+                wv(out, m, n, x, y, z + 1, u0, v1, r, g, b, a, light, 0, 0, 1);
+                wv(out, m, n, x + 1, y, z + 1, u1, v1, r, g, b, a, light, 0, 0, 1);
+                wv(out, m, n, x + 1, top, z + 1, u1, v0, r, g, b, a, light, 0, 0, 1);
+                wv(out, m, n, x, top, z + 1, u0, v0, r, g, b, a, light, 0, 0, 1);
+            }
+            if (!has(water, x - 1, y, z)) {
+                wv(out, m, n, x, y, z, u0, v1, r, g, b, a, light, -1, 0, 0);
+                wv(out, m, n, x, y, z + 1, u1, v1, r, g, b, a, light, -1, 0, 0);
+                wv(out, m, n, x, top, z + 1, u1, v0, r, g, b, a, light, -1, 0, 0);
+                wv(out, m, n, x, top, z, u0, v0, r, g, b, a, light, -1, 0, 0);
+            }
+            if (!has(water, x + 1, y, z)) {
+                wv(out, m, n, x + 1, y, z + 1, u0, v1, r, g, b, a, light, 1, 0, 0);
+                wv(out, m, n, x + 1, y, z, u1, v1, r, g, b, a, light, 1, 0, 0);
+                wv(out, m, n, x + 1, top, z, u1, v0, r, g, b, a, light, 1, 0, 0);
+                wv(out, m, n, x + 1, top, z + 1, u0, v0, r, g, b, a, light, 1, 0, 0);
+            }
+        }
+    }
+
+    private static boolean has(List<float[]> cells, float x, float y, float z) {
+        for (float[] cell : cells) {
+            if (cell[0] == x && cell[1] == y && cell[2] == z) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void wv(VertexConsumer out, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v, int r, int g, int b,
+                           int a, int light, float nx, float ny, float nz) {
+        out.vertex(m, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+                .normal(n, nx, ny, nz).endVertex();
+    }
+
     private void drawLava(PoseStack stage, VertexConsumer out, int light) {
         TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
                 .getSprite(new ResourceLocation("block/lava_still"));
@@ -532,10 +843,11 @@ public final class Stage {
             float y = low ? ((time / 2 + i * 7) % 3 == 0 ? -1.0F : 0.0F) : 0.0F;
             heart(out, m, x, y, 16, a);
             float left = health - i * 2.0F;
+            // the game's own hearts: red, or frozen in powder snow
             if (left >= 1.5F) {
-                heart(out, m, x, y, 52, a);
+                heart(out, m, x, y, frozenHearts ? 178 : 52, a);
             } else if (left >= 0.5F) {
-                heart(out, m, x, y, 61, a);
+                heart(out, m, x, y, frozenHearts ? 187 : 61, a);
             }
         }
         world.popPose();
@@ -590,9 +902,12 @@ public final class Stage {
         return world;
     }
 
-    /** Every vertex drawn into it darkened to {@code bright} (a body or a block burning to ash). */
-    private static MultiBufferSource tinted(MultiBufferSource buffers, float bright) {
-        return type -> new Tinted(buffers.getBuffer(type), bright);
+    /** Every vertex drawn into it darkened or tinted by (r, g, b): burning to ash, frost, the dark; as it is when all are 1. */
+    private static MultiBufferSource tinted(MultiBufferSource buffers, float r, float g, float b) {
+        if (r > 0.999F && g > 0.999F && b > 0.999F) {
+            return buffers;
+        }
+        return type -> new Tinted(buffers.getBuffer(type), r, g, b);
     }
 
     // ================================================================== the parts
@@ -603,8 +918,12 @@ public final class Stage {
      */
     final class Prop {
         BlockState state;
-        final float x, y, z;
+        final float x, z;
+        float y, yo;
         private int burnAt = -1;
+        private int fallAt = -1;
+        private int fallTicks;
+        private float fallFrom, fallTo;
         private int burnTicks;
         /** What it chars into; null: it burns away into ash. */
         @Nullable
@@ -614,8 +933,22 @@ public final class Stage {
         Prop(BlockState state, float x, float y, float z) {
             this.state = state;
             this.x = x;
-            this.y = y;
+            this.y = this.yo = y;
             this.z = z;
+        }
+
+        /** It falls (as sand does) to {@code to}, gathering speed, over {@code ticks}. */
+        void fallTo(float to, int ticks) {
+            fallAt = time;
+            fallTicks = ticks;
+            fallFrom = y;
+            fallTo = to;
+        }
+
+        /** It is put back at {@code to} at once. */
+        void place(float to) {
+            y = yo = to;
+            fallAt = -1;
         }
 
         /** It burns for {@code ticks}, darkening, then crumbles into ash. */
@@ -644,6 +977,14 @@ public final class Stage {
         }
 
         void tick(Stage stage) {
+            yo = y;
+            if (fallAt >= 0) {
+                float k = Mth.clamp((time - fallAt) / (float) fallTicks, 0.0F, 1.0F);
+                y = Mth.lerp(k * k, fallFrom, fallTo);
+                if (k >= 1.0F) {
+                    fallAt = -1;
+                }
+            }
             if (burnAt < 0) {
                 return;
             }
@@ -684,6 +1025,10 @@ public final class Stage {
         private int diedAt = -1;
         private float darkO;
         private float dark;
+        /** Frost over it (0 to 1): freezing in powder snow. */
+        float frost;
+        private float frostShown;
+        private float frostShownO;
 
         Actor(LivingEntity entity, float x, float y, float z, float yaw) {
             this.entity = entity;
@@ -735,6 +1080,21 @@ public final class Stage {
             hurt();
         }
 
+        /** Back on its feet at (x, y, z), as after respawning. */
+        void revive(float x, float y, float z) {
+            diedAt = -1;
+            entity.deathTime = 0;
+            shown = true;
+            jumpTo(x, y, z);
+        }
+
+        /** At (x, y, z) at once, not moving there (a teleport). */
+        void jumpTo(float x, float y, float z) {
+            this.x = this.xo = x;
+            this.y = this.yo = y;
+            this.z = this.zo = z;
+        }
+
         Vector3f centre() {
             return new Vector3f(x, y + entity.getBbHeight() * 0.55F, z);
         }
@@ -747,7 +1107,18 @@ public final class Stage {
             return Mth.lerp(partial, darkO, dark);
         }
 
+        float frost(float partial) {
+            return Mth.lerp(partial, frostShownO, frostShown);
+        }
+
+        /** Unseen (Novis): the game does not draw an invisible body. */
+        void invisible(boolean unseen) {
+            entity.setInvisible(unseen);
+        }
+
         void tick() {
+            frostShownO = frostShown;
+            frostShown += (frost - frostShown) * 0.1F;
             float dx = x - xo, dz = z - zo;
             xo = x;
             yo = y;
@@ -814,9 +1185,18 @@ public final class Stage {
     record Ball(Vector3f from, Vector3f to, int start, int ticks, float size) {
     }
 
+    /** A block in flight. */
+    private record Thrown(BlockState state, Vector3f from, Vector3f to, int start, int ticks) {
+    }
+
+    /** A bolt of lightning: its jagged path from the sky down, from tick {@code at}. */
+    private record Bolt(List<Vector3f> points, int at) {
+        static final int TICKS = 8;
+    }
+
     /** One bit of the hologram's fire, smoke or ash, moving in the scene's space. */
     private static final class Bit {
-        static final int TONGUE = 0, EMBER = 1, SMOKE = 2, ASH = 3, FLAKE = 4, SPARK = 5;
+        static final int TONGUE = 0, EMBER = 1, SMOKE = 2, ASH = 3, FLAKE = 4, SPARK = 5, BUBBLE = 6, SNOW = 7, RAIN = 8, DUST = 9;
         final int kind;
         float x, y, z, xo, yo, zo, vx, vy, vz;
         int age, life;
@@ -857,6 +1237,14 @@ public final class Stage {
                 vx *= 0.93F;
                 vy *= 0.93F;
                 vz *= 0.93F;
+            } else if (kind == BUBBLE || kind == SNOW) {
+                vx += (RANDOM.nextFloat() - 0.5F) * 0.012F;
+                vz += (RANDOM.nextFloat() - 0.5F) * 0.012F;
+                vx *= 0.9F;
+                vz *= 0.9F;
+            }
+            if (kind == RAIN && y + vy < 0.0F) {
+                return true;
             }
             x += vx;
             y += vy;
@@ -881,6 +1269,11 @@ public final class Stage {
                 case ASH -> Flames.staged(out, pose, p, up, roll, s * (0.7F + 0.5F * t), s * (0.7F + 0.5F * t), Flames.ASH, t * 8.0F, false,
                         0.5F * fade, 0.5F * fade, 0.5F * fade, 0.8F * fade);
                 case FLAKE -> Flames.sprite(out, pose, p, up, roll + age * 0.1F, s, col, Flames.BITS, 0.25F * fade, 0.25F * fade, 0.25F * fade, fade);
+                case BUBBLE -> Flames.sprite(out, pose, p, up, roll, s, Flames.GLOW, Flames.BITS, 0.45F * fade, 0.65F * fade, 0.9F * fade, 0.0F);
+                case SNOW -> Flames.sprite(out, pose, p, up, roll, s, Flames.GLOW, Flames.BITS, 0.75F * fade, 0.8F * fade, 0.9F * fade, 0.0F);
+                case RAIN -> Flames.stretched(out, pose, p, up, s * 0.25F, s * 2.4F, Flames.DROP, Flames.BITS, 0.3F, 0.38F, 0.55F, 0.35F);
+                case DUST -> Flames.staged(out, pose, p, up, roll, s * (0.7F + 0.5F * t), s * (0.7F + 0.5F * t), Flames.ASH, t * 8.0F, false,
+                        r * 0.7F * fade, g * 0.7F * fade, b * 0.7F * fade, 0.8F * fade);
                 default -> Flames.sprite(out, pose, p, up, roll, s, Flames.GLOW, Flames.BITS, r * fade, g * fade, b * fade, 0.0F);
             }
         }
@@ -910,14 +1303,16 @@ public final class Stage {
         }
     }
 
-    /** A vertex consumer passing everything on, its colours darkened. */
+    /** A vertex consumer passing everything on, its colours darkened or tinted. */
     private static final class Tinted implements VertexConsumer {
         private final VertexConsumer out;
-        private final float bright;
+        private final float rk, gk, bk;
 
-        Tinted(VertexConsumer out, float bright) {
+        Tinted(VertexConsumer out, float r, float g, float b) {
             this.out = out;
-            this.bright = bright;
+            this.rk = r;
+            this.gk = g;
+            this.bk = b;
         }
 
         @Override
@@ -928,7 +1323,7 @@ public final class Stage {
 
         @Override
         public VertexConsumer color(int r, int g, int b, int a) {
-            out.color((int) (r * bright), (int) (g * bright), (int) (b * bright), a);
+            out.color((int) (r * rk), (int) (g * gk), (int) (b * bk), a);
             return this;
         }
 
@@ -964,12 +1359,12 @@ public final class Stage {
         @Override
         public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light,
                            float nx, float ny, float nz) {
-            out.vertex(x, y, z, r * bright, g * bright, b * bright, a, u, v, overlay, light, nx, ny, nz);
+            out.vertex(x, y, z, r * rk, g * gk, b * bk, a, u, v, overlay, light, nx, ny, nz);
         }
 
         @Override
         public void defaultColor(int r, int g, int b, int a) {
-            out.defaultColor((int) (r * bright), (int) (g * bright), (int) (b * bright), a);
+            out.defaultColor((int) (r * rk), (int) (g * gk), (int) (b * bk), a);
         }
 
         @Override

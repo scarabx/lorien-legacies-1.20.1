@@ -1550,6 +1550,70 @@ Submari and then Lumen stirring on the screen with the right lines; saved and lo
   happened" (a plain close call still gets that message).
 
 
+
+### Piece 17 (the user, 24 Dec 2026): how every legacy is gained, as a hologram
+
+The user asked: "Make a holographic tutorial for every ability. I'm planning to overhaul every ability. Should we wait
+until then? ... would it be fine to create it now and ... recreate it again later?" Claude's advice: the hologram
+itself is built once and each scene is a short script on it, so an overhaul only rewrites that ability's script. How
+each legacy is **gained** does not depend on how its abilities work, so all of those now; how each ability is **used**
+as the last step of that ability's overhaul (as Pyrokinesis got its scene after its rework), or sooner for one that
+confuses now. The user: "Yes" (to building the gain scenes for the other legacies next).
+
+**Every gain scene tells the same story, on the same clock, so one teaches them all** (Lumen's, piece 15, now on it
+too): line 1 names the danger; the figure meets it and its hearts fall to two ("Live through it at two hearts or less:
+a close call."); it gets away, and the legacy stirs over it ("If it does not wake, it stirs: the next close call is
+likelier."); the clock counts 0:30 while it heals ("Close calls count 30 seconds apart. Heal, then face it again.");
+it meets the danger again and the legacy wakes ("<Legacy> is yours."); one last line says what the legacy does now,
+and the scene shows it. Clicking a grey icon on the menu plays it, as for Lumen. Telekinesis, which everyone has, has
+none. The scenes, and what each shows after it wakes (true to the game now; passives start on when a legacy wakes):
+- **Submari:** the figure drops into a pool and drowns, bubbles rising; it climbs out. After: it stays under, calm,
+  no bubbles, its hearts still: "Now you breathe underwater."
+- **Glacen:** it sinks into powder snow, frost creeping over it, its hearts frozen. After: the frost melts away:
+  "Now the cold cannot freeze you."
+- **Pondus:** sand falls on it and buries it; it digs out. After: Intangibility switched on, it walks out through the
+  sand: "Switch Intangibility on: you pass through blocks."
+- **Avex** (told as the game has it, piece 12): a fall that would kill you counts while you are still falling, so
+  the figure climbs a pillar and jumps off ("It counts while you are still falling."); in the air Avex stirs, and the
+  fall kills it ("It did not wake, so the fall killed you."); it respawns ("If it does not wake, it stirs: ..."), the
+  30 seconds pass, it jumps again, and Avex wakes in the air: it flies, and lands gently: "Double-tap jump to fly."
+- **Kinetic Detonation:** a creeper walks up and blows up beside it. After: Charge switched on, a cobblestone it
+  throws blows up a zombie: "Switch Charge on: a stone you throw explodes."
+- **Accelix:** zombies chase it and hit it as it runs; it fights them off. After: it is gone in a streak: "Sprint, and
+  nothing can catch you."
+- **Novis:** walls and zombies hem it into a corner; it fights them off. After: Invisibility switched on, it
+  vanishes, the zombies look round for it, and it shows itself again across the stage: "Switch Invisibility on, and
+  they cannot see you."
+- **Teletras:** zombies close in on three sides. After: Teleport chosen, it is gone in a purple flash and appears
+  across the stage: "Choose Teleport: right-click takes you where you look."
+- **Noxen:** the torch goes out and a zombie attacks in the dark. After: the dark lifts into a pale night sight, and
+  it kills the zombie: "Now you see in the dark."
+- **Sturma:** rain and lightning, a zombie fight in the storm. After: Lightning chosen, bolts strike the two
+  zombies: "Choose Lightning: left-click strikes what you look at."
+- **Regeneras** (its own story, since it is a rare 1% that neither grows nor stirs): "Regeneras may wake after any
+  close call, whatever nearly killed you."; a fight brings it to two hearts and nothing stirs ("It is rare: most
+  close calls give nothing, and it never stirs."); the wait; the next one wakes it, and its hearts fill fast in
+  green sparks: "Now your wounds heal fast."
+- **Ximic:** five legacies shine in a row over the figure ("With five legacies, a close call wakes Ximic
+  instead."); into lava, the stirring (Ximic's), the wake, and Ximic joins the row. After: "Now watch creatures use
+  their powers: three sightings teach you that legacy."; an ocelot runs past three times, and Accelix wakes from
+  watching it and joins the row.
+
+Built: `client/tutorial/GainScenes` (the shared steps: `scene`, `closeCall`, `stirs`, `waits`, `wakes`, `now`, on
+one clock, and the twelve scenes; Lumen's uses the same steps, its words unchanged, now shared keys); the stage
+gained what they needed: see-through water, bubbles, snow, dust, sparkles, speed streaks, a creeper's blast (white,
+grey smoke, flying clods), lightning bolts and flashes, rain, the dark and night sight, frost over a body, frozen
+hearts, falling blocks, a thrown block, invisibility, a teleport, a respawn, and a row of legacies over the figure;
+in the dark a night wall stands behind the stage, so the dark reads as dark through the see-through hologram. The
+words now grow upward when they need more than the title and two lines, so a long line never runs into the hotbar,
+and the title may be a little wider (a long legacy's name stays on one line).
+All in VR too (the same hologram). Tests: "gainscenes" plays each scene to three moments (the danger, the stirring,
+once it wakes), checks the words and takes screenshots (`gain_*`); "gainscenesvr" sees three in the eye.
+
+Differences for the playtest: none in how legacies are gained (the scenes only show it). Lumen's scene is the same;
+its title is now the shared "How Lumen is gained". To check: the Avex scene shows the figure dying, because that is
+how the game has it (a missed roll on a fall that would kill you is a death); say if Avex should save you anyway.
+
 ## New features
 
 Things the old mod never had.

@@ -236,6 +236,14 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   the item-entity target, not the picture being drawn.
 - **The figure's hand fire is HandFire's own**, drawn at the figure's size through `HandFire.modelSize`
   (HandFire's sizes are in blocks, not model units, so a half-size figure got full-size flames).
+- **Water is drawn by hand with `RenderType.entityTranslucent`** (piece 17): unlike translucent *blocks*, that
+  type has no output target of its own, so under Fabulous it still draws into the hologram's picture. Draw it
+  after everything solid, or what stands in it is hidden.
+- **Dark does not look dark through the hologram**: it is see-through, so darkened blocks and bodies only look
+  faded against a bright sky. Noxen's scene stands a dark wall behind the stage (`Stage.dark`) to make it read as
+  night.
+- **The words grow upward past the title and two lines** (`Hologram.LINES_DOWN`): the stage sits below your eyes,
+  so a third line going down ran into the hotbar.
 
 ## Last shipped changelog
 

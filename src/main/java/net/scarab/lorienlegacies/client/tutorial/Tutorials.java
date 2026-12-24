@@ -10,7 +10,8 @@ import java.util.function.Function;
 
 /**
  * Which tutorial scenes there are (REBORN_PLAN.md, piece 15): for each legacy how it is gained, for each ability
- * how it is used. Lumen's are built first, for the playtest; the others come after it, the same way.
+ * how it is used. Every legacy but Telekinesis (everyone has it) has its gain scene (piece 17); the use scenes come
+ * with each ability's overhaul, Lumen's first.
  */
 public final class Tutorials {
     private Tutorials() {
@@ -20,6 +21,18 @@ public final class Tutorials {
     private static Function<ClientLevel, Script> gainScene(Legacy legacy) {
         return switch (legacy) {
             case LUMEN -> LumenScenes::gain;
+            case ACCELIX -> GainScenes::accelix;
+            case AVEX -> GainScenes::avex;
+            case GLACEN -> GainScenes::glacen;
+            case KINETIC_DETONATION -> GainScenes::kineticDetonation;
+            case NOVIS -> GainScenes::novis;
+            case NOXEN -> GainScenes::noxen;
+            case PONDUS -> GainScenes::pondus;
+            case REGENERAS -> GainScenes::regeneras;
+            case STURMA -> GainScenes::sturma;
+            case SUBMARI -> GainScenes::submari;
+            case TELETRAS -> GainScenes::teletras;
+            case XIMIC -> GainScenes::ximic;
             default -> null;
         };
     }

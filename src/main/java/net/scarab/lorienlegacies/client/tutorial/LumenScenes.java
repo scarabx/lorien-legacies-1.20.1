@@ -30,7 +30,7 @@ final class LumenScenes {
     }
 
     /** A floor of {@code ground}, six blocks wide and two deep, under the middle of the stage. */
-    private static List<Stage.Prop> floor(Stage stage, BlockState ground, int... skipX) {
+    static List<Stage.Prop> floor(Stage stage, BlockState ground, int... skipX) {
         List<Stage.Prop> blocks = new ArrayList<>();
         for (int x = -3; x <= 2; x++) {
             boolean skip = false;
@@ -59,7 +59,7 @@ final class LumenScenes {
      * Lumen wakes.
      */
     static Script gain(ClientLevel level) {
-        Script script = new Script("gain.lumen", Legacy.LUMEN, level, title("gain.lumen"));
+        Script script = GainScenes.scene(Legacy.LUMEN, level);
         Stage stage = script.stage;
         floor(stage, Blocks.STONE.defaultBlockState(), 0, 1);
         for (int x = 0; x <= 1; x++) {
@@ -70,9 +70,6 @@ final class LumenScenes {
         stage.block(Blocks.MAGMA_BLOCK.defaultBlockState(), 2, -1, -1);
         Stage.Actor me = stage.figure(-2.2F, 0.0F, 0.1F, RIGHT);
         LegacyData data = Legacies.data((net.minecraft.world.entity.player.Player) me.entity);
-        stage.heartsOn = true;
-
-        script.line(0, "tutorial.lorienlegacies.gain.lumen.1");
         // into the lava
         script.walk(me, 14, 26, -0.2F, 0.0F, 0.1F);
         script.walk(me, 27, 34, 0.8F, -0.5F, 0.1F);
@@ -82,7 +79,7 @@ final class LumenScenes {
             stage.health -= 2.0F;
         });
         // two hearts: a close call
-        script.line(78, "tutorial.lorienlegacies.gain.lumen.2");
+        GainScenes.closeCall(script, GainScenes.CLOSE_CALL);
         script.at(84, () -> me.face(LEFT));
         script.walk(me, 86, 92, -0.2F, 0.0F, 0.1F);
         script.walk(me, 93, 104, -1.6F, 0.0F, 0.1F);
@@ -92,19 +89,10 @@ final class LumenScenes {
         });
         script.at(104, () -> me.onFire(false));
         // nothing yet: Lumen stirs, faintly (piece 16); the next try is likelier
-        script.at(108, () -> {
-            stage.stir(1.0F / 3.0F);
-            stage.aura = 0.35F;
-        });
-        script.line(110, "tutorial.lorienlegacies.gain.lumen.3");
+        GainScenes.stirs(script, GainScenes.STIRS);
         // 30 seconds before it counts again, the hearts coming back
-        script.line(160, "tutorial.lorienlegacies.gain.lumen.4");
-        script.at(160, () -> me.face(RIGHT));
-        script.during(164, 236, t -> {
-            stage.clock = 30.0F * (1.0F - (t - 164) / 72.0F);
-            stage.health = Math.min(20.0F, stage.health + 0.25F);
-        });
-        script.at(237, () -> stage.clock = -1.0F);
+        GainScenes.waits(script, GainScenes.WAITS);
+        script.at(GainScenes.WAITS, () -> me.face(RIGHT));
         // the lava again
         script.walk(me, 244, 254, -0.2F, 0.0F, 0.1F);
         script.walk(me, 255, 262, 0.8F, -0.5F, 0.1F);
@@ -114,12 +102,8 @@ final class LumenScenes {
             stage.health -= 2.0F;
         });
         // two hearts again, and this time Lumen wakes: the fire cannot hurt you any more
-        script.at(308, () -> {
-            stage.burst();
-            stage.aura = 0.0F;
-            me.onFire(false);
-        });
-        script.line(308, "tutorial.lorienlegacies.gain.lumen.5");
+        GainScenes.wakes(script, GainScenes.WAKES);
+        script.at(GainScenes.WAKES, () -> me.onFire(false));
         script.during(312, 340, t -> stage.health = Math.min(20.0F, stage.health + 0.6F));
         script.at(322, () -> data.burningHand = true);
         script.at(336, () -> me.face(LEFT));

@@ -65,6 +65,10 @@ public final class Hologram {
     /** The words: blocks to a font pixel, and the widest line (font pixels). */
     private static final float TEXT = 0.0115F;
     private static final int TEXT_WIDTH = 180;
+    /** The title may be a little wider, so a long legacy's name stays on one line. */
+    private static final int TITLE_WIDTH = 230;
+    /** Lines the words take before they grow upward (the title and two lines), so they stay clear of the hotbar. */
+    private static final int LINES_DOWN = 3;
 
     private static ShaderInstance shader;
     /** The scene's picture, one for each size drawn into (in VR the eyes and the desktop's window can differ). */
@@ -311,10 +315,11 @@ public final class Hologram {
         Matrix4f m = pose.last().pose();
         Component title = script.title.copy().withStyle(ChatFormatting.BOLD);
         float lineAlpha = alpha * script.lineAlpha(partial);
-        int y = 0;
-        y = words(font, m, title, y, script.stage.legacy.color, alpha * 0.9F);
+        int lines = font.split(title, TITLE_WIDTH).size() + (line == null ? 0 : font.split(line, TEXT_WIDTH).size());
+        int y = -Math.max(0, lines - LINES_DOWN) * (font.lineHeight + 1);
+        y = words(font, m, title, y, TITLE_WIDTH, script.stage.legacy.color, alpha * 0.9F);
         if (line != null) {
-            words(font, m, line, y + 2, 0xE8ECF4, lineAlpha);
+            words(font, m, line, y + 2, TEXT_WIDTH, 0xE8ECF4, lineAlpha);
         }
         BUFFERS.endBatch();
         world.popPose();
@@ -322,11 +327,11 @@ public final class Hologram {
     }
 
     /** Wrapped lines centred on x 0 from {@code y} down; returns where the next would start. */
-    private static int words(Font font, Matrix4f m, Component text, int y, int rgb, float alpha) {
+    private static int words(Font font, Matrix4f m, Component text, int y, int width, int rgb, float alpha) {
         if (alpha <= 0.01F) {
             return y + font.lineHeight;
         }
-        List<FormattedCharSequence> lines = font.split(text, TEXT_WIDTH);
+        List<FormattedCharSequence> lines = font.split(text, width);
         int color = (Math.max(4, (int) (alpha * 255.0F)) << 24) | (rgb & 0xFFFFFF);
         // the dark backing first: the font's own is drawn after the letters, and with nothing hidden (seen through)
         // it would lie over them

@@ -79,6 +79,14 @@ public final class Flames {
         FireRender.cell(out, pose, p, SIDE, UP, col, row, r, g, b, a);
     }
 
+    /** A cell facing the camera at {@code p}, stretched to {@code width} by {@code height} along {@code upDir} (rain). */
+    public static void stretched(VertexConsumer out, Matrix4f pose, Vector3f p, Vector3f upDir, float width, float height,
+                                 int col, int row, float r, float g, float b, float a) {
+        axes(p, upDir, SIDE, UP);
+        roll(0.0F, width * 0.5F, height * 0.5F);
+        FireRender.cell(out, pose, p, SIDE, UP, col, row, r, g, b, a);
+    }
+
     /**
      * A cell of a staged row at {@code stage} (0 to 8): crossfaded between the two stages it falls between,
      * so a flame or a puff ages smoothly. {@code loop} wraps stage 8 back to 0 (the fireball's boil).

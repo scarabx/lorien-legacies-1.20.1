@@ -69,8 +69,19 @@ public final class Script {
 
     /** The words from tick {@code from} on, until the next line. */
     Script line(int from, String key) {
-        lines.add(new Line(from, Component.translatable(key)));
+        return line(from, Component.translatable(key));
+    }
+
+    Script line(int from, Component text) {
+        lines.add(new Line(from, text));
         return this;
+    }
+
+    /** Plays it on to tick {@code t} at once, as it would have played (tests). */
+    public void skipTo(int t) {
+        while (stage.time < t && !done()) {
+            tick();
+        }
     }
 
     /** It ends at this tick. */
