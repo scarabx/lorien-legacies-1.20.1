@@ -256,13 +256,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_24_11_43 - changes in 91b3f83..43065d5
+26_12_24_12_25 - changes in 43065d5..a21f3f6
 
-- Reborn piece 16: getting a legacy feels like going after a superpower, not a chore. The chance is now 20% on the first close call and 20% more after each one that gives nothing: usually 2 or 3 close calls for a legacy, never more than 5 (before 5% + 5%, about 5 on average and sometimes 9 or more).
-- Each legacy has its own short wait: a close call tries for a legacy only 30 seconds after the last try for it (before 3 minutes, shared by every legacy). A try for Lumen no longer makes Submari wait, and a plain zombie hit no longer blocks anything. Being hurt again and again in the same danger is still one try. Regeneras waits 30 seconds after any close call.
-- A try that gives nothing makes the legacy stir: its picture glows in front of your eyes in its colour for about three seconds, with a heartbeat and a line, stronger each time ("Something stirs in you...", "It is waking...", "It is almost awake."). In VR it hangs in front of your eyes and the controllers pulse with the beats.
-- The tutorial's Lumen gain scene shows the stirring after the first close call, the clock shows 0:30, and its lines say so.
-- Tests: bestowal, tutorial and tutorialvr updated; all pass.
+- Reborn piece 17: every legacy but Telekinesis now has a hologram of how it is gained. Click its grey icon on the radial menu (the trigger in VR) and it plays, as Lumen's does.
+- Every scene tells the same story on the same clock: the danger, two hearts (a close call), the legacy stirring, the 30-second wait while the hearts come back, the danger again, the wake, then what the legacy does now. Submari: drowning in a pool. Glacen: powder snow and frozen hearts. Pondus: buried in falling sand, then walking out through it. Avex: a fall from a pillar (a miss kills you, as in the game; the next time it wakes in the air and flies). Kinetic Detonation: a creeper's blast, then a thrown stone that blows up. Accelix: caught by zombies while running, then gone in a streak. Novis: hemmed in a corner, then invisible. Teletras: cornered on three sides, then a teleport. Noxen: a fight in the dark, then pale night sight. Sturma: a fight in a thunderstorm, then lightning. Regeneras: the rare one that never stirs, then fast healing. Ximic: with five legacies, then learning Accelix by watching an ocelot.
+- Lumen's scene is the same; its title and lines now come from the shared ones.
+- The hologram's words now grow upward when they need more than three lines, so a long line no longer runs into the hotbar, and a long legacy name stays on one line in the title.
+- Tests: gainscenes (all 12 scenes, 3 moments each) and gainscenesvr added; tutorial updated. All pass.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
