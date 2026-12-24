@@ -248,13 +248,14 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_24_10_29 - changes in 006ad00..88de403
+26_12_24_11_18 - changes in 88de403..91b3f83
 
-- Reborn piece 14: every block a fireball's blast reaches burns a while, then turns to ash, progressively. Blocks catch from the burst outwards (nearest first), burn 2 to 4 seconds in Lumen's own flames with embers, smoke and cracks, then crumble into a cloud of ash and flakes; walls, roofs, floors, wool, stairs, slabs, glass, bricks, metal and chests (with what is in them) all burn away, logs and planks too. The natural ground chars (Charred Earth, Scorched Stone) and the fire goes no deeper into it; snow and ice melt; bedrock, wet blocks and anything the thrower may not build at do not burn.
-- Anything touching a burning block burns: mobs burn to ash, a player not holding Lumen is set alight and takes 18, items, armour stands, minecarts, boats and paintings burn away. What a burning block held up (a torch, a carpet, a flower) burns too instead of dropping.
-- New Ash block, layered like snow: the ash of what burned away settles on what is below, at most 3 layers deep.
-- New sounds made from scratch: a block catching, the crackling roar of the fire, a block crumbling to ash.
-- Tests: new blockash test; charring, bigfireball and fireball updated to wait for the fire; all pass (139 checks).
+- Reborn piece 15: the hologram tutorial. A small see-through scene in the world, at waist height in front of you, shows how a legacy is gained and how its powers are used, with a moving figure in your own skin, short lines of words on the front of its floor, a disc of light under it, and the scanlines of a hologram. It keeps its own colours with a touch of the legacy's colour. It ends by itself, when the radial menu opens again, or when you walk 12 blocks away.
+- How Lumen is gained: the figure walks into lava and drops to two hearts, steps out alive (a close call), and nothing happens yet; a 3-minute clock shows the safe time, then a second close call wakes Lumen with a burst of light, and the figure walks out with its hands alight. The lines explain the close call, the chance that grows with each miss, and the 3 safe minutes.
+- How Pyrokinesis is used: hands alight, a pig burns to ash at a touch, then the figure holds, grows a fireball and throws it at a zombie; the zombie, the planks, the poppy and the grass burn and turn to ash. How Human Fireball is used: the figure is wrapped in fire, the stamina bar drains, fire springs up where it walks and a pig touching it burns and dies.
+- The radial menu now shows every legacy: the ones not yet yours are grey icons that say how they wake (all 14). Clicking a grey Lumen (the trigger in VR) plays how it is gained; right-clicking Pyrokinesis or Human Fireball (the use button in VR) plays how it is used, without choosing it.
+- Only Lumen has scenes so far; the hologram makes no sounds yet.
+- Tests: new tutorial and tutorialvr tests; radial updated for the grey icons; all pass.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
