@@ -91,17 +91,17 @@ final class LumenScenes {
             stage.health -= 1.0F;
         });
         script.at(104, () -> me.onFire(false));
-        // the surge of power... but nothing happened; the next is likelier
-        script.at(110, () -> {
-            stage.pulse();
+        // nothing yet: Lumen stirs, faintly (piece 16); the next try is likelier
+        script.at(108, () -> {
+            stage.stir(1.0F / 3.0F);
             stage.aura = 0.35F;
         });
         script.line(110, "tutorial.lorienlegacies.gain.lumen.3");
-        // three safe minutes, the hearts coming back
+        // 30 seconds before it counts again, the hearts coming back
         script.line(160, "tutorial.lorienlegacies.gain.lumen.4");
         script.at(160, () -> me.face(RIGHT));
         script.during(164, 236, t -> {
-            stage.clock = 180.0F * (1.0F - (t - 164) / 72.0F);
+            stage.clock = 30.0F * (1.0F - (t - 164) / 72.0F);
             stage.health = Math.min(20.0F, stage.health + 0.25F);
         });
         script.at(237, () -> stage.clock = -1.0F);

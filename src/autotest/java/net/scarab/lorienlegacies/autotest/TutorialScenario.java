@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.client.LorienLegaciesClient;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
+import net.scarab.lorienlegacies.client.bestowal.Stirring;
 import net.scarab.lorienlegacies.client.tutorial.Hologram;
 import net.scarab.lorienlegacies.client.tutorial.Script;
 import net.scarab.lorienlegacies.client.tutorial.Tutorials;
@@ -113,8 +114,8 @@ final class TutorialScenario {
         step("tutorial: let go", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
         moment("into the lava", 50, "tutorial.lorienlegacies.gain.lumen.1", "tutorial_2_gain_lava");
         moment("two hearts", 84, "tutorial.lorienlegacies.gain.lumen.2", "tutorial_3_gain_two_hearts");
-        moment("nothing happened", 114, "tutorial.lorienlegacies.gain.lumen.3", "tutorial_4_gain_nothing");
-        moment("three minutes", 200, "tutorial.lorienlegacies.gain.lumen.4", "tutorial_5_gain_three_minutes");
+        moment("it stirs", 124, "tutorial.lorienlegacies.gain.lumen.3", "tutorial_4_gain_stirs");
+        moment("thirty seconds", 200, "tutorial.lorienlegacies.gain.lumen.4", "tutorial_5_gain_thirty_seconds");
         moment("lava again", 290, "tutorial.lorienlegacies.gain.lumen.4", "tutorial_6_gain_lava_again");
         moment("Lumen wakes", 318, "tutorial.lorienlegacies.gain.lumen.5", "tutorial_7_gain_wakes");
         moment("the hand burns", 350, "tutorial.lorienlegacies.gain.lumen.5", "tutorial_8_gain_hand");
@@ -230,5 +231,13 @@ final class TutorialScenario {
             Hologram.stop();
         });
         waitUntil("tutorialvr: ended", 60, mc -> !Hologram.showing());
+        // a legacy stirring after a close call (piece 16) hangs in front of the eyes too
+        step("tutorialvr: before the stirring", 5, mc -> VrScenario.eyeShot(mc, "tutorial_vr_6b_before_stirring"));
+        step("tutorialvr: Lumen stirs", 5, mc -> Stirring.start(Legacy.LUMEN, 3));
+        step("tutorialvr: stirring, in the eye", 17, mc -> {
+            check("a stirring shows in VR (" + Stirring.showing() + ")", Stirring.showing() == Legacy.LUMEN);
+            VrScenario.eyeShot(mc, "tutorial_vr_7_stirring");
+        });
+        waitUntil("tutorialvr: the stirring gone", 80, mc -> Stirring.showing() == null);
     }
 }

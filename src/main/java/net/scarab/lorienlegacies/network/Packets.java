@@ -53,6 +53,25 @@ public final class Packets {
         }
     }
 
+    /**
+     * Server to client: a close call tried for a legacy and gave nothing yet; it stirs (piece 16). {@code stage} is
+     * the tries that gave nothing since the last new legacy, 1 and up: the stirring grows with it.
+     */
+    public record Stir(String legacy, int stage) implements FabricPacket {
+        public static final PacketType<Stir> TYPE = PacketType.create(id("stir"), buf -> new Stir(buf.readUtf(64), buf.readVarInt()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeUtf(legacy, 64);
+            buf.writeVarInt(stage);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
     /** Client to server: the player chose an ability on the radial menu (by its id). */
     public record Choose(String ability) implements FabricPacket {
         public static final PacketType<Choose> TYPE = PacketType.create(id("choose"), buf -> new Choose(buf.readUtf(64)));

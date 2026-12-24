@@ -1,5 +1,6 @@
 package net.scarab.lorienlegacies.bestowal;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ import net.scarab.lorienlegacies.ability.Pondus;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Legacy;
+import net.scarab.lorienlegacies.network.Packets;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -36,19 +38,20 @@ import java.util.function.DoubleSupplier;
  * How a player gains legacies (REBORN_PLAN.md, piece 12): never from stress, only from a close call, and what
  * nearly killed you decides which legacy it may be. Server side only.
  *
- * <p>A close call is real damage that leaves you alive at 2 hearts or less, or a fall that would kill you. It
- * rolls only after 3 safe minutes, and only one that fits a situation rolls for a legacy (any close call gets
- * Regeneras' own small roll); the chance is hidden and grows with every such roll that gave nothing. At the cap
- * (5 legacies, Telekinesis and Ximic not counted) the roll gives Ximic instead, and with Ximic there is no cap.
+ * <p>A close call is real damage that leaves you alive at 2 hearts or less, or a fall that would kill you. One that
+ * fits a situation tries for that situation's legacy, if you have not tried for it in the last 30 seconds (each
+ * legacy has its own wait, piece 16); any close call gets Regeneras' own small roll. The chance is shared and grows
+ * with every try that gave nothing, and such a try makes the legacy stir on the player's screen, stronger each time.
+ * At the cap (5 legacies, Telekinesis and Ximic not counted) a try is for Ximic instead, and with Ximic there is no cap.
  */
 public final class Bestowal {
     /** Health at or below this after real damage is a close call: 2 hearts, as in the old mod. */
     public static final float CLOSE_CALL_HEALTH = 4.0F;
-    /** A close call rolls only after this long without one: 3 minutes. */
-    public static final long SAFE_TICKS = 20L * 60 * 3;
-    /** The chance on the first close call, and what each close call that gave nothing adds. */
-    public static final double FIRST_CHANCE = 0.05;
-    public static final double CHANCE_STEP = 0.05;
+    /** A close call tries for a legacy only this long after the last try for it (each legacy its own): 30 seconds. */
+    public static final long SAFE_TICKS = 20L * 30;
+    /** The chance on the first try, and what each try that gave nothing adds: never more than 5 tries. */
+    public static final double FIRST_CHANCE = 0.20;
+    public static final double CHANCE_STEP = 0.20;
     /** Regeneras, "nearly dying from anything": its own roll on a close call that gave nothing else. */
     public static final double REGENERAS_CHANCE = 0.01;
     /** Legacies a player can have without Ximic (Telekinesis and Ximic do not count). */
@@ -105,38 +108,60 @@ public final class Bestowal {
     static void closeCall(ServerPlayer player, Set<Legacy> situation) {
         LegacyData data = Legacies.data(player);
         long now = player.serverLevel().getGameTime();
-        boolean safe = now - data.lastCloseCall() >= SAFE_TICKS;
-        data.setLastCloseCall(now);
-        if (!safe) {
-            return; // still in the same danger: no new roll, and the safe minutes start again
-        }
         boolean cap = atCap(data);
-        List<Legacy> open = new ArrayList<>();
-        for (Legacy legacy : situation) {
-            if (!data.has(legacy)) {
-                open.add(legacy);
+        // what this close call tries for: at the cap any situation tries for Ximic; below it, each fitting legacy
+        // you do not have yet
+        List<Legacy> tried = new ArrayList<>();
+        if (cap) {
+            if (!situation.isEmpty()) {
+                tried.add(Legacy.XIMIC);
+            }
+        } else {
+            for (Legacy legacy : situation) {
+                if (!data.has(legacy)) {
+                    tried.add(legacy);
+                }
             }
         }
-        // only a close call with something to give rolls the growing chance: at the cap any situation (Ximic),
-        // below it a situation whose legacy you do not have yet
-        boolean rolls = cap ? !situation.isEmpty() : !open.isEmpty();
+        // a legacy tried for in the last 30 seconds is still the same danger: no roll for it, and its wait starts again
+        List<Legacy> ready = new ArrayList<>();
+        for (Legacy legacy : tried) {
+            if (now - data.lastTry(legacy) >= SAFE_TICKS) {
+                ready.add(legacy);
+            }
+            data.setLastTry(legacy, now);
+        }
+        // Regeneras ("nearly dying from anything") waits after every close call, so being hit at two hearts again
+        // and again cannot roll it every second
+        boolean quiet = now - data.lastTry(Legacy.REGENERAS) >= SAFE_TICKS;
+        data.setLastTry(Legacy.REGENERAS, now);
+
         Legacy gained = null;
-        if (rolls && dice.getAsDouble() < chance(data)) {
-            gained = cap ? Legacy.XIMIC : open.get(Math.min(open.size() - 1, (int) (dice.getAsDouble() * open.size())));
-        } else if (!cap && !data.has(Legacy.REGENERAS) && dice.getAsDouble() < REGENERAS_CHANCE) {
+        Legacy stirred = null;
+        if (!ready.isEmpty()) {
+            Legacy pick = ready.get(Math.min(ready.size() - 1, (int) (dice.getAsDouble() * ready.size())));
+            if (dice.getAsDouble() < chance(data)) {
+                gained = pick;
+            } else {
+                stirred = pick;
+            }
+        }
+        if (gained == null && quiet && !cap && !data.has(Legacy.REGENERAS) && dice.getAsDouble() < REGENERAS_CHANCE) {
             gained = Legacy.REGENERAS;
         }
-        if (gained == null) {
-            if (rolls) {
-                data.setCloseCallMisses(data.closeCallMisses() + 1);
-            }
+        if (gained != null) {
+            data.add(gained);
+            data.setCloseCallMisses(0);
+            data.forgetSightings(gained);
+            player.sendSystemMessage(Component.translatable("bestowal.lorienlegacies.bestowed", gained.displayName()));
+        } else if (stirred != null) {
+            // nothing yet, but the next try is likelier: the legacy stirs, stronger each time (piece 16)
+            data.setCloseCallMisses(data.closeCallMisses() + 1);
+            ServerPlayNetworking.send(player, new Packets.Stir(stirred.id, data.closeCallMisses()));
+        } else if (tried.isEmpty() && quiet) {
+            // a plain close call, which could only have given Regeneras
             player.sendSystemMessage(Component.translatable("bestowal.lorienlegacies.surge"));
-            return;
         }
-        data.add(gained);
-        data.setCloseCallMisses(0);
-        data.forgetSightings(gained);
-        player.sendSystemMessage(Component.translatable("bestowal.lorienlegacies.bestowed", gained.displayName()));
     }
 
     /** The chance the next close call that fits a situation gives a legacy (hidden; the op command shows it). */

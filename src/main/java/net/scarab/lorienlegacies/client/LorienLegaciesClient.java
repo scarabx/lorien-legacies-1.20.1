@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.server.packs.PackType;
+import net.scarab.lorienlegacies.client.bestowal.Stirring;
 import net.scarab.lorienlegacies.client.tutorial.Hologram;
 import net.scarab.lorienlegacies.client.fire.LumenClient;
 import net.scarab.lorienlegacies.client.hand.HandEffects;
@@ -48,10 +49,12 @@ public class LorienLegaciesClient implements ClientModInitializer {
             StaminaHud.tick(mc);
             LumenClient.tick(mc);
             Hologram.tick(mc);
+            Stirring.tick(mc);
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
             StaminaHud.render(graphics);
             RadialMenu.render(graphics);
+            Stirring.render(graphics, tickDelta);
         });
 
         EntityRendererRegistry.register(ModContent.ICEBALL_PROJECTILE, ThrownItemRenderer::new);
@@ -61,7 +64,13 @@ public class LorienLegaciesClient implements ClientModInitializer {
         // the tutorial's hologram over the world (piece 15); then, in VR, what is on the hands and the menu in front of you
         Hologram.init();
         WorldRenderEvents.LAST.register(Hologram::render);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Hologram.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            Hologram.clear();
+            Stirring.clear();
+        });
+        // a legacy stirring after a close call that gave nothing yet (piece 16)
+        Stirring.init();
+        WorldRenderEvents.LAST.register(Stirring::renderInVr);
         WorldRenderEvents.LAST.register(HandEffects::drawInVr);
         WorldRenderEvents.LAST.register(RadialMenu::renderInVr);
     }

@@ -1495,6 +1495,60 @@ eye. "radial" checks the grey icons too.
 - A right-click on Pyrokinesis or Human Fireball in the menu plays its scene (before, a right-click did nothing).
   In VR the use button on the menu does the same (before, it was swallowed).
 
+### Piece 16 (the user, 24 Dec 2026): getting a legacy feels like going after a superpower, not a chore
+
+After a few minutes with piece 12, the user: "I've played the game for a few minutes and already felt that the power
+system is too hard or too unforgiving or too grindy ... does every power have a 3-minute cooldown? And is it
+universal? ... that sounds very irritating like what to do during that 3 Min". Then: "I'm worried that this is gonna
+feel like a chore and not like I'm going after a superpower." Claude's explanation: the 3 minutes locked nothing,
+but they were one wait shared by every legacy, every close call (even one that could give nothing, such as a plain
+zombie hit) started them again, and a hidden 5% + 5% meant about 5 near-deaths for one legacy (9 or more for one
+player in ten), each one a failed try that said only "You felt a surge of power... but nothing happened". Claude
+proposed four changes; the user: "Build all four". On the wait: "But is 30 seconds not too short? Should it be rather
+1 minute" (Claude: 30 seconds is enough, since the wait only keeps one danger from counting many times, and being hurt
+again and again in it starts the wait again whatever its length; it is one number to change after playtesting).
+Then: "And shouldn't we also make the waiting time per legacy? ... the lumen wait can make it more unforgiving to
+wait for another legacy" (Claude agreed: one wait for each legacy).
+
+**Decided:**
+1. **Fewer tries:** the chance is 20% on the first close call and 20% more after each one that gave nothing (20, 40,
+   60, 80, 100%): usually 2 or 3 close calls, never more than 5. Still one chance shared by every legacy, back to
+   20% after a new legacy.
+2. **A short wait, one for each legacy:** a close call tries for a legacy only when you have not tried for that
+   legacy in the last **30 seconds**. A try for Lumen makes only Lumen wait: you can try for Submari at once. Only a
+   close call that could give that legacy starts its wait again (being hurt again and again in the same lava is one
+   try); a plain zombie hit no longer blocks anything. At the cap Ximic has its own wait. Regeneras ("nearly dying
+   from anything", its own 1%) waits 30 seconds after any close call, so standing at two hearts while being hit
+   cannot roll it every second.
+3. **You feel it getting closer:** a try that gives nothing makes the legacy stir, stronger each time, as powers
+   first show in the books: its picture glows in front of your eyes in its colour for about three seconds, with a
+   heartbeat (one beat, then two, then three) and a line under it: "Something stirs in you...", then "It is
+   waking...", then "It is almost awake." It replaces the "surge of power... but nothing happened" message for a
+   try; a plain close call (one that could only give Regeneras) keeps that message. If the close call fitted
+   several legacies, one of them stirs. In VR it hangs in front of your eyes the same way, and the controllers
+   pulse with the heartbeat.
+4. **The tutorial shows the same:** Lumen's gain scene: after the first close call Lumen's picture flickers faintly
+   over the figure with the first line; the clock shows 0:30; the second close call wakes it. Its lines 3 and 4
+   become "If it does not wake, it stirs: the next close call is likelier." and "Close calls count 30 seconds
+   apart. Heal, then face it again."
+
+**Built (24 Dec 2026):** `bestowal/Bestowal.java` (the numbers, the waits; each legacy's last try is saved in
+`LegacyData` as `lastTries`; the old shared `lastCloseCall` is dropped on loading), `Packets.Stir` and
+`client/bestowal/Stirring.java` (on the screen over the crosshair; in VR on a panel in front of the eyes, fog
+switched off while it draws so it shows in lava and under water; the heartbeat is the game's own warden heartbeat),
+and the tutorial's `Stage.stir`.
+
+**Tests:** "bestowal" (the 20% steps; 5 seconds later no roll and the wait starts again; a try for Submari leaves
+Lumen free; a plain close call starts no legacy's wait; Regeneras waits after any close call; 100% after 4 misses;
+Submari and then Lumen stirring on the screen with the right lines; saved and loaded, and an older save), "tutorial"
+(the new lines and the 0:30 clock) and "tutorialvr" (the stirring in front of the eyes in VR).
+
+**Differences for the playtest:**
+- A legacy usually wakes after 2 or 3 close calls (before about 5), never more than 5.
+- 30 seconds between tries for the same legacy (before 3 minutes for all of them together).
+- A failed try shows the legacy stirring instead of the chat message "You felt a surge of power... but nothing
+  happened" (a plain close call still gets that message).
+
 
 ## New features
 

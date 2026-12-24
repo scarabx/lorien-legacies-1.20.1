@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.scarab.lorienlegacies.bestowal.Bestowal;
 import net.scarab.lorienlegacies.bestowal.Watching;
+import net.scarab.lorienlegacies.client.bestowal.Stirring;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
@@ -41,7 +42,8 @@ import java.util.Set;
 import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 
 /**
- * Bestowal (piece 12): close calls instead of stress, the growing chance, the 3 safe minutes, the situations,
+ * Bestowal (pieces 12 and 16): close calls instead of stress, the growing chance, each legacy's 30 second wait, the
+ * stirring on the screen, the situations,
  * the cap and Ximic, a fall that would kill you (and one into water that would not), and Ximic learning by
  * watching creatures. The dice are set by the test (0 is lucky, 0.99 unlucky).
  */
@@ -53,7 +55,12 @@ final class BestowalScenario {
     }
 
     private static void unlock(LegacyData data) {
-        data.setLastCloseCall(LegacyData.NEVER);
+        data.clearTries();
+    }
+
+    /** No close call happened: every close call starts Regeneras' wait. */
+    private static boolean noCloseCall(LegacyData data) {
+        return data.lastTry(Legacy.REGENERAS) == LegacyData.NEVER;
     }
 
     /** Puts the player at {@code health}, then hurts them (no hit window in the way). */
@@ -113,33 +120,77 @@ final class BestowalScenario {
 
             dice = 0.0;
             hurt(player, level.damageSources().drown(), 2.0F, 20.0F);
-            check("damage that leaves 9 hearts is no close call", data.lastCloseCall() == LegacyData.NEVER && !data.has(Legacy.SUBMARI));
+            check("damage that leaves 9 hearts is no close call", noCloseCall(data) && !data.has(Legacy.SUBMARI));
 
             dice = 0.99;
             hurt(player, level.damageSources().drown(), 3.0F, 6.0F);
-            check("drowning down to 1.5 hearts is a close call (" + player.getHealth() + " HP)", data.lastCloseCall() == now);
+            check("drowning down to 1.5 hearts is a close call, a try for Submari (" + player.getHealth() + " HP)",
+                    data.lastTry(Legacy.SUBMARI) == now);
             check("unlucky: no legacy, one miss (" + data.closeCallMisses() + ")", !data.has(Legacy.SUBMARI) && data.closeCallMisses() == 1);
-            check("the chance grew from 5% to 10% (" + fmt(Bestowal.chance(data)) + ")", Math.abs(Bestowal.chance(data) - 0.10) < 1e-9);
-
+            check("the chance grew from 20% to 40% (" + fmt(Bestowal.chance(data)) + ")", Math.abs(Bestowal.chance(data) - 0.40) < 1e-9);
+        }));
+        step("bestowal: Submari stirs", 3, mc -> {
+            check("Submari stirs on the screen, faintly (" + Stirring.showing() + ", " + Stirring.stage() + ")",
+                    Stirring.showing() == Legacy.SUBMARI && Stirring.stage() == 1);
+            check("\"" + Stirring.line().getString() + "\"", Stirring.line().getString().equals("Something stirs in you..."));
+        });
+        step("bestowal: Submari stirring", 12, mc -> screenshot(mc, "bestowal_stir_1"));
+        step("bestowal: each legacy waits", 2, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            long now = level.getGameTime();
             dice = 0.0;
-            data.setLastCloseCall(now - 100);
+            data.setLastTry(Legacy.SUBMARI, now - 100);
             hurt(player, level.damageSources().drown(), 3.0F, 6.0F);
-            check("5 seconds later, still in danger: no roll, even when lucky", !data.has(Legacy.SUBMARI) && data.closeCallMisses() == 1);
-            check("and the 3 safe minutes start again", data.lastCloseCall() == now);
-
-            data.setLastCloseCall(now - Bestowal.SAFE_TICKS);
+            check("5 seconds later, still in danger: no roll for Submari, even when lucky",
+                    !data.has(Legacy.SUBMARI) && data.closeCallMisses() == 1);
+            check("and its 30 seconds start again", data.lastTry(Legacy.SUBMARI) == now);
+            dice = 0.99;
+            hurt(player, level.damageSources().inFire(), 3.0F, 6.0F);
+            check("a try for Submari does not make Lumen wait: burning at once tries for Lumen ("
+                    + data.closeCallMisses() + " misses)", data.lastTry(Legacy.LUMEN) == now && data.closeCallMisses() == 2);
+            check("the chance is 60% (" + fmt(Bestowal.chance(data)) + ")", Math.abs(Bestowal.chance(data) - 0.60) < 1e-9);
+        }));
+        step("bestowal: Lumen stirs", 3, mc -> {
+            check("Lumen stirs, stronger (" + Stirring.showing() + ", " + Stirring.stage() + ")",
+                    Stirring.showing() == Legacy.LUMEN && Stirring.stage() == 2);
+            check("\"" + Stirring.line().getString() + "\"", Stirring.line().getString().equals("It is waking..."));
+        });
+        step("bestowal: Lumen stirring", 14, mc -> {
+            screenshot(mc, "bestowal_stir_2");
+            Stirring.start(Legacy.LUMEN, 4);
+            check("the third time and after: \"" + Stirring.line().getString() + "\"",
+                    Stirring.line().getString().equals("It is almost awake."));
+        });
+        step("bestowal: almost awake", 30, mc -> screenshot(mc, "bestowal_stir_3"));
+        step("bestowal: more close calls", 2, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            long now = level.getGameTime();
+            dice = 0.0;
+            data.setLastTry(Legacy.SUBMARI, now - Bestowal.SAFE_TICKS);
             hurt(player, level.damageSources().drown(), 3.0F, 6.0F);
-            check("after 3 safe minutes, drowning gives Submari", data.has(Legacy.SUBMARI));
-            check("and the chance is back to 5% (" + fmt(Bestowal.chance(data)) + ")", data.closeCallMisses() == 0);
+            check("after 30 seconds, drowning gives Submari", data.has(Legacy.SUBMARI));
+            check("and the chance is back to 20% (" + fmt(Bestowal.chance(data)) + ")", data.closeCallMisses() == 0
+                    && Math.abs(Bestowal.chance(data) - 0.20) < 1e-9);
+            data.setCloseCallMisses(4);
+            check("never more than 5 tries: after 4 misses the chance is 100%", Bestowal.chance(data) >= 1.0);
+            data.setCloseCallMisses(0);
 
             dice = 0.5;
             unlock(data);
             hurt(player, level.damageSources().generic(), 3.0F, 6.0F);
-            check("a plain close call (no situation) does not raise the chance", data.closeCallMisses() == 0 && data.lastCloseCall() == now);
+            check("a plain close call (no situation) does not raise the chance", data.closeCallMisses() == 0
+                    && data.lastTry(Legacy.REGENERAS) == now);
+            check("and starts no legacy's wait", data.lastTry(Legacy.LUMEN) == LegacyData.NEVER);
+            dice = 0.99;
+            hurt(player, level.damageSources().inFire(), 3.0F, 6.0F);
+            check("so burning right after it still tries for Lumen", data.lastTry(Legacy.LUMEN) == now && data.closeCallMisses() == 1);
             dice = 0.0;
+            hurt(player, level.damageSources().generic(), 3.0F, 6.0F);
+            check("Regeneras waits 30 seconds after any close call", !data.has(Legacy.REGENERAS));
             unlock(data);
             hurt(player, level.damageSources().generic(), 3.0F, 6.0F);
             check("a plain close call can give Regeneras (its own 1%)", data.has(Legacy.REGENERAS));
+            data.setCloseCallMisses(0);
 
             unlock(data);
             hurt(player, level.damageSources().inFire(), 3.0F, 6.0F);
@@ -169,7 +220,7 @@ final class BestowalScenario {
             unlock(data);
             hurt(player, level.damageSources().mobAttack(zombie), 3.0F, 3.0F);
             check("a hit Impenetrable Skin stops is no close call (" + player.getHealth() + " HP)",
-                    data.lastCloseCall() == LegacyData.NEVER && player.getHealth() == 3.0F);
+                    noCloseCall(data) && player.getHealth() == 3.0F);
             data.setOn(Ability.PONDUS_SKIN, false);
 
             unlock(data);
@@ -237,7 +288,7 @@ final class BestowalScenario {
         waitUntil("bestowal: into the water", 200, mc -> mc.player.getY() < origin.getY() + 1 && mc.player.isInWater());
         step("bestowal: in the water", 5, mc -> server(mc, (level, player) -> {
             LegacyData data = Legacies.data(player);
-            check("a 40 block fall into water is no close call", data.lastCloseCall() == LegacyData.NEVER && !data.has(Legacy.AVEX));
+            check("a 40 block fall into water is no close call", noCloseCall(data) && !data.has(Legacy.AVEX));
             check("and did not hurt (" + player.getHealth() + " HP)", player.getHealth() == player.getMaxHealth());
             teleport(player, 0, 40, 0);
         }));
@@ -341,17 +392,20 @@ final class BestowalScenario {
             LegacyData data = Legacies.data(player);
             check("an ocelot ran from you: a sighting of Accelix", data.sightings(Legacy.ACCELIX) == 1);
             data.setCloseCallMisses(3);
-            data.setLastCloseCall(level.getGameTime() - 50);
+            data.setLastTry(Legacy.LUMEN, level.getGameTime() - 50);
             LegacyData copy = new LegacyData();
             copy.load(data.save());
-            check("saved and loaded: the misses, the last close call and the sightings",
-                    copy.closeCallMisses() == 3 && copy.lastCloseCall() == data.lastCloseCall()
+            check("saved and loaded: the misses, each legacy's last try and the sightings",
+                    copy.closeCallMisses() == 3 && copy.lastTry(Legacy.LUMEN) == data.lastTry(Legacy.LUMEN)
                             && copy.sightings(Legacy.NOVIS) == 1 && copy.sightings(Legacy.NOXEN) == 1
                             && copy.lastSighting(Legacy.NOVIS) == data.lastSighting(Legacy.NOVIS));
             LegacyData fresh = new LegacyData();
-            fresh.load(new CompoundTag());
-            check("an older save without them: no misses, never a close call", fresh.closeCallMisses() == 0
-                    && fresh.lastCloseCall() == LegacyData.NEVER && fresh.sightings(Legacy.NOVIS) == 0);
+            CompoundTag older = new CompoundTag();
+            older.putLong("lastCloseCall", level.getGameTime() - 10); // piece 12's one shared wait
+            fresh.load(older);
+            check("an older save: no misses, no legacy waiting (the shared wait is dropped)", fresh.closeCallMisses() == 0
+                    && fresh.lastTry(Legacy.LUMEN) == LegacyData.NEVER && fresh.lastTry(Legacy.REGENERAS) == LegacyData.NEVER
+                    && fresh.sightings(Legacy.NOVIS) == 0);
             clearSpawned();
             Bestowal.dice = Bestowal.FAIR;
             player.setHealth(player.getMaxHealth());

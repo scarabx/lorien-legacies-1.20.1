@@ -79,7 +79,8 @@ public final class Stage {
     float aura;
     private float auraShown;
     private float auraShownO;
-    private int pulseAt = -1000;
+    private int stirAt = -1000;
+    private float stirStrength;
     private int burstAt = -1000;
     /** A clock over the figure counting down (seconds left; below 0, none), and the stamina bar (0 to 1; below 0, none). */
     float clock = -1.0F;
@@ -136,9 +137,30 @@ public final class Stage {
 
     // ================================================================== what happens
 
-    /** A pale ring of light round the figure: a surge of power, but nothing happened. */
-    void pulse() {
-        pulseAt = time;
+    /**
+     * The legacy stirs (piece 16): a close call that gave nothing yet. Its picture glows faintly over the figure, in
+     * its colour, swelling with a heartbeat, as it does in front of your eyes in the game; {@code strength} 0 to 1.
+     */
+    void stir(float strength) {
+        stirAt = time;
+        stirStrength = strength;
+    }
+
+    /** How long a stirring shows (ticks), and when its beats come. */
+    static final int STIR_TICKS = 50;
+    private static final int STIR_BEAT_GAP = 14;
+
+    /** The stirring's swell, up at each beat (one beat for each third of its strength) and dying away. */
+    private float stirPulse(float t) {
+        float p = 0.0F;
+        int beats = Math.max(1, Math.round(stirStrength * 3.0F));
+        for (int i = 0; i < beats; i++) {
+            float since = t - stirAt - 2 - i * STIR_BEAT_GAP;
+            if (since >= 0.0F) {
+                p += (float) Math.exp(-since / 4.0F);
+            }
+        }
+        return Math.min(p, 1.5F);
     }
 
     /** The legacy wakes: a burst of its colour round the figure, sparks, its picture rising over it. */
@@ -353,10 +375,12 @@ public final class Stage {
             if (aura > 0.01F) {
                 glow(fx, pose, c, up, 3.4F, aura * r, aura * g, aura * b);
             }
-            float pulse = (t - pulseAt) / 22.0F;
-            if (pulse >= 0.0F && pulse < 1.0F) {
-                float k = (1.0F - pulse) * (1.0F - pulse);
-                glow(fx, pose, c, up, 1.8F + 3.6F * pulse, 0.8F * k, 0.85F * k, 0.9F * k);
+            float stir = (t - stirAt) / STIR_TICKS;
+            if (stir >= 0.0F && stir < 1.0F) {
+                float k = Math.min(1.0F, stir / 0.12F) * Math.min(1.0F, (1.0F - stir) / 0.4F) * (0.3F + 0.5F * stirStrength)
+                        * (0.6F + 0.6F * stirPulse(t));
+                Vector3f over = place.toCamera(figure.centre(partial).add(0.0F, 2.6F, 0.0F));
+                glow(fx, pose, over, up, 2.6F * (1.0F + 0.25F * stirPulse(t)), k * r, k * g, k * b);
             }
             float burst = (t - burstAt) / 40.0F;
             if (burst >= 0.0F && burst < 1.0F) {
@@ -408,6 +432,12 @@ public final class Stage {
                 float alpha = Math.min(1.0F, k / 0.15F) * Math.min(1.0F, (1.0F - k) / 0.3F);
                 billboardTexture(world, place, buffers, picture.texture, new Vector3f(over).add(0.0F, 0.3F + 0.4F * k, 0.0F),
                         0.9F * Hologram.SCALE, alpha);
+            }
+            float stir = (t - stirAt) / STIR_TICKS;
+            if (stir >= 0.0F && stir < 1.0F) {
+                float k = Math.min(1.0F, stir / 0.12F) * Math.min(1.0F, (1.0F - stir) / 0.4F) * (0.4F + 0.6F * stirStrength);
+                billboardTexture(world, place, buffers, legacy.icon(), new Vector3f(over).add(0.0F, 0.5F, 0.0F),
+                        0.8F * Hologram.SCALE * (1.0F + 0.08F * stirPulse(t)), k);
             }
             float rise = (t - burstAt) / 60.0F;
             if (rise >= 0.0F && rise < 1.0F) {

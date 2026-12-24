@@ -43,8 +43,8 @@ public final class LegacyData {
     private boolean exhausted;
     /** Bestowal (piece 12): close calls since the last new legacy that gave nothing. */
     private int closeCallMisses;
-    /** Bestowal: game time of the last close call, rolled or not. */
-    private long lastCloseCall = NEVER;
+    /** Bestowal (piece 16): game time of the last try for each legacy, rolled or not (a legacy's own 30 second wait). */
+    private final Map<String, Long> lastTries = new HashMap<>();
     /** Ximic: sightings of each legacy not learned yet, and when the last one counted. */
     private final Map<String, Integer> sightings = new HashMap<>();
     private final Map<String, Long> lastSightings = new HashMap<>();
@@ -177,12 +177,18 @@ public final class LegacyData {
         closeCallMisses = Math.max(0, value);
     }
 
-    public long lastCloseCall() {
-        return lastCloseCall;
+    /** When this legacy was last tried for by a close call ({@link #NEVER} if never). */
+    public long lastTry(Legacy legacy) {
+        return lastTries.getOrDefault(legacy.id, NEVER);
     }
 
-    public void setLastCloseCall(long time) {
-        lastCloseCall = time;
+    public void setLastTry(Legacy legacy, long time) {
+        lastTries.put(legacy.id, time);
+    }
+
+    /** Forgets every legacy's wait (tests, and the op command). */
+    public void clearTries() {
+        lastTries.clear();
     }
 
     public int sightings(Legacy legacy) {
@@ -218,7 +224,9 @@ public final class LegacyData {
         tag.putFloat("stamina", stamina);
         tag.putBoolean("exhausted", exhausted);
         tag.putInt("closeCallMisses", closeCallMisses);
-        tag.putLong("lastCloseCall", lastCloseCall);
+        CompoundTag tries = new CompoundTag();
+        lastTries.forEach(tries::putLong);
+        tag.put("lastTries", tries);
         CompoundTag seen = new CompoundTag();
         sightings.forEach(seen::putInt);
         tag.put("sightings", seen);
@@ -249,7 +257,12 @@ public final class LegacyData {
         exhausted = tag.getBoolean("exhausted");
         // bestowal (added 23 Dec 2026 to format 1: a tag without them simply has none yet)
         closeCallMisses = tag.getInt("closeCallMisses");
-        lastCloseCall = tag.contains("lastCloseCall", Tag.TAG_LONG) ? tag.getLong("lastCloseCall") : NEVER;
+        // piece 16 (24 Dec 2026): one wait for each legacy; the one shared "lastCloseCall" before it is simply dropped
+        lastTries.clear();
+        CompoundTag tries = tag.getCompound("lastTries");
+        for (String id : tries.getAllKeys()) {
+            lastTries.put(id, tries.getLong(id));
+        }
         sightings.clear();
         lastSightings.clear();
         CompoundTag seen = tag.getCompound("sightings");
