@@ -260,12 +260,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_24_12_57 - changes in a21f3f6..6531bf3
+26_12_24_17_13 - changes in 6531bf3..389e54a
 
-- Reborn piece 18: a usage hologram for every ability (right-click it on the radial menu, or the use button in VR); all 20 besides Lumen's two are new.
-- Hologram controls: while a hologram plays, a bar at the top of the screen with back 5 s, pause/play, forward 5 s, a speed slider (0.25x to 2x) and close; keys too (space, arrows). Escape or close ends the hologram.
-- The gain holograms play at three quarters of their old pace.
-- Accelix's gain hologram: at the edge of the scene the figure keeps running on the spot while the zombies hit it.
+- Avex: while flying (creative-style or superman flight) blocks break as fast as standing on the ground; vanilla's 5x slower off-the-ground mining no longer applies. Falling, jumping and flying without Avex keep it.
+- Autotest: AvexMiningScenario ("avexmining").
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
