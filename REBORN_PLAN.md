@@ -1614,6 +1614,76 @@ Differences for the playtest: none in how legacies are gained (the scenes only s
 its title is now the shared "How Lumen is gained". To check: the Avex scene shows the figure dying, because that is
 how the game has it (a missed roll on a fall that would kill you is a death); say if Avex should save you anyway.
 
+
+### Piece 18 (the user, 24 Dec 2026): a hologram of how every ability is used
+
+After piece 17 Claude wrongly said "we agreed" the usage holograms would wait for each ability's overhaul; it had
+only been Claude's advice, and the user's "Yes" was to the gain scenes. The user: "yes add usage holograms to all is
+it easy to change later" (yes: each is one short script on the shared stage; an overhaul rewrites only its script).
+Asked whether usage holograms spoil the powers: they play only from an ability on the menu, and a legacy's abilities
+are on the menu only once it is yours, so you see how to use a power only when you have it. The gain scenes' last
+seconds show a glimpse of the power (piece 17); the user asked if that is fine, Claude said yes (what the power is,
+not how to use it, and it gives the chase a goal), so it stays.
+
+**Every ability has its usage hologram**: right-click it on the menu (the use button in VR), as for Lumen's two.
+Each says how it is chosen (always on / switch it on / choose it for left or right click / use it on the menu), shows
+it working as the game has it, and says what it costs. True to the game now:
+- **Superspeed:** sprint and you run with superspeed; sprint in water and you swim like a dolphin; drains while you
+  run fast.
+- **Flight:** double-tap jump to fly; sprint while flying for superman flight; drains while flying.
+- **Night Vision:** always on: in the dark you see as by day; free, even exhausted; it can be switched off.
+- **Regeneration:** hurt, you heal fast; each heart healed costs stamina; exhausted, it stops.
+- **Water Breathing:** under water you never drown; free, even exhausted.
+- **Iceball:** left click throws an iceball; what it hits is held frozen for a few seconds; 6 a throw.
+- **Icicles:** switched on, every hit raises icicles under what you hit, hurting it and holding it; 5 a hit.
+- **Ice Hands:** switched on, every hit freezes what you hit solid, shaking with cold, unable to move for over a
+  minute; 3 a hit.
+- **Freeze Water:** switched on, water under you and water you look at turns to ice: walk across it.
+- **Charge:** switched on, holding cobblestone, dirt, sand or gravel, one block is charged into an explosive;
+  right-click throws it; it blows up where it lands, even on a near miss; 8 a charge.
+- **Invisibility:** switched on, you vanish and monsters lose track of you; drains, faster while you move.
+- **Impenetrable Skin:** switched on, almost nothing hurts you, arrows bounce off, and you hit as with Strength V;
+  drains, more for every hit it stops.
+- **Intangibility:** switched on, you pass through blocks, monsters and arrows and nothing hurts you; twice the
+  drain inside blocks.
+- **Lightning:** left click strikes the creature you look at, up to 10 blocks off; 12 a strike.
+- **Weather:** used on the menu, the weather takes a step: clear to rain, rain to thunder, thunder to clear; 30 a
+  step.
+- **Push / Pull:** right click throws every creature and item around you away / pulls them in; heavier costs more.
+- **Move:** switched on, the nearest creature or item floats in front of you and follows your look; switch it off
+  to let go; drains by weight.
+- **Deflect:** right click: for one second almost nothing hurts you and arrows bounce off; 4 a deflect.
+- **Teleport:** right click the block you look at, up to 10 blocks off, and you stand on it; further costs more.
+
+**The hologram's speed and controls** (the user, 24 Dec 2026: "For hologram tutorials for how to get it is too fast.
+Make it slower and make it also possible to change the speed faster and slower of a slider when it appears, the
+hologram, and also make it possible to rewind and forward and pause."):
+- The gain scenes play at three quarters of their old pace (a third longer); the use scenes at their own.
+- While a hologram plays, its controls are a bar at the top of the screen: back 5 seconds, pause / play, forward 5
+  seconds, a speed slider (0.25x to 2x of the scene's pace; the chosen speed stays for the next hologram until the
+  game is restarted) and close, with a line under it of how far the scene is. Keys as well: space pauses, the left and
+  right arrows go back and forward, up and down change the speed. The game goes on behind it, unpaused.
+- Escape or close ends the hologram; the bar goes by itself when the hologram ends. In VR the bar is a screen like the
+  game's own, pointed at and clicked with the controller (Vivecraft's laser pointer).
+
+**Accelix's gain scene** (the user, 24 Dec 2026: "you run while zombies hit you and reach end of hologram area and
+stop running change that either when reaching end you keep running in place or make entire hologram animation tutorial
+you running in place you decide"): at the edge it keeps running on the spot, dust at its heels, while the zombies hit
+it from behind, then turns to fight them off. Claude chose this over the whole scene on the spot, as the escape at its
+end runs across the scene.
+
+**Differences to check in playtesting:**
+- The controls are a screen, so while a hologram plays the mouse is free and you do not walk or look round; the radial
+  menu does not open over it (before, opening the menu ended the hologram; now Escape or close does).
+- Each usage scene is a first version, to be rewritten with its ability's overhaul.
+
+**Built:** `client/tutorial/UseScenes` (the 20 scenes, registered in `Tutorials`), `HologramControls` (the bar),
+`Hologram` (pace, pause, seek by building the scene again, speed), new stage parts (arrows and items, icicles, ice,
+thrown items, held items, frozen solid, running on the spot).
+**Tests:** "usescenes" (every ability has a use scene; each new one jumped to each of its lines, words checked, a
+screenshot each), "usescenesvr", "hologramcontrols" (pace 3/4, pause, 2x, 0.5x, back and forward 5 s, Escape, Accelix
+running on the spot), "hologramcontrolsvr"; "tutorial", "tutorialvr" and "gainscenes" again: all pass.
+
 ## New features
 
 Things the old mod never had.

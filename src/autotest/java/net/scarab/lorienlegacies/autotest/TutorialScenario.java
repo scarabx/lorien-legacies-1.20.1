@@ -10,6 +10,7 @@ import net.scarab.lorienlegacies.client.LorienLegaciesClient;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.client.bestowal.Stirring;
 import net.scarab.lorienlegacies.client.tutorial.Hologram;
+import net.scarab.lorienlegacies.client.tutorial.HologramControls;
 import net.scarab.lorienlegacies.client.tutorial.Script;
 import net.scarab.lorienlegacies.client.tutorial.Tutorials;
 import net.scarab.lorienlegacies.client.vr.Vr;
@@ -146,10 +147,12 @@ final class TutorialScenario {
         moment("it bursts", 236, "tutorial.lorienlegacies.use.lumen.pyrokinesis.5", "tutorial_15_pyro_burst");
         moment("ash", 290, "tutorial.lorienlegacies.use.lumen.pyrokinesis.5", "tutorial_16_pyro_ash");
 
-        // --- opening the menu ends it
-        step("tutorial: open the menu", 0, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(true));
-        step("tutorial: shut it", 2, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
-        waitUntil("tutorial: opening the menu ended it", 40, mc -> !Hologram.showing());
+        // --- closing its controls ends it (piece 18: they are open while it plays)
+        step("tutorial: close the controls", 0, mc -> {
+            check("its controls are open (" + mc.screen + ")", mc.screen instanceof HologramControls);
+            mc.screen.onClose();
+        });
+        waitUntil("tutorial: closing the controls ended it", 40, mc -> !Hologram.showing());
 
         // --- Human Fireball
         step("tutorial: Human Fireball", 0, mc -> check("Human Fireball has its scene", Tutorials.showUse(Ability.LUMEN_HUMAN_FIREBALL)));
@@ -161,9 +164,10 @@ final class TutorialScenario {
         step("tutorial: walk away", 0, mc -> server(mc, (level, player) ->
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() - 13.5, 0, 0)));
         waitUntil("tutorial: going more than 12 blocks away ended it", 60, mc -> !Hologram.showing());
-        step("tutorial: an ability with no scene yet", 0, mc -> {
-            check("Avex's Flight has no use scene yet: it plays nothing",
-                    !Tutorials.hasUse(Ability.AVEX_FLIGHT) && !Tutorials.showUse(Ability.AVEX_FLIGHT));
+        step("tutorial: every ability has its use scene", 0, mc -> {
+            for (Ability each : Ability.values()) {
+                check(each.id + " has a use scene", Tutorials.hasUse(each));
+            }
             check("no hologram", !Hologram.showing());
         });
     }

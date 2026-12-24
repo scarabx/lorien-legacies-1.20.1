@@ -5,6 +5,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EvokerFangsModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.scarab.lorienlegacies.LorienLegacies;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
@@ -58,11 +65,17 @@ public final class Stage {
     /** A block burning to ash first darkens and burns this long before it crumbles (ticks). */
     private static final int ASH_DARKEN = 14;
 
+    private static final ResourceLocation ICICLES = new ResourceLocation(LorienLegacies.MOD_ID, "textures/entity/icicles.png");
     final Legacy legacy;
     final ClientLevel level;
     private final List<Prop> props = new ArrayList<>();
     private final List<float[]> lava = new ArrayList<>();
     private final List<float[]> water = new ArrayList<>();
+    private final List<float[]> ice = new ArrayList<>();
+    private final List<Thing> things = new ArrayList<>();
+    private final List<int[]> icicles = new ArrayList<>();
+    @Nullable
+    private EvokerFangsModel<Entity> iciclesModel;
     private final List<Actor> actors = new ArrayList<>();
     private final List<Bit> bits = new ArrayList<>();
     private final List<Ball> balls = new ArrayList<>();
@@ -139,6 +152,31 @@ public final class Stage {
     /** A block of water whose cell starts at (x, y, z), drawn see-through; its top just under the top of the cell. */
     void water(float x, float y, float z) {
         water.add(new float[]{x, y, z});
+    }
+
+    /** The water at (x, y, z) freezes into ice (Freeze Water), drawn see-through as the game's ice is. */
+    void freeze(float x, float y, float z) {
+        if (water.removeIf(cell -> cell[0] == x && cell[1] == y && cell[2] == z)) {
+            ice.add(new float[]{x, y, z});
+            snow(x + 0.5F, y + 1.0F, z + 0.5F, 1.0F, 4);
+        }
+    }
+
+    boolean frozen(float x, float y, float z) {
+        return has(ice, x, y, z);
+    }
+
+    /** Something that is not alive (an arrow, an item on the ground), drawn by the game as it is. */
+    Thing thing(Entity entity, float x, float y, float z) {
+        Thing thing = new Thing(entity, x, y, z);
+        things.add(thing);
+        return thing;
+    }
+
+    /** Glacen's icicles rising under (x, z) and going down again, as the game draws them. */
+    void icicles(float x, float z) {
+        icicles.add(new int[]{time, Float.floatToIntBits(x), Float.floatToIntBits(z)});
+        snow(x, 0.3F, z, 1.0F, 6);
     }
 
     /** The figure: a player in your own skin. */
@@ -317,7 +355,33 @@ public final class Stage {
     void throwBlock(BlockState state, Actor actor, Vector3f to, int ticks) {
         actor.swing();
         Vector3f from = actor.centre().add(0.0F, 0.5F, 0.0F);
-        thrown.add(new Thrown(state, from, to, time, ticks));
+        thrown.add(new Thrown(state, ItemStack.EMPTY, from, to, time, ticks, 0.8F));
+    }
+
+    /** An item thrown from {@code actor}'s hand to {@code to} (an iceball, a charged block), arcing {@code arc} high. */
+    void throwItem(ItemStack stack, Actor actor, Vector3f to, int ticks, float arc) {
+        actor.swing();
+        Vector3f from = actor.centre().add(0.0F, 0.5F, 0.0F);
+        thrown.add(new Thrown(null, stack, from, to, time, ticks, arc));
+    }
+
+    /** A ring of sparks of {@code rgb} spreading out from (x, y, z) to {@code radius} (Push), or in to it (Pull). */
+    void ring(float x, float y, float z, float radius, int rgb, boolean in) {
+        for (int i = 0; i < 28; i++) {
+            float a = i / 28.0F * Mth.TWO_PI;
+            float far = in ? radius : 0.4F;
+            Bit spark = new Bit(Bit.SPARK, x + Mth.cos(a) * far, y + 0.6F, z + Mth.sin(a) * far * 0.6F);
+            float speed = (in ? -1.0F : 1.0F) * radius / 10.0F;
+            spark.vx = Mth.cos(a) * speed;
+            spark.vz = Mth.sin(a) * speed * 0.6F;
+            spark.vy = 0.0F;
+            spark.life = 10;
+            spark.size = 0.3F;
+            spark.r = ((rgb >> 16) & 255) / 255.0F;
+            spark.g = ((rgb >> 8) & 255) / 255.0F;
+            spark.b = (rgb & 255) / 255.0F;
+            bits.add(spark);
+        }
     }
 
     /** A flash of lightning lighting the whole stage white for a moment. */
@@ -452,8 +516,12 @@ public final class Stage {
         }
         bolts.removeIf(bolt -> time - bolt.at > Bolt.TICKS);
         thrown.removeIf(stone -> time - stone.start > stone.ticks);
+        icicles.removeIf(icicle -> time - icicle[0] > 22);
         for (Actor actor : actors) {
             actor.tick();
+        }
+        for (Thing thing : things) {
+            thing.tick();
         }
         for (Prop prop : props) {
             prop.tick(this);
@@ -501,7 +569,20 @@ public final class Stage {
         }
         for (Thrown stone : thrown) {
             float k = Mth.clamp((time + partial - stone.start) / stone.ticks, 0.0F, 1.0F);
-            Vector3f at = new Vector3f(stone.from).lerp(stone.to, k).add(0.0F, 1.6F * k * (1.0F - k) * 4.0F * 0.5F, 0.0F);
+            Vector3f at = new Vector3f(stone.from).lerp(stone.to, k).add(0.0F, stone.arc * 4.0F * k * (1.0F - k), 0.0F);
+            if (stone.state == null) {
+                // an item, facing the camera as the game's thrown items do
+                Vector3f c = place.toCamera(at);
+                world.pushPose();
+                world.translate(c.x, c.y, c.z);
+                world.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+                world.mulPose(Axis.YP.rotationDegrees(180.0F));
+                world.scale(0.45F * Hologram.SCALE, 0.45F * Hologram.SCALE, 0.45F * Hologram.SCALE);
+                mc.getItemRenderer().renderStatic(stone.stack, ItemDisplayContext.GROUND, light, OverlayTexture.NO_OVERLAY, world,
+                        buffers, level, 0);
+                world.popPose();
+                continue;
+            }
             stage.pushPose();
             stage.translate(at.x, at.y, at.z);
             stage.mulPose(Axis.YP.rotation((time + partial) * 0.5F));
@@ -532,6 +613,12 @@ public final class Stage {
         dispatcher.setRenderHitBoxes(false);
         mc.options.hideGui = true; // no name over the figure
         try {
+            for (Thing thing : things) {
+                if (thing.shown) {
+                    dispatcher.render(thing.entity, Mth.lerp(partial, thing.xo, thing.x), Mth.lerp(partial, thing.yo, thing.y),
+                            Mth.lerp(partial, thing.zo, thing.z), thing.yaw, partial, stage, tinted(buffers, lr, lg, lb), light);
+                }
+            }
             for (Actor actor : actors) {
                 if (!actor.shown) {
                     continue;
@@ -553,9 +640,15 @@ public final class Stage {
             }
         }
         buffers.endBatch();
-        // water last of the solid things: it is see-through, over what is in it
-        if (!water.isEmpty()) {
-            drawWater(stage, buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS)), light, lr, lg, lb);
+        if (!icicles.isEmpty()) {
+            drawIcicles(stage, buffers, partial, light);
+            buffers.endBatch();
+        }
+        // water and ice last of the solid things: they are see-through, over what is in them
+        if (!water.isEmpty() || !ice.isEmpty()) {
+            VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+            drawCells(stage, out, water, "block/water_still", 63, 118, 228, 150, true, light, lr, lg, lb);
+            drawCells(stage, out, ice, "block/ice", 255, 255, 255, 185, false, light, lr, lg, lb);
             buffers.endBatch();
         }
 
@@ -756,17 +849,25 @@ public final class Stage {
         }
     }
 
-    /** The water: see-through blue boxes, their faces between two cells of water left out. */
-    private void drawWater(PoseStack stage, VertexConsumer out, int light, float lr, float lg, float lb) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
-                .getSprite(new ResourceLocation("block/water_still"));
+    /**
+     * See-through cells (water, ice) of {@code sprite} tinted (cr, cg, cb), their faces between two cells of the same
+     * left out; a fluid's top sits just under the top of its cell.
+     */
+    private static void drawCells(PoseStack stage, VertexConsumer out, List<float[]> cells, String sprite, int cr, int cg, int cb, int a,
+                                  boolean fluid, int light, float lr, float lg, float lb) {
+        if (cells.isEmpty()) {
+            return;
+        }
+        TextureAtlasSprite tex = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS)
+                .getSprite(new ResourceLocation(sprite));
         Matrix4f m = stage.last().pose();
         Matrix3f n = stage.last().normal();
-        float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
-        int r = (int) (63 * lr), g = (int) (118 * lg), b = (int) (228 * lb), a = 150;
-        for (float[] cell : water) {
+        float u0 = tex.getU0(), u1 = tex.getU1(), v0 = tex.getV0(), v1 = tex.getV1();
+        int r = (int) (cr * lr), g = (int) (cg * lg), b = (int) (cb * lb);
+        List<float[]> water = cells;
+        for (float[] cell : cells) {
             float x = cell[0], y = cell[1], z = cell[2];
-            float top = has(water, x, y + 1, z) ? y + 1.0F : y + 0.875F;
+            float top = !fluid || has(water, x, y + 1, z) ? y + 1.0F : y + 0.875F;
             if (!has(water, x, y + 1, z)) {
                 wv(out, m, n, x, top, z, u0, v0, r, g, b, a, light, 0, 1, 0);
                 wv(out, m, n, x, top, z + 1, u0, v1, r, g, b, a, light, 0, 1, 0);
@@ -791,6 +892,26 @@ public final class Stage {
                 wv(out, m, n, x + 1, top, z, u1, v0, r, g, b, a, light, 1, 0, 0);
                 wv(out, m, n, x + 1, top, z + 1, u0, v0, r, g, b, a, light, 1, 0, 0);
             }
+        }
+    }
+
+    /** Glacen's icicles: the evoker fangs' model with the icicles texture, as IciclesRenderer draws them. */
+    private void drawIcicles(PoseStack stage, MultiBufferSource buffers, float partial, int light) {
+        if (iciclesModel == null) {
+            iciclesModel = new EvokerFangsModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.EVOKER_FANGS));
+        }
+        VertexConsumer out = buffers.getBuffer(iciclesModel.renderType(ICICLES));
+        for (int[] icicle : icicles) {
+            float progress = Math.min(1.0F, (time - icicle[0] + partial) / 20.0F);
+            float size = progress > 0.9F ? 2.0F * (1.0F - progress) / 0.1F : 2.0F;
+            stage.pushPose();
+            stage.translate(Float.intBitsToFloat(icicle[1]), 0.0F, Float.intBitsToFloat(icicle[2]));
+            stage.scale(-size, -size, size);
+            stage.translate(0.0F, -0.626F, 0.0F);
+            stage.scale(0.5F, 0.5F, 0.5F);
+            iciclesModel.setupAnim(figure != null ? figure.entity : null, progress, 0.0F, 0.0F, 0.0F, 0.0F);
+            iciclesModel.renderToBuffer(stage, out, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            stage.popPose();
         }
     }
 
@@ -1111,6 +1232,20 @@ public final class Stage {
             return Mth.lerp(partial, frostShownO, frostShown);
         }
 
+        /** Running on the spot: its legs go as at a run while it stays where it is. */
+        boolean running;
+
+        /** {@code stack} in its main hand. */
+        void hold(ItemStack stack) {
+            entity.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        }
+
+        /** Shaking with cold and frozen in place, as Ice Hands leaves it ({@code on} false thaws it). */
+        void frozenSolid(boolean on) {
+            entity.setTicksFrozen(on ? 1000 : 0);
+            frost = on ? 1.0F : 0.0F;
+        }
+
         /** Unseen (Novis): the game does not draw an invisible body. */
         void invisible(boolean unseen) {
             entity.setInvisible(unseen);
@@ -1123,7 +1258,7 @@ public final class Stage {
             xo = x;
             yo = y;
             zo = z;
-            entity.walkAnimation.update(Math.min(Mth.sqrt(dx * dx + dz * dz) * 4.0F, 1.0F), 0.4F);
+            entity.walkAnimation.update(running ? 1.0F : Math.min(Mth.sqrt(dx * dx + dz * dz) * 4.0F, 1.0F), 0.4F);
             entity.yBodyRotO = entity.yBodyRot;
             entity.yHeadRotO = entity.yHeadRot;
             entity.yRotO = entity.getYRot();
@@ -1185,8 +1320,53 @@ public final class Stage {
     record Ball(Vector3f from, Vector3f to, int start, int ticks, float size) {
     }
 
-    /** A block in flight. */
-    private record Thrown(BlockState state, Vector3f from, Vector3f to, int start, int ticks) {
+    /** A block (or, with no block, an item) in flight. */
+    private record Thrown(@Nullable BlockState state, ItemStack stack, Vector3f from, Vector3f to, int start, int ticks, float arc) {
+    }
+
+    /** Something of the scene that is not alive: an arrow, an item on the ground. */
+    final class Thing {
+        final Entity entity;
+        float x, y, z, xo, yo, zo;
+        float yaw;
+        boolean shown = true;
+
+        Thing(Entity entity, float x, float y, float z) {
+            this.entity = entity;
+            jumpTo(x, y, z);
+        }
+
+        void moveTo(float x, float y, float z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+
+        void jumpTo(float x, float y, float z) {
+            this.x = this.xo = x;
+            this.y = this.yo = y;
+            this.z = this.zo = z;
+        }
+
+        /** Turned to fly along (dx, dy, dz), as the game turns an arrow. */
+        void aim(float dx, float dy, float dz) {
+            float yRot = (float) Math.toDegrees(Math.atan2(dx, dz));
+            float xRot = (float) Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+            entity.setYRot(yRot);
+            entity.setXRot(xRot);
+            entity.yRotO = yRot;
+            entity.xRotO = xRot;
+            yaw = yRot;
+        }
+
+        void tick() {
+            xo = x;
+            yo = y;
+            zo = z;
+            entity.yRotO = entity.getYRot();
+            entity.xRotO = entity.getXRot();
+            entity.tickCount++;
+        }
     }
 
     /** A bolt of lightning: its jagged path from the sky down, from tick {@code at}. */

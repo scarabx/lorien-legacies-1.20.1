@@ -26,6 +26,8 @@ final class GainScenes {
     private static final float LEFT = 90.0F;
     private static final float FRONT = 0.0F;
     /** The shared clock (ticks): the close call, the stirring, the wait, the wake, and what it does now. */
+    /** The gain scenes play at three quarters of the use scenes' pace (the user, 24 Dec 2026: too fast). */
+    static final float PACE = 0.75F;
     static final int CLOSE_CALL = 78;
     static final int STIRS = 108;
     static final int WAITS = 160;
@@ -43,6 +45,7 @@ final class GainScenes {
                 Component.translatable("tutorial.lorienlegacies.title.gain", legacy.displayName()));
         script.stage.heartsOn = true;
         script.line(0, key(legacy, "1"));
+        script.pace = PACE;
         return script;
     }
 
@@ -145,18 +148,7 @@ final class GainScenes {
     static Script submari(ClientLevel level) {
         Script script = scene(Legacy.SUBMARI, level);
         Stage stage = script.stage;
-        LumenScenes.floor(stage, Blocks.STONE.defaultBlockState(), 0, 1);
-        for (int x = 0; x <= 1; x++) {
-            for (int z = -1; z <= 0; z++) {
-                stage.block(Blocks.STONE.defaultBlockState(), x, -2, z);
-                stage.water(x, -1, z);
-                stage.water(x, 0, z);
-            }
-        }
-        for (int z = -1; z <= 0; z++) {
-            stage.block(Blocks.STONE_BRICKS.defaultBlockState(), -1, 0, z);
-            stage.block(Blocks.STONE_BRICKS.defaultBlockState(), 2, 0, z);
-        }
+        pool(stage);
         Stage.Actor me = stage.figure(-2.2F, 0.0F, 0.1F, RIGHT);
         intoThePool(script, me, 10);
         script.every(34, 78, 3, () -> stage.bubbles(me.x, me.y + 1.6F, me.z, 2));
@@ -179,7 +171,24 @@ final class GainScenes {
         return script;
     }
 
-    private static void intoThePool(Script script, Stage.Actor me, int from) {
+    /** A pool two deep at x 0 to 1, between stone brick rims, on a stone floor (Submari). */
+    static void pool(Stage stage) {
+        LumenScenes.floor(stage, Blocks.STONE.defaultBlockState(), 0, 1);
+        for (int x = 0; x <= 1; x++) {
+            for (int z = -1; z <= 0; z++) {
+                stage.block(Blocks.STONE.defaultBlockState(), x, -2, z);
+                stage.water(x, -1, z);
+                stage.water(x, 0, z);
+            }
+        }
+        for (int z = -1; z <= 0; z++) {
+            stage.block(Blocks.STONE_BRICKS.defaultBlockState(), -1, 0, z);
+            stage.block(Blocks.STONE_BRICKS.defaultBlockState(), 2, 0, z);
+        }
+    }
+
+    /** From the left, up onto the rim and into the pool, sinking to its floor by {@code from + 34}. */
+    static void intoThePool(Script script, Stage.Actor me, int from) {
         script.walk(me, from, from + 8, -1.6F, 0.0F, 0.1F);
         script.walk(me, from + 9, from + 14, -0.5F, 1.0F, 0.1F);
         script.walk(me, from + 15, from + 22, 0.6F, 0.4F, 0.1F);
@@ -430,13 +439,20 @@ final class GainScenes {
         stirs(script, STIRS);
         waits(script, WAITS);
         script.at(172, () -> me.face(RIGHT));
+        script.at(82, () -> {
+            me.running = false;
+            me.face(RIGHT);
+        });
         script.walk(me, 174, 204, 1.6F, 0.0F, 0.1F);
         script.at(206, () -> me.face(LEFT));
         show(script, 236, second);
         chase(script, me, second, 240);
         wakes(script, WAKES);
         // superspeed: between them and away, too fast to catch
-        script.at(314, () -> me.face(RIGHT));
+        script.at(314, () -> {
+            me.running = false;
+            me.face(RIGHT);
+        });
         script.during(316, 322, t -> {
             me.moveTo(Mth.lerp((t - 315) / 7.0F, -2.4F, 2.5F), 0.0F, 0.1F);
             stage.streak(me, Legacy.ACCELIX.color);
@@ -449,17 +465,22 @@ final class GainScenes {
         return script;
     }
 
-    /** It runs left from {@code from}, dust at its heels, the zombies after it; at the edge they catch it. */
+    /**
+     * It runs left from {@code from}, dust at its heels, the zombies after it; at the edge it keeps running on the
+     * spot (the user, 24 Dec 2026: it stopped there) and they catch it, hitting it from behind.
+     */
     private static void chase(Script script, Stage.Actor me, List<Stage.Actor> zombies, int from) {
         Stage stage = script.stage;
         script.walk(me, from, from + 24, -2.4F, 0.0F, 0.1F);
-        script.every(from, from + 24, 2, () -> stage.dust(me.x - 0.2F, 0.0F, me.z - 0.2F, me.x + 0.2F, 0.2F, me.z + 0.2F, 0x8A7356, 1));
+        script.at(from + 24, () -> me.running = true);
+        script.every(from, from + 70, 2, () -> {
+            if (from + 24 > script.time() || me.running) {
+                stage.dust(me.x - 0.2F, 0.0F, me.z - 0.2F, me.x + 0.2F, 0.2F, me.z + 0.2F, 0x8A7356, 1);
+            }
+        });
         script.walk(zombies.get(0), from + 2, from + 30, -1.4F, 0.0F, -0.5F);
         script.walk(zombies.get(1), from + 4, from + 32, -1.3F, 0.0F, 0.7F);
-        script.at(from + 26, () -> me.face(RIGHT));
         hits(script, me, zombies, from + 32, 8, 5);
-        script.at(from + 44, me::swing);
-        script.at(from + 58, me::swing);
     }
 
     /** Hemmed in a corner by walls and zombies. Again, and it wakes: Invisibility, and they lose it. */

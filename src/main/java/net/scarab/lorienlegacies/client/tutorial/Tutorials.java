@@ -10,8 +10,8 @@ import java.util.function.Function;
 
 /**
  * Which tutorial scenes there are (REBORN_PLAN.md, piece 15): for each legacy how it is gained, for each ability
- * how it is used. Every legacy but Telekinesis (everyone has it) has its gain scene (piece 17); the use scenes come
- * with each ability's overhaul, Lumen's first.
+ * how it is used. Every legacy but Telekinesis (everyone has it) has its gain scene (piece 17); every ability its use
+ * scene (Lumen's in LumenScenes, the rest in UseScenes; piece 18), each rewritten when its ability is overhauled.
  */
 public final class Tutorials {
     private Tutorials() {
@@ -42,7 +42,26 @@ public final class Tutorials {
         return switch (ability) {
             case LUMEN_PYROKINESIS -> LumenScenes::pyrokinesis;
             case LUMEN_HUMAN_FIREBALL -> LumenScenes::humanFireball;
-            default -> null;
+            case ACCELIX_SPEED -> UseScenes::accelixSpeed;
+            case AVEX_FLIGHT -> UseScenes::avexFlight;
+            case NOXEN_SIGHT -> UseScenes::noxenSight;
+            case REGENERAS_HEALING -> UseScenes::regenerasHealing;
+            case SUBMARI_BREATHING -> UseScenes::submariBreathing;
+            case GLACEN_ICEBALL -> UseScenes::glacenIceball;
+            case GLACEN_ICICLES -> UseScenes::glacenIcicles;
+            case GLACEN_ICE_HANDS -> UseScenes::glacenIceHands;
+            case GLACEN_FREEZE_WATER -> UseScenes::glacenFreezeWater;
+            case KINETIC_CHARGE -> UseScenes::kineticCharge;
+            case NOVIS_INVISIBILITY -> UseScenes::novisInvisibility;
+            case PONDUS_SKIN -> UseScenes::pondusSkin;
+            case PONDUS_INTANGIBILITY -> UseScenes::pondusIntangibility;
+            case STURMA_LIGHTNING -> UseScenes::sturmaLightning;
+            case STURMA_WEATHER -> UseScenes::sturmaWeather;
+            case TELEKINESIS_PUSH -> UseScenes::telekinesisPush;
+            case TELEKINESIS_PULL -> UseScenes::telekinesisPull;
+            case TELEKINESIS_MOVE -> UseScenes::telekinesisMove;
+            case TELEKINESIS_DEFLECT -> UseScenes::telekinesisDeflect;
+            case TELETRAS_TELEPORT -> UseScenes::teletrasTeleport;
         };
     }
 
@@ -69,7 +88,8 @@ public final class Tutorials {
         if (scene == null || level == null) {
             return false;
         }
-        Hologram.show(scene.apply(level));
+        Hologram.show(scene, level);
+        Minecraft.getInstance().setScreen(new HologramControls());
         return true;
     }
 }

@@ -244,6 +244,10 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   night.
 - **The words grow upward past the title and two lines** (`Hologram.LINES_DOWN`): the stage sits below your eyes,
   so a third line going down ran into the hotbar.
+- **Rewinding builds the scene again; it never plays backwards** (piece 18). A scene is cues run forward on a stage
+  with state (deaths, ash, ice, particles), so `Hologram.seek` back calls the scene's builder again and `skipTo`s it.
+  The pace and the slider make the scene's ticks fractional: `Showing.progress` carries the part of a tick and
+  `scenePartial` is the partial tick to draw with - never the game's partial tick, or a slow or paused scene jitters.
 
 ## Last shipped changelog
 

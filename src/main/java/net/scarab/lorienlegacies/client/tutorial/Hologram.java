@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallbac
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -40,13 +41,15 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * The tutorial's hologram (REBORN_PLAN.md, piece 15): a little scene played once in the air in front of you, at
  * half size, about two blocks ahead at waist height, where you were looking when it started. It is see-through,
  * with fine lines of light drifting up through it and a disc of light in the legacy's colour under it, and it
  * is drawn over the world; one line of words under it says what is happening. Only you see it, flat and in VR
- * alike. It ends by itself, or when the radial menu opens again, or when you go more than 12 blocks from it.
+ * alike. It ends by itself, or when its controls are closed (HologramControls: pause, back, forward, a speed
+ * slider; piece 18), or when the radial menu opens again, or when you go more than 12 blocks from it.
  *
  * <p>How it is drawn: once a frame, after the world (each eye in VR), the scene is drawn on its own into a
  * picture of the same size, with the world's camera; that picture is laid over the world through the
@@ -92,8 +95,16 @@ public final class Hologram {
 
     // ================================================================== showing one
 
-    /** Plays a scene in front of you, ending one that is already playing. */
-    public static void show(Script script) {
+    /** The speeds the controls' slider steps through; 1x is the scene's own pace. */
+    public static final float[] SPEEDS = {0.25F, 0.5F, 0.75F, 1.0F, 1.25F, 1.5F, 1.75F, 2.0F};
+    /** Back and forward jump this far (ticks of the scene). */
+    public static final int JUMP = 100;
+    /** The speed chosen on the slider: it stays for the next hologram. */
+    private static float speed = 1.0F;
+
+    /** Plays a scene in front of you, ending one that is already playing; {@code scene} builds it (again, to rewind). */
+    public static void show(Function<ClientLevel, Script> scene, ClientLevel level) {
+        Script script = scene.apply(level);
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             return;
@@ -111,7 +122,43 @@ public final class Hologram {
         }
         Vec3 ahead = new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw)).scale(AHEAD);
         Vec3 anchor = eyes.add(ahead).subtract(0.0, BELOW_EYES, 0.0);
-        showing = new Showing(script, anchor, yaw);
+        showing = new Showing(scene, script, anchor, yaw);
+    }
+
+    // ================================================================== the controls (HologramControls)
+
+    public static boolean paused() {
+        return showing != null && showing.paused;
+    }
+
+    public static void pause(boolean paused) {
+        if (showing != null) {
+            showing.paused = paused;
+        }
+    }
+
+    public static float speed() {
+        return speed;
+    }
+
+    public static void speed(float chosen) {
+        speed = Mth.clamp(chosen, SPEEDS[0], SPEEDS[SPEEDS.length - 1]);
+    }
+
+    /** Goes to tick {@code t} of the scene: forward by playing on to it at once, back by building it again. */
+    public static void seek(int t) {
+        Showing now = showing;
+        if (now == null || now.endAt >= 0) {
+            return;
+        }
+        Script script = now.script;
+        int to = Mth.clamp(t, 0, Math.max(0, script.length() - 1));
+        if (to < script.time()) {
+            script = now.scene.apply(script.stage.level);
+            now.script = script;
+        }
+        script.skipTo(to);
+        now.progress = 0.0F;
     }
 
     public static boolean showing() {
@@ -158,7 +205,13 @@ public final class Hologram {
         }
         now.age++;
         if (now.endAt < 0) {
-            now.script.tick();
+            if (!now.paused) {
+                now.progress += now.rate();
+                while (now.progress >= 1.0F && !now.script.done()) {
+                    now.script.tick();
+                    now.progress -= 1.0F;
+                }
+            }
             if (now.script.done() || mc.player.getEyePosition().distanceTo(now.anchor) > LEAVE) {
                 now.endAt = now.age;
             }
@@ -168,17 +221,35 @@ public final class Hologram {
     }
 
     private static final class Showing {
-        final Script script;
+        final Function<ClientLevel, Script> scene;
+        Script script;
+        boolean paused;
+        /** How far into its next tick the scene is (0 to 1): it plays slower or faster than the game's ticks. */
+        float progress;
         final Vec3 anchor;
         /** The way you were looking (radians, as the game's yaw): the scene faces back along it. */
         final float yaw;
         int age;
         int endAt = -1;
 
-        Showing(Script script, Vec3 anchor, float yaw) {
+        Showing(Function<ClientLevel, Script> scene, Script script, Vec3 anchor, float yaw) {
+            this.scene = scene;
             this.script = script;
             this.anchor = anchor;
             this.yaw = yaw;
+        }
+
+        /** Ticks of the scene in one tick of the game. */
+        float rate() {
+            return script.pace * speed;
+        }
+
+        /** The scene's own partial tick, for a frame {@code partial} of the way into the game's tick. */
+        float scenePartial(float partial) {
+            if (paused || endAt >= 0 || script.done()) {
+                return paused ? progress : 0.0F;
+            }
+            return Math.min(progress + partial * rate(), 0.999F);
         }
 
         float alpha(float partial) {
@@ -254,7 +325,7 @@ public final class Hologram {
         float handSize = HandFire.modelSize;
         HandFire.modelSize = SCALE;
         try {
-            now.script.stage.draw(world, stage, place, BUFFERS, partial);
+            now.script.stage.draw(world, stage, place, BUFFERS, now.scenePartial(partial));
         } finally {
             HandFire.modelSize = handSize;
             BUFFERS.endBatch();
@@ -314,7 +385,7 @@ public final class Hologram {
         PoseStack pose = Stage.billboard(world, at, TEXT);
         Matrix4f m = pose.last().pose();
         Component title = script.title.copy().withStyle(ChatFormatting.BOLD);
-        float lineAlpha = alpha * script.lineAlpha(partial);
+        float lineAlpha = alpha * script.lineAlpha(now.scenePartial(partial));
         int lines = font.split(title, TITLE_WIDTH).size() + (line == null ? 0 : font.split(line, TEXT_WIDTH).size());
         int y = -Math.max(0, lines - LINES_DOWN) * (font.lineHeight + 1);
         y = words(font, m, title, y, TITLE_WIDTH, script.stage.legacy.color, alpha * 0.9F);

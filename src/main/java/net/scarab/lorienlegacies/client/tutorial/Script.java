@@ -19,12 +19,14 @@ public final class Script {
     private static final int LINE_FADE = 6;
 
     final Stage stage;
-    final Component title;
+    public final Component title;
     /** The tutorial it shows (tests): "gain.lumen", "use.lumen.pyrokinesis". */
     public final String id;
     private final List<Cue> cues = new ArrayList<>();
     private final List<Line> lines = new ArrayList<>();
     private int length;
+    /** How fast it plays at the controls' 1x: the gain scenes a little slower (the user, 24 Dec 2026: too fast). */
+    float pace = 1.0F;
 
     Script(String id, Legacy legacy, ClientLevel level, Component title) {
         this.id = id;
@@ -82,6 +84,11 @@ public final class Script {
         while (stage.time < t && !done()) {
             tick();
         }
+    }
+
+    /** The ticks its lines start at, in order (tests). */
+    public int[] lineTimes() {
+        return lines.stream().mapToInt(line -> line.from).toArray();
     }
 
     /** It ends at this tick. */
