@@ -1269,6 +1269,12 @@ pictures are merged: Flaming Hands' hand in its flame, with Fireball's ball hove
   turning on just reversed"): put away (on the menu, by choosing another left-click ability, or by the stamina
   emptied), the flames draw back from the fingertips to the wrist and go out there, over the same 6 ticks the
   lighting takes (before: they shrank away in 4 ticks). Lit again on the way, they grow again from where they are.
+  **Then (the user, 24 Dec 2026, from the playtest):** "it seems to me it is faster than when the fire turns on. Is
+  it? Make it the same progressiveness and speed for turning on and off." Both took 6 ticks along the same steps,
+  but going out was drawn a tick ahead, so it began with a jump from the whole fire to five sixths of it (the
+  lighting's jump, from nothing to a sixth, does not show). Now both are drawn moving from the last tick's count to
+  this one's: the same 6 even ticks, one the other run backwards, with no jump. Tested (`pyrokinesis`, 0
+  failures): the going-out shots, one a tick, played backwards match the lighting's shot for shot.
 - **On player models** (third person, other players) the hand's flames are brought 0.4 blocks towards the eye
   (first person and VR as before): along the line of sight, so they stay where they are on screen, but a hanging
   hand swings a little behind the body's front, and seen from in front the body hid the flames' inner half.
@@ -1295,6 +1301,33 @@ fire (it starts at the wrist only if the hand's fire has only just begun, as rig
 put away when the stamina is emptied (Fireball stayed chosen); its icon is new; the fire on the hand (and a
 conjure's) is bigger and covers the whole hand, and in VR it is now quite large.
 
+### Piece 14 (the user, 24 Dec 2026): every block burns, then turns to ash (asked, not built)
+
+**The user's words:** "The turning blocks to ash doesn't work correctly. It doesn't turn all blocks to ash. Make it
+turn all blocks to ash. Stairs, slabs, wool, everything and anything. Whether it's a roof, a wall, or a floor. And
+also make the blocks turn to ash. First burn a while and then turn to ash. Also by creating / using custom flames /
+fire. With custom fire sounds, and it should also, anything that comes in contact with it, it should burn to ash.
+It should burn a while and then the block turn to ash. And it should happen progressively, the burning and turning
+to ash for blocks."
+
+**What it does now (pieces 6 and 9):** a fireball's blast turns, at once, soil to Charred Earth, stone to Scorched
+Stone, logs and planks to Charred Logs and Planks, and burns plants away; everything else (wool, stairs, slabs,
+glass, sand, ores, metal...) is left as it is. Only blocks with a face open to the air, inside a ragged ball round
+the burst, where the thrower may build.
+
+**Open, asked 24 Dec 2026 (Claude's suggestion in brackets):**
+1. What a block turns into: (it burns for a while in the mod's own flames, then crumbles into ash that falls and
+   settles as a thin layer of ash on what is below, as a burned mob's ash does: a roof or a wall burns away, a
+   floor or the ground is left as a charred block, so the blast leaves a scorched hollow, not a hole into the
+   caves).
+2. "Anything that comes in contact with it": (a mob, player or dropped item touching a burning block burns to ash
+   as a burning hit does; the fire spreads to touching blocks only inside the blast's reach, so one fireball can
+   never burn down a whole forest or a whole house).
+3. "Everything and anything": (every block that can be broken; not bedrock, barriers, portals and the like; a
+   chest burns with what is in it).
+4. How long a block burns before it falls to ash: (2 to 4 seconds each, starting at the burst and spreading
+   outwards, so the burning and the ash go through the blast area progressively).
+
 ## New features
 
 Things the old mod never had.
@@ -1309,6 +1342,19 @@ Things the old mod never had.
   "good at one ability" means and how it is measured, the order abilities unlock in (per legacy, or
   across them), what a new player starts with, and what grows (the bar's size, its return, the costs).
   The stamina settings (piece 8) stay as the pack maker's dial on top of it.
+
+- **A tutorial for the legacies (the user, 24 Dec 2026; asked, not decided).** "Create a tutorial system for the
+  superpowers ... Should it be a book? The thing with a book is it is cliche and not very unique. I would like a
+  system where there is a tutorial hologram. Like when you select how to get Lumen, it shows a hologram of a player
+  going into lava. But I'm just worried that is too much work for a simple system, and ... if it would be a lot of
+  extra menus to activate it ... I like in game, in world." Claude's advice (24 Dec 2026): the hologram, in the
+  world, with no new menu: the radial menu also shows the legacies you do not have yet, greyed; pointing at one
+  shows how it is gained in its hover line, and clicking it plays a short hologram scene a couple of blocks in
+  front of you (a see-through glowing player in a small scene: for Lumen, walking into lava, burning down to two
+  hearts, then the Lumen glow), with that one line under it; clicking again replays it. It works the same in VR
+  (pointer and button). Not much work per legacy once the hologram player and its scene player exist (the mod
+  already draws the game's blocky player for its effects): build those with Lumen's scene first, playtest, then
+  the other eleven. Waiting for the user's word.
 
 ## Open questions
 

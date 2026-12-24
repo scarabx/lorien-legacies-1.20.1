@@ -85,6 +85,8 @@ public final class HandFire implements HandEffect {
         boolean ballOut;
         /** The burning hand: ticks its fire has grown over the hand (at most FireballCast.HANDS_HOLD_TICKS, then it stays). */
         int lit;
+        /** {@link #lit} a tick before: the fire is drawn moving from there to {@code lit} through the tick. */
+        int litBefore;
         /** The burning hand burns (its fire grows, or stays); false: it is going out, its growth run backwards. */
         boolean burning;
     }
@@ -101,7 +103,7 @@ public final class HandFire implements HandEffect {
         FireballCast cast = data.fireball;
         FireballCast.Event event = cast.tick();
         Hand hand = HANDS.get(player);
-        if (!cast.active() && !data.burningHand && (hand == null || hand.lit <= 0)) {
+        if (!cast.active() && !data.burningHand && (hand == null || hand.lit <= 0 && hand.litBefore <= 0)) {
             if (hand != null) {
                 HANDS.remove(player);
             }
@@ -116,6 +118,7 @@ public final class HandFire implements HandEffect {
         // its growth runs backwards, the flames drawing back from the fingertips to the wrist (the user, 23 Dec
         // 2026: "should be the same as envelop with fire when turning on just reversed")
         hand.burning = !cast.active() && data.burningHand;
+        hand.litBefore = hand.lit;
         if (cast.active()) {
             hand.lit = 0;
         } else if (hand.burning) {
@@ -170,18 +173,20 @@ public final class HandFire implements HandEffect {
             return true;
         }
         Hand hand = HANDS.get(player);
-        return hand != null && hand.lit > 0;
+        return hand != null && (hand.lit > 0 || hand.litBefore > 0);
     }
 
     /**
-     * The burning hand: ticks into the conjure its fire has grown, smooth between ticks, up to
-     * FireballCast.HANDS_HOLD_TICKS; going out, back down to 0.
+     * The burning hand: ticks into the conjure its fire has grown, up to FireballCast.HANDS_HOLD_TICKS, and back down
+     * to 0 as it goes out; drawn moving from the last tick's count to this one's, so lighting and going out are the
+     * same 6 even ticks, one the other run backwards. (Going out once drew a tick ahead, so it began with a jump from
+     * the whole fire to five sixths of it and looked faster than the lighting: the user, 24 Dec 2026.)
      */
     private static float handsTime(@Nullable Hand hand, float partial) {
         if (hand == null) {
             return 0.0F;
         }
-        return hand.burning ? Math.min(hand.lit + partial, FireballCast.HANDS_HOLD_TICKS) : Math.max(hand.lit - partial, 0.0F);
+        return Mth.lerp(partial, hand.litBefore, hand.lit);
     }
 
     @Override
