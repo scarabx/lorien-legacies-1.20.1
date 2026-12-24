@@ -48,11 +48,22 @@ final class RadialScenario {
                     && icons.stream().allMatch(e -> e.inner() == ability.isPassive());
         }
         check(who + ": every ability has exactly one icon, passives inside, the rest outside", once);
-        List<RadialMenu.Entry> legacyIcons = layout.entries().stream().filter(e -> e.ability() == null).toList();
+        List<RadialMenu.Entry> legacyIcons = layout.entries().stream().filter(e -> e.ability() == null && !e.locked()).toList();
         check(who + ": no legacy icon but Ximic's (" + legacyIcons.size() + ")", legacyIcons.size() == (data.has(Legacy.XIMIC) ? 1 : 0)
                 && legacyIcons.stream().allMatch(e -> e.legacy() == Legacy.XIMIC));
+        // piece 15: each legacy you do not have is one grey icon of its own on the inner circle
+        boolean locked = true;
+        for (Legacy legacy : Legacy.values()) {
+            List<RadialMenu.Entry> grey = layout.entries().stream().filter(e -> e.locked() && e.legacy() == legacy).toList();
+            locked &= grey.size() == (data.has(legacy) ? 0 : 1) && grey.stream().allMatch(e -> e.inner() && e.ability() == null
+                    && e.icon().getPath().equals("dynamic/locked_" + legacy.id) && e.name().getString().equals(legacy.displayName().getString()));
+        }
+        check(who + ": each legacy you do not have is one grey icon on the inner circle, named as the legacy", locked);
         boolean looks = true;
         for (RadialMenu.Entry e : layout.entries()) {
+            if (e.locked()) {
+                continue;
+            }
             looks &= e.icon().equals(e.ability() == null ? e.legacy().icon() : e.ability().icon())
                     && e.name().getString().equals(e.ability() == null ? e.legacy().displayName().getString()
                     : e.legacy().displayName().getString() + ": " + e.ability().displayName().getString());

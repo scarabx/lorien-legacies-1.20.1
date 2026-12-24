@@ -86,11 +86,11 @@ final class VrScenario {
         }
     }
 
-    private static void restHand() {
+    static void restHand() {
         move(0, 0.22, 1.4, -0.5, 0.0F, 20.0F);
     }
 
-    private static void turnHead(float yaw, float pitch) {
+    static void turnHead(float yaw, float pitch) {
         headYaw = yaw;
         headPitch = pitch;
         move(2, 0, 1.62, 0, yaw, pitch);
@@ -105,7 +105,7 @@ final class VrScenario {
      * Points the hand, from low at the right of the body, at (x, y) of the menu's units: the menu flat, 1.2 blocks in
      * front of where the head looks (worked out here on its own, to check VrPanel).
      */
-    private static void pointAt(Minecraft mc, double x, double y) {
+    static void pointAt(Minecraft mc, double x, double y) {
         double unit = unit(mc);
         double yaw = Math.toRadians(headYaw);
         double pitch = Math.toRadians(headPitch);
@@ -146,7 +146,7 @@ final class VrScenario {
         }
     }
 
-    private static void eyeShot(Minecraft mc, String name) {
+    static void eyeShot(Minecraft mc, String name) {
         try {
             RenderTarget eye = (RenderTarget) Array.get(get(get(holder(), "vrRenderer"), "framebufferEye"), 0);
             Screenshot.grab(mc.gameDirectory, name + ".png", eye, message -> System.out.println("[autotest] screenshot " + name));

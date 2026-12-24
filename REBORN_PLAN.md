@@ -1392,6 +1392,110 @@ burning; anything touching a burning block burns (a player not holding Lumen tak
 block; three new sounds (catching, the fire's roar, crumbling); the blast's one smoulder is now each charred
 block's own.
 
+### Piece 15 (the user, 24 Dec 2026): the hologram tutorial, how a legacy is gained and how it is used
+
+**The user's words.** First: "Create a tutorial system for the superpowers ... I would like a system where there is a
+tutorial hologram. Like when you select how to get Lumen, it shows a hologram of a player going into lava ... I like
+in game, in world" (Claude's advice, below "New features", was taken: "Yes"). Then, before it was built: "The
+tutorial needs usage instructions to but my idea and what I actually meant and that is higher priority than how to
+use power is how to get power I mean the growing change danger situational bestowal system but both important so
+implement holographic tutorial in a way of explaining both intuitively".
+
+**How it is built** (the details are Claude's; each is one rule or one line of text, easy to change after
+playtesting):
+- **Opened from the radial menu, no new menu or key.** The legacies you do not have yet are in the circle too, in
+  their usual places: each one icon, its own picture, dim and grey, on the inner circle. Pointing at one shows its
+  name and "not yet yours", and under it how it is gained, in one line ("Wakes when you nearly die in fire or
+  lava"). A small
+  third line says what a click does: on a legacy you lack, "Click: see how it is gained"; on one of your abilities,
+  "Right-click: see how it is used" (a left click still chooses it, as before).
+- **What plays it:** a click (either button) on a legacy you lack plays how it is gained; a right-click on one of
+  your abilities plays how it is used. In VR the hand points as always: the trigger on a legacy you lack, the use
+  button on one of your abilities (the controller's buttons only, no reaching out). The menu closes and the scene
+  plays.
+- **The hologram:** a small living picture of the scene, half size, floating in front of you about two blocks off
+  at waist height, where you were looking (it stays there: you can walk round it), on a soft disc of light in the
+  legacy's colour. It is see-through, in its own colours, with faint lines of light running through it, and it is
+  drawn over the world, so a wall or the ground never cuts it. The figure in it is you (your skin). Over the figure,
+  a row of hearts shows its health when that matters. One line of text under it says what is happening, step by
+  step. It plays once (10 to 20 seconds) and fades; opening the menu, or walking more than 12 blocks away, ends it;
+  choosing it again plays it again. Only you see it, and it works the same in VR.
+- **How a legacy is gained** (piece 12's bestowal, told the same way for every legacy, so one scene teaches the
+  whole system and each scene shows its own danger): the figure meets the danger (Lumen: it walks into lava and
+  burns, its hearts falling to two) and lives: a close call, but nothing happens ("You felt a surge of power... but
+  nothing happened"); time passes, its hearts fill again, and a faint glow gathers round it: the next close call is
+  more likely; it meets the danger again, and this time the legacy wakes in a burst of its colour, its picture
+  rising over the figure. Lumen's lines:
+  1. "Lumen wakes when you nearly die in fire or lava."
+  2. "Live through it at two hearts or less: a close call."
+  3. "Often nothing happens, but each close call makes the next more likely."
+  4. "Close calls count three minutes apart. Rest, then face it again."
+  5. "Lumen is yours."
+- **How a power is used:** the figure does it, step by step, with the button for each step in the line. Lumen:
+  - Pyrokinesis: "Choose Pyrokinesis: your hand burns." / "Left-click a mob up close: it burns to ash." /
+    "Left-click further off: a fireball forms over your hand." / "Hold it and it grows. Left-click again to throw."
+    / "Where it bursts, everything burns to ash."
+  - Human Fireball: "Switch Human Fireball on: you burn." / "Mobs touching you burn and die, and fire springs up
+    where you walk." / "It drains stamina fast. Switch it off on the menu." (Written first as "Anything touching you
+    burns to ash", which is not what it does: it keeps you alight, gives mobs within a block 20 damage and fire,
+    and lights fire at your feet; it does not burn them to ash. The line says what it does.)
+- **The lines for every legacy now, the scenes Lumen first:** pointing at any legacy you lack tells how it is gained
+  (piece 12's table); Telekinesis, which everyone has, and Ximic ("Once you have five legacies, a close call wakes
+  Ximic instead") have lines of their own. Lumen's scenes are built first for a playtest; the other legacies' scenes
+  come after it, the same way.
+
+**Built (24 Dec 2026), for the playtest:**
+- **The menu** (`client/radial/RadialMenu`): every legacy has its group in the circle, always in the same order, so
+  each keeps its direction; one you lack is one grey icon on the inner circle (its picture with the colour taken out,
+  `LockedIcons`), dim, a little brighter while pointed at. The caption has room for three lines. The lines for all
+  14 legacies are in the language file (`tutorial.lorienlegacies.how.*`); the third line ("Click: see how it is
+  gained", "Right-click: see how it is used", in VR "Trigger: ..." and "Use button: ...") shows only where a scene
+  exists. Starting a scene closes the menu without choosing anything; it opens again only once the key has been let
+  go, and opening it ends a scene that is playing.
+- **The hologram** (`client/tutorial/Hologram`): once a frame, after the world (each eye in VR), the scene is drawn
+  on its own into a picture of the screen's size with the world's camera, then laid over the world through the
+  `hologram` shader: see-through (about half), a fifth of the legacy's colour mixed in, fine lines of light drifting
+  up and now and then a brighter band climbing. The words are drawn after it, in the world, over everything, facing
+  you: the scene's title in the legacy's colour, and the line of the moment, which fades in. It fades in and out over
+  0.6 s. It stands 2.8 blocks ahead of the eyes, its floor 0.65 below them (about the waist); the words are on the
+  front of its floor, where they are in view when you look straight ahead.
+- **The stage** (`client/tutorial/Stage`, `Script`): real blocks and lava, the figure (a player that is never in the
+  world, in your skin and model), real mobs, all drawn by the game's own renderers at half size; the figure's hand
+  fire and fireball are Pyrokinesis's own (HandFire, drawn to the figure's size: `HandFire.modelSize`); the flames,
+  smoke, embers and ash are Lumen's own pictures. Hearts are the game's, shaking at two hearts or less; the stamina
+  bar is the HUD's. A mob burned by Lumen gets Lumen's flames, darkens to a husk and crumbles to ash (no vanilla
+  fire); a block burns, darkens and crumbles into a little pile of ash; the ground chars into Charred Earth.
+- **Lumen's scenes** (`client/tutorial/LumenScenes`): how it is gained, 20 s: into the lava, the hearts fall to two,
+  out, a pale ring of light (the surge, nothing happened) and a faint glow that stays (the next is likelier); a
+  clock over the figure counts 3:00 down while its hearts fill; into the lava again, and at two hearts a burst in
+  Lumen's orange, sparks, Lumen's picture rising, the fire on it gone, its hand lit. Pyrokinesis, 17 s: the
+  Pyrokinesis picture (chosen), the hand lights; a pig up close is struck and burns to ash; a zombie further off:
+  a click conjures the ball, it grows while held, the next click throws it, and the burst burns the zombie, a
+  plank block, a poppy and grass to ash and chars the ground round it. Human Fireball, 13 s: chosen, the figure
+  catches fire, walks; fire springs up at its feet; a pig it touches burns and dies (the game's death); the stamina
+  bar drains; chosen again, the fire goes out.
+- **Only Lumen has scenes yet** (`client/tutorial/Tutorials`): a click on any other legacy you lack shows its line
+  but plays nothing.
+
+**The look, settled** (the user, 24 Dec 2026, after watching a test game): "it looks stunning my idea was actually
+everything light blue and i worried about colored details and your approach is better than mine". So the hologram
+keeps the scene's own colours (blocks, skin, fire), see-through, with only a touch of the legacy's colour, not
+everything in one light blue.
+
+**Tests** (`autotest/TutorialScenario`, "tutorial", and "tutorialvr" with a Vivecraft jar): the grey icons and
+their caption; a click plays the gain scene, the menu closes and stays shut while the key is held; each line at its
+moment, with screenshots; it ends by itself; a right-click on Pyrokinesis plays its scene and letting go of the
+key does not choose it; opening the menu ends it; Human Fireball's scene; going 14 blocks away ends it; a legacy
+with no scene plays nothing. In VR: the trigger on the grey Lumen and the use button on Pyrokinesis, seen in the
+eye. "radial" checks the grey icons too.
+
+**Differences for the playtest:**
+- The radial menu now shows every legacy: the ones you lack as grey icons, so the circle is fuller and a little
+  bigger when you have few legacies.
+- A right-click on Pyrokinesis or Human Fireball in the menu plays its scene (before, a right-click did nothing).
+  In VR the use button on the menu does the same (before, it was swallowed).
+
+
 ## New features
 
 Things the old mod never had.
@@ -1418,7 +1522,7 @@ Things the old mod never had.
   hearts, then the Lumen glow), with that one line under it; clicking again replays it. It works the same in VR
   (pointer and button). Not much work per legacy once the hologram player and its scene player exist (the mod
   already draws the game's blocky player for its effects): build those with Lumen's scene first, playtest, then
-  the other eleven. Waiting for the user's word.
+  the other eleven. The user: "Yes", then asked for how each power is used too: piece 15.
 
 ## Open questions
 

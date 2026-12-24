@@ -3,6 +3,7 @@ package net.scarab.lorienlegacies.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -12,6 +13,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.server.packs.PackType;
+import net.scarab.lorienlegacies.client.tutorial.Hologram;
 import net.scarab.lorienlegacies.client.fire.LumenClient;
 import net.scarab.lorienlegacies.client.hand.HandEffects;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
@@ -45,6 +47,7 @@ public class LorienLegaciesClient implements ClientModInitializer {
             ClientInput.tick(mc);
             StaminaHud.tick(mc);
             LumenClient.tick(mc);
+            Hologram.tick(mc);
         });
         HudRenderCallback.EVENT.register((graphics, tickDelta) -> {
             StaminaHud.render(graphics);
@@ -55,7 +58,10 @@ public class LorienLegaciesClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.THROWN_KINETIC_PROJECTILE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModContent.ICICLES, IciclesRenderer::new);
         LumenClient.init();
-        // VR, over the world: what is on the hands, then the menu in front of you
+        // the tutorial's hologram over the world (piece 15); then, in VR, what is on the hands and the menu in front of you
+        Hologram.init();
+        WorldRenderEvents.LAST.register(Hologram::render);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Hologram.clear());
         WorldRenderEvents.LAST.register(HandEffects::drawInVr);
         WorldRenderEvents.LAST.register(RadialMenu::renderInVr);
     }

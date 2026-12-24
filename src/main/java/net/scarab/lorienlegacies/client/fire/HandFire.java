@@ -65,6 +65,11 @@ public final class HandFire implements HandEffect {
     private static final float MANTLE_FLOW = 1.3F;
 
     private static final Map<Player, Hand> HANDS = new WeakHashMap<>();
+    /**
+     * How big player models are being drawn, 1 in the world: the tutorial's hologram draws its figure at half
+     * size (client/tutorial/Hologram), and the fire on the figure's hand is drawn to match.
+     */
+    public static float modelSize = 1.0F;
     /** Set while this class draws the first-person arm, so the third-person arm pose stays out of it. */
     private static boolean drawingFirstPerson;
 
@@ -447,7 +452,8 @@ public final class HandFire implements HandEffect {
          * little behind the body's front, which would hide the flames' inner half (seen from in front).
          */
         static Place model(Matrix4f arm, Vector3f up) {
-            return new Place(arm, new Matrix4f(), up, 1.0F, 1.0F, 1.0F, 0.4F, false);
+            float size = modelSize;
+            return new Place(arm, new Matrix4f(), up, size, size, size, 0.4F * size, false);
         }
     }
 

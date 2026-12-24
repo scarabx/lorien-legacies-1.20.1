@@ -19,6 +19,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.scarab.lorienlegacies.LorienLegacies;
 import net.scarab.lorienlegacies.client.StaminaBarTexture;
+import net.scarab.lorienlegacies.client.tutorial.Hologram;
+import net.scarab.lorienlegacies.client.tutorial.Tutorials;
 import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.client.vr.VrPanel;
 import net.scarab.lorienlegacies.content.ModContent;
@@ -85,8 +87,8 @@ public final class RadialMenu {
     private static final float APPEAR_MS = 120.0F;
     private static final float RIPPLE_OUT_MS = 60.0F;
     private static final float VANISH_MS = 90.0F;
-    /** Room kept above the menu for the caption (two lines of text). */
-    private static final float CAPTION_ROOM = 26.0F;
+    /** Room kept above the menu for the caption (three lines of text). */
+    private static final float CAPTION_ROOM = 37.0F;
 
     /** The hum's pitch when the menu opens, and when it closes without choosing anything. */
     private static final float OPEN_PITCH = 1.0F;
@@ -118,6 +120,8 @@ public final class RadialMenu {
     private static boolean staysOpen;
     /** The menu is being drawn in the world (VR), not on the screen. */
     private static boolean inWorld;
+    /** A tutorial started from the menu, which closed for it: it opens again only once the key is let go. */
+    private static boolean waitForKeyUp;
 
     private RadialMenu() {
     }
@@ -128,8 +132,11 @@ public final class RadialMenu {
 
     // ===================================================================== layout
 
-    /** One icon: a passive (inner circle), another ability (outer circle) or a legacy with no ability (inner). */
-    public record Entry(Legacy legacy, @Nullable Ability ability, boolean inner, float angle, float radius) {
+    /**
+     * One icon: a passive (inner circle), another ability (outer circle), a legacy with no ability (inner), or a
+     * legacy you do not have yet ({@code locked}: inner, its own picture in grey; piece 15).
+     */
+    public record Entry(Legacy legacy, @Nullable Ability ability, boolean inner, float angle, float radius, boolean locked) {
         public float x() {
             return Mth.cos(angle) * radius;
         }
@@ -139,7 +146,7 @@ public final class RadialMenu {
         }
 
         public ResourceLocation icon() {
-            return ability != null ? ability.icon() : legacy.icon();
+            return locked ? LockedIcons.of(legacy) : ability != null ? ability.icon() : legacy.icon();
         }
 
         /**
@@ -152,7 +159,7 @@ public final class RadialMenu {
         }
 
         String key() {
-            return (inner ? "inner:" : "outer:") + (ability != null ? ability.id : legacy.id);
+            return (locked ? "locked:" : inner ? "inner:" : "outer:") + (ability != null ? ability.id : legacy.id);
         }
     }
 
@@ -180,32 +187,40 @@ public final class RadialMenu {
         }
     }
 
+    /**
+     * Every legacy has its group, in the same order always: yours with their abilities, and those you do not have
+     * yet as one grey icon each on the inner circle (piece 15), which tells how it is gained.
+     */
     public static Layout layout(LegacyData data) {
-        List<Legacy> owned = Arrays.stream(Legacy.values()).filter(data::has).toList();
+        List<Legacy> all = Arrays.asList(Legacy.values());
         List<Entry> entries = new ArrayList<>();
         List<Group> groups = new ArrayList<>();
-        float slots = owned.stream().mapToInt(legacy -> span(legacy)).sum() + GROUP_GAP * owned.size();
-        if (owned.isEmpty()) {
-            return new Layout(entries, groups, MIN_INNER_RADIUS, MIN_INNER_RADIUS + RING_GAP, 0.0F, TAU, 1.0F);
-        }
+        float slots = all.stream().mapToInt(legacy -> span(data, legacy)).sum() + GROUP_GAP * all.size();
         float slotAngle = TAU / slots;
         float inner = Math.max(MIN_INNER_RADIUS, (INNER_SIZE + SPACING) / ((1.0F + GROUP_GAP) * slotAngle));
         float outer = Math.max(inner + RING_GAP, (OUTER_SIZE + SPACING) / slotAngle);
         // the first legacy's group is centred at the top
-        float start = (float) (-Math.PI / 2.0) - span(owned.get(0)) * slotAngle / 2.0F;
+        float start = (float) (-Math.PI / 2.0) - span(data, all.get(0)) * slotAngle / 2.0F;
         float at = 0.0F;
-        for (Legacy legacy : owned) {
+        for (Legacy legacy : all) {
+            if (!data.has(legacy)) {
+                Entry locked = new Entry(legacy, null, true, start + (at + 0.5F) * slotAngle, inner, true);
+                entries.add(locked);
+                groups.add(new Group(legacy, at, 1, locked, List.of()));
+                at += 1 + GROUP_GAP;
+                continue;
+            }
             List<Ability> abilities = outerAbilities(legacy);
-            int span = span(legacy);
+            int span = span(data, legacy);
             Ability passive = passive(legacy);
             Entry own = null;
             if (passive != null || legacy.abilities().isEmpty()) {
-                own = new Entry(legacy, passive, true, start + (at + span / 2.0F) * slotAngle, inner);
+                own = new Entry(legacy, passive, true, start + (at + span / 2.0F) * slotAngle, inner, false);
                 entries.add(own);
             }
             List<Entry> outerEntries = new ArrayList<>();
             for (int i = 0; i < abilities.size(); i++) {
-                Entry entry = new Entry(legacy, abilities.get(i), false, start + (at + i + 0.5F) * slotAngle, outer);
+                Entry entry = new Entry(legacy, abilities.get(i), false, start + (at + i + 0.5F) * slotAngle, outer, false);
                 entries.add(entry);
                 outerEntries.add(entry);
             }
@@ -215,8 +230,8 @@ public final class RadialMenu {
         return new Layout(entries, groups, inner, outer, start, slotAngle, slots);
     }
 
-    private static int span(Legacy legacy) {
-        return Math.max(1, outerAbilities(legacy).size());
+    private static int span(LegacyData data, Legacy legacy) {
+        return data.has(legacy) ? Math.max(1, outerAbilities(legacy).size()) : 1;
     }
 
     private static List<Ability> outerAbilities(Legacy legacy) {
@@ -275,7 +290,12 @@ public final class RadialMenu {
             close();
             return;
         }
+        if (waitForKeyUp) {
+            waitForKeyUp = keyDown;
+            return;
+        }
         if (keyDown && !open) {
+            Hologram.stop(); // opening the menu ends a tutorial that is playing
             open = true;
             openedAt = Util.getMillis();
             closedAt = -1;
@@ -327,13 +347,16 @@ public final class RadialMenu {
         while (mc.options.keyAttack.consumeClick()) {
             trigger = true;
         }
+        boolean use = false;
         while (mc.options.keyUse.consumeClick()) {
-            // swallowed
+            use = true; // how the ability pointed at is used (piece 15), like a right-click
         }
         mc.options.keyAttack.setDown(false);
         mc.options.keyUse.setDown(false);
         if (trigger) {
             click(0);
+        } else if (use) {
+            click(1);
         }
     }
 
@@ -351,14 +374,19 @@ public final class RadialMenu {
     /**
      * A mouse button while open (MouseHandlerMixin): left chooses and the menu stays open. Every button
      * is swallowed while the menu is open, so none attacks or uses an item; only letting go of R closes it
-     * (or, left open by a tap in VR, this does).
+     * (or, left open by a tap in VR, this does). Piece 15: any click on a legacy you do not have yet shows how it
+     * is gained, and a right-click on an ability shows how it is used; the menu closes for the hologram.
      */
     public static void click(int button) {
+        Minecraft mc = Minecraft.getInstance();
+        Entry entry = hovered;
+        if (entry != null && (entry.locked() || button == 1) && tutorial(mc, entry)) {
+            return;
+        }
         if (button != 0) {
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
-        boolean chosen = choose(mc, hovered);
+        boolean chosen = choose(mc, entry);
         if (staysOpen) {
             if (!chosen) {
                 hum(mc, CLOSE_PITCH);
@@ -399,6 +427,18 @@ public final class RadialMenu {
         pointerX = x;
         pointerY = y;
         hovered = pick(layout, x, y);
+    }
+
+    /** Plays the tutorial of what is pointed at and closes the menu for it. False when it has none (yet). */
+    private static boolean tutorial(Minecraft mc, Entry entry) {
+        boolean shown = entry.locked() ? Tutorials.showGain(entry.legacy())
+                : entry.ability() != null && Tutorials.showUse(entry.ability());
+        if (shown) {
+            hum(mc, 1.1F);
+            close();
+            waitForKeyUp = true;
+        }
+        return shown;
     }
 
     /** Sends the choice and hums: a lower hum when it switches something off. False when nothing was chosen. */
@@ -562,12 +602,17 @@ public final class RadialMenu {
         float size = (entry.inner() ? INNER_SIZE : OUTER_SIZE) * (0.6F + 0.4F * swell) * (1.0F + 0.18F * hover);
         int color = entry.legacy().color;
 
-        float glow = Math.max(on ? 0.42F + 0.14F * Mth.sin(now / 320.0F + entry.angle()) : 0.0F, hover * 0.9F);
+        float glow = Math.max(on ? 0.42F + 0.14F * Mth.sin(now / 320.0F + entry.angle()) : 0.0F, hover * (entry.locked() ? 0.5F : 0.9F));
         if (glow > 0.01F) {
             additive(() -> sprite(g, GLOW, 128, x, y, size * 2.4F, color, glow * shown));
         }
         // dimmed while exhausted, except a free ability, which works on
         boolean stopped = data.exhausted() && (ability == null || !ability.free());
+        if (entry.locked()) {
+            // not yours yet: grey and dim, a little brighter while pointed at
+            sprite(g, entry.icon(), 128, x, y, size, mix(0xFFFFFF, 0.55F + 0.3F * hover), shown * (0.6F + 0.3F * hover));
+            return;
+        }
         float bright = stopped ? 0.5F : ability == null ? 0.85F : 1.0F;
         sprite(g, entry.icon(), 128, x, y, size, mix(0xFFFFFF, bright), shown);
     }
@@ -607,7 +652,10 @@ public final class RadialMenu {
         text(g, font, text, x, 0, alphaColor(rgb, alpha), false);
     }
 
-    /** Above the menu: what the pointer is on, whether it is on, what it does. Two lines, from the origin down. */
+    /**
+     * Above the menu: what the pointer is on, whether it is on, what it does, and (piece 15) the click that shows its
+     * tutorial. Up to three lines, from the origin down.
+     */
     private static void drawCaption(GuiGraphics g, Font font, LegacyData data, Layout layout, float whole) {
         if (layout.isEmpty()) {
             centred(g, font, Component.translatable("menu.lorienlegacies.none"), 11, alphaColor(0xC0C8D8, whole));
@@ -620,6 +668,17 @@ public final class RadialMenu {
             }
         } else if (hovered == null || !open) {
             centred(g, font, Component.translatable(inWorld ? "menu.lorienlegacies.hint.vr" : "menu.lorienlegacies.hint"), 0, alphaColor(0x9AA4B8, whole));
+        } else if (hovered.locked()) {
+            // not yours yet: how it is gained, and that a click shows it (piece 15)
+            Legacy legacy = hovered.legacy();
+            Component name = Component.empty().append(legacy.displayName().copy().withStyle(ChatFormatting.BOLD))
+                    .append(Component.translatable("menu.lorienlegacies.locked").withStyle(ChatFormatting.GRAY));
+            centred(g, font, name, 0, alphaColor(legacy.color, whole));
+            centred(g, font, Component.translatable("tutorial.lorienlegacies.how." + legacy.id), 11, alphaColor(0xC8D0DE, whole));
+            if (Tutorials.hasGain(legacy)) {
+                centred(g, font, Component.translatable(inWorld ? "menu.lorienlegacies.tutorial.gain.vr" : "menu.lorienlegacies.tutorial.gain"),
+                        22, alphaColor(0x8C98B0, whole));
+            }
         } else {
             Ability ability = hovered.ability();
             centred(g, font, hovered.name().copy().withStyle(ChatFormatting.BOLD), 0, alphaColor(hovered.legacy().color, whole));
@@ -627,6 +686,10 @@ public final class RadialMenu {
                     ? Component.translatable("legacy.lorienlegacies." + hovered.legacy().id + ".desc")
                     : Component.translatable("menu.lorienlegacies.state." + state(data, ability)).append(" · ").append(ability.description());
             centred(g, font, detail, 11, alphaColor(0xC8D0DE, whole));
+            if (ability != null && Tutorials.hasUse(ability)) {
+                centred(g, font, Component.translatable(inWorld ? "menu.lorienlegacies.tutorial.use.vr" : "menu.lorienlegacies.tutorial.use"),
+                        22, alphaColor(0x8C98B0, whole));
+            }
         }
     }
 

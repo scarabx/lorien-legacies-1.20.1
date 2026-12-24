@@ -221,6 +221,22 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   reflection. The eye's picture is `vrRenderer.framebufferEye`, not the main target. The jar goes in the test
   game's `mods` folder: as a Gradle dependency Loom strips the libraries inside it and the game does not start.
 
+## Tutorial hologram (piece 15) - `client/tutorial`
+
+- **The scene is drawn into a picture of its own, then laid over the world** (`Hologram.render`, at
+  WorldRenderEvents.LAST): the framebuffer and viewport bound at that moment are read from GL and put back
+  after, because in VR that is the eye's own framebuffer, not the main target. One picture per size.
+- **The hologram shader must keep pixels with no cover but light**: the `fx` render type's glows are pure
+  light (premultiplied, alpha 0), so a `discard` on alpha alone threw away the disc, the aura and the burst.
+- **The game's fire on a burning entity is drawn by the stage itself** (`Stage.drawBurning`), not by
+  `setSharedFlagOnFire`: `EntityRenderDispatcher.renderFlame` turns it by the camera's own yaw, which inside
+  the turned stage leaves it facing away, culled (the figure in lava showed no fire).
+- **Fluids do not draw through `renderSingleBlock`**: lava is drawn by hand on `block/lava_still`.
+- **No translucent blocks in a scene** (glass, ice, slime): under Fabulous `renderSingleBlock` puts them on
+  the item-entity target, not the picture being drawn.
+- **The figure's hand fire is HandFire's own**, drawn at the figure's size through `HandFire.modelSize`
+  (HandFire's sizes are in blocks, not model units, so a half-size figure got full-size flames).
+
 ## Last shipped changelog
 
 The `changelog.md` from this project's most recent backup, verbatim - replaced wholesale each
