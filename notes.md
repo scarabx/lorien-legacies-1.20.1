@@ -226,11 +226,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_23_17_23 - changes in f804112..b7a0bed
+26_12_24_10_10 - changes in b7a0bed..006ad00
 
-- Reborn piece 13: no more triangles inside the hand's fire. The first-person hand cut the flat sheets of flame over it along its edges, and the cuts showed as sharp nested triangles; the fire on the first-person hand is now drawn over the hand whole (VR and third person as before).
-- Pyrokinesis put away (on the menu, by choosing another left-click ability, or by the stamina emptied): the flames draw back from the fingertips to the wrist and go out there, the lighting run backwards over the same 6 ticks, instead of shrinking away in 4.
-- Tests: pyrokinesis (now with a shot each tick of the going out), handfire, vr and vrhands pass.
+- Reborn piece 13: Pyrokinesis goes out at the same pace it lights. Going out was drawn a tick ahead, so it began with a jump from the whole fire to five sixths of it; now lighting and going out are the same 6 even ticks, one the other run backwards.
+- REBORN_PLAN.md: piece 14 written down (every block burns a while in the mod's own flames, then turns to ash, progressively; anything touching it burns) with the user's four answers, and the hologram tutorial idea.
+- Test: pyrokinesis passes (the going-out shots played backwards match the lighting's).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
