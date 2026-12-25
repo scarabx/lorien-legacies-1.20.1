@@ -44,8 +44,6 @@ import net.scarab.lorienlegacies.stamina.StaminaRules;
 public final class Lumen {
     private static final float HIT_DAMAGE = 18.0F;
     private static final int HIT_FIRE_SECONDS = 5;
-    private static final float AURA_DAMAGE = 20.0F;
-    private static final int AURA_FIRE_SECONDS = 20;
 
     // Where the ball leaves the hand at the end of the throw, from the eye: forward, to the throwing side, up.
     private static final double HAND_FORWARD = 0.9;
@@ -175,7 +173,7 @@ public final class Lumen {
 
     /** The burning hand's fire creeps from the hand onto {@code at}, for everyone who sees it. */
     private static void creep(ServerPlayer player, Vec3 at) {
-        sendAround(player, new Packets.Creep(player.getId(), (float) at.x, (float) at.y, (float) at.z));
+        sendAround(player, new Packets.Creep(player.getId(), (float) at.x, (float) at.y, (float) at.z, false));
     }
 
     /** The ball leaves the hand, flying at whatever the crosshair is on; {@code size} is what it grew to there. */
@@ -321,11 +319,15 @@ public final class Lumen {
         }
     }
 
+    private static Vec3 nearest(AABB box, Vec3 to) {
+        return new Vec3(Mth.clamp(to.x, box.minX, box.maxX), Mth.clamp(to.y, box.minY, box.maxY), Mth.clamp(to.z, box.minZ, box.maxZ));
+    }
+
     /** Your trail burns as a burst this big round the ground of each block you leave: that ground and what grows on it. */
     private static final double TRAIL_RADIUS = 0.9;
 
     /**
-     * Mobs touching you burn, and your path burns where you walked: the block you just left, never the one you stand
+     * Mobs touching you burn to ash with Lumen's fire, and your path burns where you walked: the block you just left, never the one you stand
      * in (piece 20: standing in fire filled the first-person view, which now shows your burning body). It burns with
      * Lumen's own block fire (Scorch, as a fireball's burst and the burning hand burn blocks; the user, 25 Dec 2026):
      * the ground catches and chars, what grows there burns to ash; no vanilla fire, so nothing spreads beyond it.
@@ -333,9 +335,14 @@ public final class Lumen {
     private static void burnSurroundings(ServerPlayer player, LegacyData data) {
         ServerLevel level = player.serverLevel();
         AABB touching = new AABB(player.position(), player.position()).inflate(1.0);
-        for (Entity entity : level.getEntities(player, touching, entity -> entity instanceof Mob)) {
-            entity.setSecondsOnFire(AURA_FIRE_SECONDS);
-            entity.hurt(player.damageSources().playerAttack(player), AURA_DAMAGE);
+        Vec3 chest = player.position().add(0.0, player.getBbHeight() * 0.6, 0.0);
+        for (Entity entity : level.getEntities(player, touching, entity -> entity instanceof Mob mob && mob.isAlive()
+                && Incineration.kind(mob) == Incineration.NONE)) {
+            // Lumen's fire reaches out from the body onto it, and it burns as a burning hand's hit burns it (to ash,
+            // fire-resistant mobs too; the Warden, the Wither and the Dragon only hurt; the user, 25 Dec 2026)
+            Vec3 at = nearest(entity.getBoundingBox(), chest);
+            sendAround(player, new Packets.Creep(player.getId(), (float) at.x, (float) at.y, (float) at.z, true));
+            Incineration.touch(level, entity, player, at);
         }
         BlockPos feet = player.blockPosition();
         BlockPos left = data.humanFireballFeet;

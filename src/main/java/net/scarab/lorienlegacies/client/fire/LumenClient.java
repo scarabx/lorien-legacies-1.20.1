@@ -63,7 +63,7 @@ public final class LumenClient {
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.Creep.TYPE, (packet, player, sender) -> {
             if (player.level().getEntity(packet.player()) instanceof Player toucher) {
-                FireFx.creep(toucher, new Vec3(packet.x(), packet.y(), packet.z()));
+                FireFx.creep(toucher, new Vec3(packet.x(), packet.y(), packet.z()), packet.fromBody());
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.BlockBurns.TYPE, (packet, player, sender) -> BlockFlames.caught(packet.entries()));

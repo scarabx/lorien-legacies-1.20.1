@@ -1768,6 +1768,13 @@ The burning hit is what the hand really hits (the game's own reach and crosshair
   The hologram's floor chars behind the figure. Tested in "humanfireball"/"humanfireballvr": the ground you left
   and the grass you walked through burn, no vanilla fire, not where you stand, and the ground is Charred Earth
   80 ticks later.
+- **Then (the user, 25 Dec 2026): mobs touching you burn to ash with Lumen's fire, the fire reaching out from the
+  body.** "Make them burn to ash with lumen fire and ... like Flaming hands, it should move/extend from body to the
+  victim." A mob within a block of you burns as a burning hand's hit burns it (Incineration.touch: dies on the spot,
+  chars, turns to ash; fire-resistant mobs too; the Warden, the Wither and the Ender Dragon only hurt), each once.
+  Before: 20 damage and 20 s of vanilla fire every tick, so big or fire-resistant mobs lived. The fire creeps to it
+  from the spot on your body nearest it (Packets.Creep's fromBody), as the burning hand's creeps from the hand.
+  Tested in "humanfireball"/"humanfireballvr": a zombie and a blaze beside you both burn to ash and are gone.
 - The first-person body view is a first version: the body is leant back to be seen at all; judge how it looks.
 - After putting it out you may be standing in the fire it left behind you, which lights you as any fire does (as
   before).

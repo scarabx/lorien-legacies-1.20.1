@@ -296,8 +296,15 @@ public final class FireFx {
      * along something it can burn, over CREEP_TICKS; there the touched thing's own fire takes over. Not a beam and
      * not a shot: small tongues catch along the way, the newest at the front, each rising and dying where it is.
      */
-    public static void creep(Player player, Vec3 to) {
-        CREEPS.add(new Creep(BodyFire.handPosition(player, 1.0F), to));
+    public static void creep(Player player, Vec3 to, boolean fromBody) {
+        CREEPS.add(new Creep(fromBody ? nearestOnBody(player, to) : BodyFire.handPosition(player, 1.0F), to));
+    }
+
+    /** Human Fireball's fire reaches out from the burning body: from the spot on it nearest {@code to}. */
+    private static Vec3 nearestOnBody(Player player, Vec3 to) {
+        net.minecraft.world.phys.AABB body = player.getBoundingBox();
+        return new Vec3(Math.max(body.minX, Math.min(body.maxX, to.x)), Math.max(body.minY, Math.min(body.maxY, to.y)),
+                Math.max(body.minZ, Math.min(body.maxZ, to.z)));
     }
 
     private static void tickCreeps() {

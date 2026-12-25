@@ -217,9 +217,9 @@ public final class Packets {
     }
 
     /** Server to client: a player's burning hand touched something at (x, y, z): the fire creeps from the hand onto it. */
-    public record Creep(int player, float x, float y, float z) implements FabricPacket {
+    public record Creep(int player, float x, float y, float z, boolean fromBody) implements FabricPacket {
         public static final PacketType<Creep> TYPE = PacketType.create(id("creep"), buf ->
-                new Creep(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
+                new Creep(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean()));
 
         @Override
         public void write(FriendlyByteBuf buf) {
@@ -227,6 +227,7 @@ public final class Packets {
             buf.writeFloat(x);
             buf.writeFloat(y);
             buf.writeFloat(z);
+            buf.writeBoolean(fromBody);
         }
 
         @Override

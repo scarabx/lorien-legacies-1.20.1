@@ -170,6 +170,46 @@ final class HumanFireballScenario {
             step(who + ": all over, in the eye", 4, mc -> VrScenario.eyeShot(mc, who + "_2_all_over"));
         }
 
+        // --- mobs touching you: Lumen's fire reaches out from the body, they burn to ash (a blaze too, fire or not)
+        Mob[] touchers = new Mob[2];
+        step(who + ": a zombie and a blaze beside you", 0, mc -> server(mc, (level, player) -> {
+            check("still lit before the mobs come (at " + player.position() + ")", Legacies.data(player).humanFireball);
+            // beside where you really stand (in VR the room moves you off the teleport)
+            net.minecraft.world.phys.Vec3 me = player.position();
+            double yaw = Math.toRadians(player.getYRot());
+            touchers[0] = EntityType.ZOMBIE.create(level);
+            touchers[1] = EntityType.BLAZE.create(level);
+            touchers[0].moveTo(me.x - Math.sin(yaw) * 0.9, me.y, me.z + Math.cos(yaw) * 0.9, 0.0F, 0.0F);
+            touchers[1].moveTo(me.x + 0.9, me.y, me.z, 0.0F, 0.0F);
+            for (Mob mob : touchers) {
+                mob.setNoAi(true);
+                level.addFreshEntity(mob);
+            }
+        }));
+        step(who + ": the touch, shot", 3, mc -> {
+            if (vr) {
+                VrScenario.eyeShot(mc, who + "_2_touch");
+            } else {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+        });
+        if (!vr) {
+            step(who + ": the touch from the front", 3, mc -> {
+                screenshot(mc, who + "_2_touch");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+        }
+        step(who + ": they burned", 4, mc -> server(mc, (level, player) -> {
+            check("a zombie touching you burns to ash with Lumen's fire", Incineration.kind(touchers[0]) == Incineration.ASH);
+            check("a blaze touching you burns to ash too (no fire immunity)", Incineration.kind(touchers[1]) == Incineration.ASH);
+        }));
+        step(who + ": the ash gone", 60, mc -> server(mc, (level, player) -> {
+            check("both are gone", !touchers[0].isAlive() && !touchers[1].isAlive());
+            // what they dropped (a blaze rod) would be picked up into the hand, and the burning hand is a bare one
+            player.getInventory().clearContent();
+            level.getEntities(EntityType.ITEM, new AABB(origin).inflate(8.0), item -> true).forEach(net.minecraft.world.entity.Entity::discard);
+        }));
+
         // --- the trail: the ground you leave burns with Lumen's fire and chars; what grows there burns to ash
         step(who + ": a grassy path", 0, mc -> server(mc, (level, player) -> {
             for (int dz = 0; dz <= 3; dz++) {
@@ -184,6 +224,8 @@ final class HumanFireballScenario {
                     player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5 + to, player.getYRot(), player.getXRot())));
         }
         step(who + ": the path burns", 6, mc -> server(mc, (level, player) -> {
+            check("still lit on the path (at " + player.position() + ", stamina " + Legacies.data(player).stamina() + ")",
+                    Legacies.data(player).humanFireball);
             check("the trail: the ground you left burns with Lumen's fire", BlockFire.burning(level, origin.below())
                     && BlockFire.burning(level, origin.offset(0, -1, 1)));
             check("the trail: the grass you walked through burns", BlockFire.burning(level, origin.offset(0, 0, 1))
