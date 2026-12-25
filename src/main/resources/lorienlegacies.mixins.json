@@ -27,6 +27,7 @@
     "client.MouseHandlerMixin",
     "client.PlayerRendererMixin",
     "client.ScreenFireMixin",
+    "client.VrHeadFireMixin",
     "client.VanillaFireMixin",
     "client.VrBareHandMixin"
   ],

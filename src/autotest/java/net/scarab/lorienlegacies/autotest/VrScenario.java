@@ -70,6 +70,16 @@ final class VrScenario {
         throw new NoSuchFieldException(field);
     }
 
+    /** Vivecraft's own "show body" setting, as the player set it (read between frames). */
+    static boolean showBodySetting() {
+        try {
+            return (boolean) get(get(holder(), "vrSettings"), "shouldRenderSelf");
+        } catch (ReflectiveOperationException e) {
+            fail("Vivecraft's show body setting: " + e);
+            return false;
+        }
+    }
+
     private static Object holder() throws ReflectiveOperationException {
         return Class.forName("org.vivecraft.client_vr.ClientDataHolderVR").getMethod("getInstance").invoke(null);
     }

@@ -217,6 +217,15 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   damped spring (smooth from a standstill, no overshoot) and stops only once the head and it are both at rest:
   stopping as soon as it caught up made a slow head turn into steps. A curve round the eyes was tried and taken
   out again at the user's wish (piece 11).
+- **Your own body in VR is Vivecraft's, drawn only with its "show body" (`VRSettings.shouldRenderSelf`, off by
+  default):** it decides the camera's `isDetached`, the player's culling and the model's first-person sizing all at
+  once, so the mod sets it per `renderLevel` (`OwnBody.beginLevel`/`endLevel`, through `VrLink.showBody`) and gives
+  it back after; never left set, so it is never saved changed. Vivecraft builds its own player renderers outside
+  Fabric's layer event, but copies every layer added to a vanilla `PlayerRenderer` onto them by its one-argument
+  constructor, so the mod's layers are on VR players too.
+- **In VR Vivecraft draws "on fire" as a ring of the game's fire round your head** (`VREffectsHelper`, inside
+  `renderLevel`), asking `isOnFire()` with no hook to skip it: `VrHeadFireMixin` answers no for you only while an
+  eye is drawn (`OwnBody.inVrEye`) and Human Fireball's flames show.
 - **VR tests need no headset:** Vivecraft's NullVR driver (`-Pvivecraft=<jar>`, scenario `vr`), its devices moved by
   reflection. The eye's picture is `vrRenderer.framebufferEye`, not the main target. The jar goes in the test
   game's `mods` folder: as a Gradle dependency Loom strips the libraries inside it and the game does not start.
@@ -262,7 +271,8 @@ torso's flat top shows across the bottom of the view; much further, the legs fal
 past 55 degrees the body's own arms are drawn and the first-person hands slide away (both at once would be two right
 arms). Human Fireball's flames near the eye are shrunk with distance (BodyFire.OWN_NEAR), or they fill the screen;
 they sit on each part's four sides (BodyFire.Layer.box), never camera-facing sheets along the limbs, which turned
-with the view and came off the body when you looked down or bent forward. Human Fireball no longer puts fire in the block you stand in: looking down you saw only that fire.
+with the view and came off the body when you looked down or bent forward. On your own body they lean well out
+(OWN_LEAN): upright flames seen from above are edge-on, thin lines. Human Fireball no longer puts fire in the block you stand in: looking down you saw only that fire.
 
 ## Last shipped changelog
 

@@ -133,9 +133,11 @@ final class HumanFireballScenario {
         step(who + ": left click", 0, mc -> press(LEFT));
         step(who + ": right click", 1, mc -> press(RIGHT));
         int[] armsBefore = new int[1];
+        int[] vrBefore = new int[1];
         step(who + ": let go", 2, mc -> {
             releaseMouse();
             armsBefore[0] = OwnBody.armsDrawnCount();
+            vrBefore[0] = OwnBody.vrDrawnCount();
         });
         for (int i = 0; i < 9; i++) {
             int shot = i;
@@ -161,8 +163,14 @@ final class HumanFireballScenario {
             check("the flames have climbed over the whole body (" + fmt(BodyFire.progress(mc.player, 1.0F)) + ")",
                     BodyFire.progress(mc.player, 1.0F) >= 1.0F);
             check("the game's own fire is hidden on you", BodyFire.hidesVanillaFire(mc.player));
-            check(vr ? "VR: your body is not drawn by the mod (Vivecraft draws it)" : "your body shows in first person",
-                    OwnBody.shown() != vr);
+            if (vr) {
+                check("VR: Vivecraft draws your body in the headset, asked by the mod (" + (OwnBody.vrDrawnCount() - vrBefore[0]) + " times)",
+                        OwnBody.vrDrawnCount() > vrBefore[0]);
+                check("VR: Vivecraft's own show body setting is given back after each frame (still off)", !VrScenario.showBodySetting());
+                check("VR: outside the eyes' drawing you are still on fire to the game", mc.player.isOnFire());
+            } else {
+                check("your body shows in first person", OwnBody.shown());
+            }
             server(mc, (level, player) -> {
                 LegacyData data = Legacies.data(player);
                 check("lit on the server", data.humanFireball && data.humanFireballBurning);
@@ -217,6 +225,22 @@ final class HumanFireballScenario {
             step(who + ": first person again", 0, mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         } else {
             step(who + ": all over, in the eye", 4, mc -> VrScenario.eyeShot(mc, who + "_2_all_over"));
+            // looking down at the body Vivecraft draws: the flames on its legs, body and arms
+            step(who + ": look straight down", 0, mc -> VrScenario.turnHead(0.0F, -80.0F));
+            step(who + ": looking down, in the eye", 6, mc -> VrScenario.eyeShot(mc, who + "_2_look_down"));
+            step(who + ": the hand held out", 0, mc -> VrScenario.aimHand(-20.0F));
+            step(who + ": the arm, in the eye", 6, mc -> VrScenario.eyeShot(mc, who + "_2_arm"));
+            // the key turns it off in VR too: then Vivecraft is not asked to draw your body
+            int[] drawn = new int[1];
+            step(who + ": body off", 2, mc -> OwnBody.setEnabled(false));
+            step(who + ": body off, counted", 0, mc -> drawn[0] = OwnBody.vrDrawnCount());
+            step(who + ": body off, in the eye", 4, mc -> {
+                check("VR: with the body off, Vivecraft does not draw it", OwnBody.vrDrawnCount() == drawn[0]);
+                VrScenario.eyeShot(mc, who + "_2_body_off");
+                OwnBody.setEnabled(true);
+                VrScenario.restHand();
+                VrScenario.turnHead(0.0F, -50.0F);
+            });
         }
 
         // --- mobs touching you: Lumen's fire reaches out from the body, they burn to ash (a blaze too, fire or not)
@@ -332,7 +356,8 @@ final class HumanFireballScenario {
         step(who + ": out", 20, mc -> {
             check("going out it plays the rush of fire, lower (" + IGNITES + ")", IGNITES.stream().anyMatch(p -> p < 0.9F));
             check("out on the client", !clientData(mc).humanFireball && BodyFire.progress(mc.player, 1.0F) <= 0.0F);
-            check(vr ? "VR: still no body drawn by the mod" : "your body still shows in first person (it always does)", OwnBody.shown() != vr);
+            check(vr ? "VR: your body still shown (by Vivecraft)" : "your body still shows in first person (it always does)",
+                    vr ? OwnBody.shownInVr() : OwnBody.shown());
             server(mc, (level, player) -> {
                 LegacyData data = Legacies.data(player);
                 check("out on the server", !data.humanFireball);

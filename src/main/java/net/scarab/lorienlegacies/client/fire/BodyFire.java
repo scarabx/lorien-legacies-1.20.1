@@ -2,13 +2,11 @@ package net.scarab.lorienlegacies.client.fire;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
@@ -35,10 +33,10 @@ import java.util.WeakHashMap;
  * screen: client mixins).
  * <ul>
  *   <li>On player models: a layer (third person, other players, the tutorial's hologram figure).</li>
- *   <li>Your own body in first person (OwnBody, piece 21): looking down you see your legs and body burn, the flames
- *   smaller there; the arms burn as the burning hand does on the first-person hands. The view is never moved.</li>
- *   <li>In VR: the flames are drawn round where your body is (under the headset, the arms out to the controllers);
- *   the view is never moved.</li>
+ *   <li>Your own body in first person (OwnBody, piece 21): looking down you see your legs, body and arms burn,
+ *   the flames smaller near the eye; lighting it tilts the view down to watch (flat screen).</li>
+ *   <li>In VR: on the body Vivecraft draws for you (OwnBody has it shown), its arms at the controllers; the view is
+ *   never moved.</li>
  * </ul>
  */
 public final class BodyFire {
@@ -224,6 +222,11 @@ public final class BodyFire {
         /** A flame's width over the width it has on its side (they overlap), and its height over its row's. */
         private static final float WIDE = 1.7F;
         private static final float TALL = 2.3F;
+        /**
+         * How far a flame leans out from its side, over its height: a little seen from outside; much more on your own
+         * body, which you look down on, where upright flames are seen edge-on as thin lines.
+         */
+        private static final float LEAN = 0.25F, OWN_LEAN = 0.85F;
 
         public Layer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
             super(parent);
@@ -237,10 +240,9 @@ public final class BodyFire {
                 return;
             }
             Minecraft mc = Minecraft.getInstance();
-            if (player == mc.player && Vr.ownEyes()) {
-                return; // your own body in VR: drawn round where you are (renderVr)
-            }
-            boolean own = OwnBody.drawing();   // your own body in first person: no head, the arms only looking down
+            // your own body in VR: Vivecraft draws and poses it (asked by OwnBody), its arms at the controllers
+            boolean vrOwn = player == mc.player && Vr.ownEyes();
+            boolean own = OwnBody.drawing() || vrOwn;   // your own body in first person: no head, the arms only looking down
             PlayerModel<AbstractClientPlayer> model = getParentModel();
             boolean slim = "slim".equals(player.getModelName());
             float size = HandFire.modelSize * (own ? OWN_FLAMES : 1.0F);
@@ -255,7 +257,7 @@ public final class BodyFire {
             box(out, poseStack, model.rightLeg, -2.0F, 2.0F, 0.0F, 12.0F, -2.0F, 2.0F, legs, false, size, time, 1);
             box(out, poseStack, model.leftLeg, -2.0F, 2.0F, 0.0F, 12.0F, -2.0F, 2.0F, legs, false, size, time, 2);
             box(out, poseStack, model.body, -4.0F, 4.0F, 0.0F, 12.0F, -2.0F, 2.0F, body, false, size, time, 3);
-            if (!own || OwnBody.armsShown()) {   // your own arms burn on the body when it shows them, else on the first-person hands
+            if (!own || OwnBody.armsShown() || vrOwn) {   // your own arms burn on the body when it shows them, else on the first-person hands
                 float w = slim ? 3.0F : 4.0F;
                 box(out, poseStack, model.rightArm, 1.0F - w, 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, arms, true, size, time, 4);
                 box(out, poseStack, model.leftArm, -1.0F, w - 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, arms, true, size, time, 5);
@@ -321,7 +323,8 @@ public final class BodyFire {
                         // the flame stands on its row and rises along the part (up is -y), leaning a little out
                         pose.transformPosition(x / 16.0F, (base - h) / 16.0F, z / 16.0F, c);
                         pose.transformDirection(s[2] * w / 16.0F, 0.0F, s[3] * w / 16.0F, side);
-                        pose.transformDirection(s[5] * h * 0.25F / 16.0F, -h / 16.0F, s[6] * h * 0.25F / 16.0F, up);
+                        float lean = near > 0.0F ? OWN_LEAN : LEAN;
+                        pose.transformDirection(s[5] * h * lean / 16.0F, -h / 16.0F, s[6] * h * lean / 16.0F, up);
                         if (near > 0.0F) {
                             float shrink = Mth.clamp(c.length() / near, 0.25F, 1.0F);
                             side.mul(shrink);
@@ -348,66 +351,5 @@ public final class BodyFire {
                 FireRender.flow(out, none, c, side, up, Flames.MANTLE + (i + 1) % Flames.FLOW_FRAMES, b, b, b, b);
             }
         }
-    }
-
-    /**
-     * Your own body in VR: the headset's view is never moved, and the body Vivecraft may or may not draw is not
-     * relied on, so the flames are drawn round where your body is: the legs and body under the headset, facing the
-     * way it faces, the arms from the shoulders out to the controllers.
-     */
-    public static void renderVr(WorldRenderContext context) {
-        Minecraft mc = Minecraft.getInstance();
-        Player player = mc.player;
-        if (player == null || !Vr.ownEyes() || player.isInvisible()) {
-            return;
-        }
-        float partial = context.tickDelta();
-        float p = progress(player, partial);
-        VrPose headPose = Vr.head();
-        if (p <= 0.0F || headPose == null) {
-            return;
-        }
-        float s = Vr.scale();
-        Vec3 cam = context.camera().getPosition();
-        Vector3f facing = new Vector3f(headPose.forward().x, 0.0F, headPose.forward().z);
-        if (facing.lengthSquared() < 1.0E-6F) {
-            facing.set(0.0F, 0.0F, 1.0F);
-        }
-        facing.normalize();
-        Vector3f right = facing.cross(new Vector3f(0.0F, 1.0F, 0.0F), new Vector3f()).normalize();
-        Vec3 feet = new Vec3(headPose.position().x, player.getPosition(partial).y, headPose.position().z);
-        Vector3f base = new Vector3f((float) (feet.x - cam.x), (float) (feet.y - cam.y), (float) (feet.z - cam.z)).fma(-0.08F * s, facing);
-        Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
-        Matrix4f view = context.matrixStack().last().pose();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = FireRender.fx(FireRender.SHEET);
-        VertexConsumer out = buffers.getBuffer(type);
-        float time = player.tickCount + partial;
-        float limb = 0.75F * s;
-        float legs = part(p, LEGS_FROM, LEGS_TO);
-        float body = part(p, BODY_FROM, BODY_TO);
-        float arms = part(p, ARMS_FROM, ARMS_TO);
-        for (int side = -1; side <= 1; side += 2) {
-            Vector3f foot = new Vector3f(base).fma(0.12F * s * side, right);
-            Vector3f hip = new Vector3f(foot).fma(0.75F * s, up);
-            along(out, view, up, foot, hip, limb, legs, 0.0F, time, side + 2);
-        }
-        Vector3f waist = new Vector3f(base).fma(0.75F * s, up);
-        Vector3f neck = new Vector3f(base).fma(1.38F * s, up);
-        along(out, view, up, waist, neck, 1.1F * s, body, 0.0F, time, 3);
-        boolean rightMain = player.getMainArm() == HumanoidArm.RIGHT;
-        for (InteractionHand hand : InteractionHand.values()) {
-            VrPose pose = Vr.hand(hand);
-            if (pose == null) {
-                continue;
-            }
-            float side = (hand == InteractionHand.MAIN_HAND) == rightMain ? 1.0F : -1.0F;
-            Vector3f shoulder = new Vector3f(neck).fma(-0.05F * s, up).fma(0.32F * s * side, right);
-            Vector3f at = new Vector3f((float) (pose.position().x - cam.x), (float) (pose.position().y - cam.y), (float) (pose.position().z - cam.z));
-            // smaller than the legs' flames: the arms are right by the eyes
-            along(out, view, up, shoulder, at, limb * 0.6F, arms, 0.0F, time, hand.ordinal() + 4);
-        }
-        glow(out, view, up, new Vector3f(waist).fma(0.3F * s, up), 1.2F * s, p);
-        buffers.endBatch(type);
     }
 }

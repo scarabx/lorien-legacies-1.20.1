@@ -2,10 +2,13 @@ package net.scarab.lorienlegacies.client.vr;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.LorienLegacies;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -35,6 +38,56 @@ interface VrLink {
     float scale() throws ReflectiveOperationException;
 
     void buzz(InteractionHand hand, float seconds, float strength) throws ReflectiveOperationException;
+
+    /**
+     * Sets Vivecraft's own body in first person (its "show body" setting) and gives back what it was: Vivecraft then
+     * draws your body in the headset, posed from the headset and controllers. False, and nothing done, on a
+     * Vivecraft without that setting.
+     */
+    default boolean showBody(boolean on) {
+        return Self.swap(on);
+    }
+
+    /** Vivecraft's "show body" setting, VRSettings.shouldRenderSelf (the same in every version from 1.0). */
+    final class Self {
+        private static final Logger LOGGER = LoggerFactory.getLogger(LorienLegacies.MOD_ID);
+        @Nullable
+        private static Object holder;
+        @Nullable
+        private static Field settings, renderSelf;
+        private static boolean sought;
+
+        private Self() {
+        }
+
+        static boolean swap(boolean on) {
+            try {
+                if (!sought) {
+                    sought = true;
+                    Class<?> holderClass = Class.forName("org.vivecraft.client_vr.ClientDataHolderVR");
+                    holder = holderClass.getMethod("getInstance").invoke(null);
+                    settings = holderClass.getField("vrSettings");
+                    renderSelf = settings.getType().getField("shouldRenderSelf");
+                }
+                if (renderSelf == null) {
+                    return false;
+                }
+                Object vrSettings = settings.get(holder);
+                if (vrSettings == null) {
+                    return false;
+                }
+                boolean was = renderSelf.getBoolean(vrSettings);
+                renderSelf.setBoolean(vrSettings, on);
+                return was;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                if (renderSelf != null || holder == null) {
+                    LOGGER.warn("Vivecraft's \"show body\" setting is not where expected: your body is not drawn in VR", e);
+                }
+                renderSelf = null;
+                return false;
+            }
+        }
+    }
 
     static VrLink find() throws ReflectiveOperationException {
         try {

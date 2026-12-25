@@ -79,7 +79,6 @@ public final class LumenClient {
         // Drawn last, after the clouds and the rain: clouds then hide fire behind them instead of cutting
         // through it, and with Fabulous graphics water behind a fireball no longer covers it (notes.md).
         WorldRenderEvents.LAST.register(FireFx::render);
-        WorldRenderEvents.LAST.register(BodyFire::renderVr);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             FireFx.clear();
             FireSounds.clear();

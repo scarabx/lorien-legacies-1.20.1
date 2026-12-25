@@ -1844,10 +1844,20 @@ off turnable with keybind". Then: "make human fireball persist across entering a
   Every part's box (each leg, the body, each arm, the head) has flames standing on its four sides in rows, lit from
   where the part catches, moving with the part (a leg swinging, the body bent forward crouching, an arm raised); no
   camera-facing sheets along the limbs any more (those turned with the view and left the body). The glow is smaller.
-  VR keeps its flames round where your body is (Vivecraft gives no model to put them on).
+  On your own body (seen from above) the flames lean well out, fanning round you; upright, from above they were
+  thin lines.
+- VR (the user, 25 Dec 2026: "give mod vivecraft support enabling this"): your body in the headset is Vivecraft's
+  own, posed from the headset and controllers. Vivecraft only draws it with its own "show body" setting on (off by
+  default), so the mod turns that on while it draws each eye and gives the setting back after; the first-person
+  body key (B) turns it off in VR too. Human Fireball's flames sit on that body like any other (Vivecraft copies the
+  mod's layers onto its own player renderer). The old VR flames drawn round where your body was are gone. While
+  Human Fireball burns, the ring of the game's fire Vivecraft draws round your head in VR is hidden too, as the
+  flat screen's fire across the view already was.
 
 **Differences for the user to check in playtesting**
 - The camera tilt when Human Fireball lights is kept (piece 20), only with your own body seen.
+- VR: your own body is shown (Vivecraft's, its arms at the controllers) whenever the first-person body is on, not
+  only while burning; B turns it off. Vivecraft's own "show body" setting is never changed for good.
 - How far behind the eye the body sits (0.12 blocks, easing to 0.32 between 60 and 90 degrees down, 0.25 crouching; behind along the way you look; the body turned at most 20 degrees from the view; 0.88 of its height) is a first choice: judge it.
 - Your own body in first person shows no armour on the head and arms, nothing held on the model (the first-person
   hands show it), no parrots on the shoulders.

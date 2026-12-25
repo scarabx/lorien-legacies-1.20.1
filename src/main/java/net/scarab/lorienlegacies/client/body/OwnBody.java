@@ -36,8 +36,9 @@ import java.util.Properties;
  * it). Looking ahead your arms are the game's first-person hands, so all that is shown on the hands (a
  * {@code HandEffect}: the burning hand, the fireball on it; items; swinging) is as it is without the body. Looking
  * down the first-person hands slide away and the body's own arms are drawn, hanging at your sides with what they
- * hold and what burns on them (the user: "arms are gone/invisible/cut off"). In VR it is never drawn: Vivecraft
- * draws your VR body itself.
+ * hold and what burns on them (the user: "arms are gone/invisible/cut off"). In VR the mod does not draw it:
+ * it has Vivecraft draw your body (Vivecraft's own "show body", posed from the headset and controllers) whenever the
+ * world is drawn, and gives Vivecraft's setting back after; the same key turns that off.
  * <p>
  * <b>The hook for every ability:</b> something an ability shows on the hands is a {@code HandEffect}. Something it
  * shows on the body is a model layer; if it should show on your own first-person body too it implements
@@ -155,13 +156,51 @@ public final class OwnBody {
         return pose == Pose.STANDING || pose == Pose.CROUCHING;
     }
 
+    /** In VR: Vivecraft is drawing your body for the mod now, and its own "show body" setting to give back after. */
+    private static boolean vrShowing, vrHad;
+    /** The world is being drawn for a VR eye now. */
+    private static boolean vrEye;
+    private static int vrDrawn;
+
+    /**
+     * In VR, your own body is drawn (by Vivecraft, asked by the mod): the setting is on and you are not a spectator.
+     * Vivecraft itself leaves it out while you sleep.
+     */
+    public static boolean shownInVr() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return enabled && player != null && !player.isSpectator() && Vr.active();
+    }
+
     /** LevelRenderer.renderLevel, at its start and end: the world drawn now has your own body in it, or not. */
     public static void beginLevel() {
         inLevel = shown();
+        vrEye = Vr.ownEyes();
+        if (shownInVr()) {
+            boolean had = Vr.showBody(true);
+            if (!vrShowing) {   // (if an end was ever missed, the setting read now is the mod's own, not the player's)
+                vrHad = had;
+                vrShowing = true;
+            }
+        }
     }
 
     public static void endLevel() {
         inLevel = false;
+        vrEye = false;
+        if (vrShowing) {
+            Vr.showBody(vrHad);
+            vrShowing = false;
+        }
+    }
+
+    /** The world is being drawn for one of your eyes in VR now (LevelRenderer.renderLevel). */
+    public static boolean inVrEye() {
+        return vrEye;
+    }
+
+    /** How many times your own body has been drawn in a VR eye (for the tests). */
+    public static int vrDrawnCount() {
+        return vrDrawn;
     }
 
     /** The world is being drawn with your own body in it (the camera counts as detached for drawing it). */
@@ -202,6 +241,9 @@ public final class OwnBody {
 
     /** PlayerRenderer.render, at its start: for your own body, moves it behind the eye. */
     public static void begin(AbstractClientPlayer player, float partial, PoseStack poseStack) {
+        if (player == Minecraft.getInstance().player && Vr.ownEyes()) {
+            vrDrawn++;   // Vivecraft draws and poses it
+        }
         drawing = isOwn(player);
         if (!drawing) {
             return;

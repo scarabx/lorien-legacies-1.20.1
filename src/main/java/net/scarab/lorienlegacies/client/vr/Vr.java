@@ -61,6 +61,14 @@ public final class Vr {
         return active() ? ask(VrLink::scale, 1.0F) : 1.0F;
     }
 
+    /**
+     * Has Vivecraft draw your own body in the headset ({@code on}) or not, giving back what it was before (false
+     * when not in VR, or on a Vivecraft that cannot).
+     */
+    public static boolean showBody(boolean on) {
+        return active() && ask(link -> link.showBody(on), false);
+    }
+
     /** Shakes a hand's controller a little ({@code strength} 0 to 1). */
     public static void buzz(InteractionHand hand, float seconds, float strength) {
         if (active()) {
