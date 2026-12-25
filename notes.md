@@ -289,10 +289,14 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_17_06 - changes in 25bebad..abed02a
+26_12_25_19_55 - changes in abed02a..430af3a
 
-- CLAUDE.md: every change that touches VR adds what to try in the headset to VR_PLAYTEST.md (the same rule as in REBORN_PLAN "How the work goes").
-- No code changes.
+- Human Fireball's fire now hugs the body (the user: "must body shape hug ... uniform and natural and covering"): every part (legs, body, arms, head) is wrapped in a skin of fire lying close on it, two layers deep like an armour layer, one seamless sheet of flame per face streaming upward. The old rows of flame sheets (stacked tiles, "wrapped in toilet paper", the side ones sticking out edge-on) are gone.
+- Licks of flame rise from the head and shoulders (a crown of fire), and from the climbing edge while the fire climbs or goes out; they face the camera, so they are never seen edge-on. The climb is unchanged, its edge soft.
+- New texture body_fire.png (painted by tools/gen_fire.py, seamless both ways).
+- Works on your own first-person body (legs, body, arms looking down), on Vivecraft's body in VR (arms to the controllers included) and on the tutorial hologram's figure.
+- Autotest: the Human Fireball test checks the skin lies on all six parts seen from outside, and on the legs, body and arms (not the head) on your own body, flat and in VR.
+- VR_PLAYTEST.md checks 18 and 20 updated for the skin of fire.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 
