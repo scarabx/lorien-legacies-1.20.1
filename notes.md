@@ -289,14 +289,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_19_55 - changes in abed02a..430af3a
+26_12_25_20_21 - changes in 430af3a..55c2e67
 
-- Human Fireball's fire now hugs the body (the user: "must body shape hug ... uniform and natural and covering"): every part (legs, body, arms, head) is wrapped in a skin of fire lying close on it, two layers deep like an armour layer, one seamless sheet of flame per face streaming upward. The old rows of flame sheets (stacked tiles, "wrapped in toilet paper", the side ones sticking out edge-on) are gone.
-- Licks of flame rise from the head and shoulders (a crown of fire), and from the climbing edge while the fire climbs or goes out; they face the camera, so they are never seen edge-on. The climb is unchanged, its edge soft.
-- New texture body_fire.png (painted by tools/gen_fire.py, seamless both ways).
-- Works on your own first-person body (legs, body, arms looking down), on Vivecraft's body in VR (arms to the controllers included) and on the tutorial hologram's figure.
-- Autotest: the Human Fireball test checks the skin lies on all six parts seen from outside, and on the legs, body and arms (not the head) on your own body, flat and in VR.
-- VR_PLAYTEST.md checks 18 and 20 updated for the skin of fire.
+- REBORN_PLAN.md: the legacy cap is confirmed as it was built (the user, 25 Dec 2026, "Keep 6 with Tele"): Telekinesis does not count, so at the cap you have Telekinesis and 5 legacies earned by close calls; Ximic is the 7th, and after it there is no cap.
+- No code changes.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 
