@@ -50,6 +50,9 @@ name, not the mod's. The old code stays reachable through the git tag `pre-rebor
    away, twice; doing both at once makes every bug ambiguous (redesign or version change?).
 2. **One system at a time.** Each system gets its own focused autotest scenario (`./gradlew runAutotest
    -PautotestOnly=<scenario>`), or a numbered test list when the user says "I'll test".
+   **VR:** the user plays in a headset only now and then, so everything a piece changes in VR is added to
+   `VR_PLAYTEST.md`, the list for their next VR playtest (the user, 25 Dec 2026, before two months away from VR);
+   once they have tried an item and accepted it, it is taken off.
 3. **Only then port the finished code**: 26.3 (Fabric) first, then NeoForge 1.21.1. Each port is its own
    project (`lorien-legacies-26.3`, `lorien-legacies-neoforge-1.21.1`) with its own repository, backup
    folders, `tools/backup.sh`, hook and `PORT_TODO.md`, as `BACKUP_PROTOCOL.md` ("Ports") says. A port
