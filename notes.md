@@ -269,15 +269,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_13_05 - changes in 389e54a..2b291c3
+26_12_25_13_56 - changes in 2b291c3..650f8cc
 
-- Lumen: Human Fireball is now part of Pyrokinesis (no longer its own ability): left and right click together lights it, again puts it out; a fireball the left click began is taken back with its stamina.
-- Human Fireball's look: the burning hand's flames laid over the whole body, catching at the feet and climbing legs, body, arms, head; the game's own fire hidden.
-- First person while it burns: your body is drawn (leant back so it can be seen), and lighting it tilts the camera down to watch, then back. VR: the flames round your body, the view never moved.
-- The burning hand's fire creeps from the hand onto the mob it hits; hitting a block in reach sets it burning.
-- Fire where you walk is left behind you, not in the block you stand in.
-- Pyrokinesis's hologram shows the block and Human Fireball; Human Fireball's own scene is gone.
-- Autotest: HumanFireballScenario ("humanfireball", "humanfireballvr").
+- Lumen, Human Fireball: the trail you leave burns with Lumen's own block fire, like a fireball's burst: the ground you walked on catches and chars (Charred Earth, Scorched Stone), what grows there burns to ash, snow melts. No vanilla fire any more, so it no longer spreads through forests; only where you may build.
+- Pyrokinesis's hologram: the floor chars behind the figure as it walks.
+- Autotest: HumanFireballScenario checks the trail (Lumen's fire on the ground you left, the grass burns, no vanilla fire, not where you stand, Charred Earth after).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
