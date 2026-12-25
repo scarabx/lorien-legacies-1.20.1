@@ -4,7 +4,7 @@ What to try in the headset the next time you play in VR. Your last real-headset 
 (pieces 10 and 11, the menu). Everything built after that has only been tested by the automated tests, which run
 Vivecraft's test driver with no headset.
 
-**Up to date with:** piece 21, commit `15d4e2e` (25 Dec 2026). Every piece that changes something in VR adds its
+**Up to date with:** piece 21, Human Fireball's skin of fire (25 Dec 2026). Every piece that changes something in VR adds its
 checks here (see "How the work goes" in `REBORN_PLAN.md`).
 
 When you're done, tell Claude the numbers that were wrong and what you saw, for example "7: the flames stay on my
@@ -53,12 +53,12 @@ legs but not my arms".
 16. With Pyrokinesis chosen, pull **both triggers** at once (within 0.2 s): Human Fireball lights.
     Your view is **not** tilted in VR (on purpose: tilting a headset's view makes people sick).
 17. Look down: the flames **catch at your feet and climb**: legs, then body, then arms.
-18. Look down while it burns: the flames **sit on your own body's shape** (legs, body) and lean out round you,
-    not a ball of fire.
+18. Look down while it burns: your legs and body are **covered in a skin of fire that hugs their shape**, the
+    flames streaming upward over it, even all over, no stacked tiles, nothing sticking out, not a ball of fire.
+    While it climbs, small licks of flame rise from its edge.
 19. Walk, crouch, turn: the flames **move with your body** and never leave it.
-20. Hold your hands out: what you see on your hands is the burning hand's fire.
-    Human Fireball's arm flames only show on Vivecraft's body arms, if your Vivecraft settings draw those
-    arms (they don't by default).
+20. Hold your hands out: your arms (Vivecraft's, reaching from your shoulders to the controllers) are covered in
+    the same skin of fire, from the shoulders down, with the burning hand's fire on your hand.
 21. **No ring of blocky game fire round your head** while it burns (Vivecraft used to draw one).
 22. Walk over grass: the ground you leave burns with Lumen's fire (not vanilla fire) and chars.
 23. Let a zombie walk into you: Lumen's fire reaches out from your body to it, and it burns to ash.

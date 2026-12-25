@@ -270,9 +270,13 @@ above the shoulders, so the body is drawn at 0.88 of its height about the feet. 
 torso's flat top shows across the bottom of the view; much further, the legs fall behind the hotbar. Looking down
 past 55 degrees the body's own arms are drawn and the first-person hands slide away (both at once would be two right
 arms). Human Fireball's flames near the eye are shrunk with distance (BodyFire.OWN_NEAR), or they fill the screen;
-they sit on each part's four sides (BodyFire.Layer.box), never camera-facing sheets along the limbs, which turned
-with the view and came off the body when you looked down or bent forward. On your own body they lean well out
-(OWN_LEAN): upright flames seen from above are edge-on, thin lines. Human Fireball no longer puts fire in the block you stand in: looking down you saw only that fire.
+the fire is a skin lying close on each part's box (BodyFire.Layer.skin, like an armour layer), never camera-facing
+sheets along the limbs (they turned with the view and came off the body when you looked down or bent forward) and
+never flame sheets standing on the sides (their square bottoms stacked up as tiles, "wrapped in toilet paper", and
+the side ones stuck out edge-on). The skin's tile (body_fire.png) must stay seamless both ways and the fx render
+type's texture must wrap (no clamp in a .mcmeta): the faces' UVs run past 0..1 and scroll. Its gaps must cover
+(deep red, not clear), or the skin shows through as dark spots. Only the licks on top face the camera. Draw every
+skin quad before asking for the sheet's buffer: asking for another render type ends the batch before it. Human Fireball no longer puts fire in the block you stand in: looking down you saw only that fire.
 
 ## Last shipped changelog
 

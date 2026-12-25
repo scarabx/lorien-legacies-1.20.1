@@ -197,7 +197,12 @@ final class HumanFireballScenario {
                 check("the view is back where it was (pitch " + fmt(mc.player.getXRot()) + ")", mc.player.getXRot() < -45.0F);
                 mc.player.setXRot(82.0F);
             });
-            step(who + ": looking down", 3, mc -> screenshot(mc, who + "_2_look_down"));
+            step(who + ": looking down", 3, mc -> {
+                // your own body: the skin of fire on the legs, the body and the arms (looking down it shows them), never the head
+                check("looking down, the fire's skin lies on your legs, body and arms, not the head (" + BodyFire.skinnedParts() + " parts)",
+                        BodyFire.skinnedParts() == 5);
+                screenshot(mc, who + "_2_look_down");
+            });
             // bending forward: the flames stay on the body
             step(who + ": crouch", 0, mc -> KeyMapping.set(mc.options.keyShift.getDefaultKey(), true));
             step(who + ": crouching, looking down", 8, mc -> screenshot(mc, who + "_2_crouch_down"));
@@ -218,13 +223,20 @@ final class HumanFireballScenario {
             });
             step(who + ": third person shot", 4, mc -> {
                 mc.player.setXRot(10.0F);
+                check("seen from outside, the fire's skin covers every part: legs, body, arms, head (" + BodyFire.skinnedParts() + " parts)",
+                        BodyFire.skinnedParts() == 6);
                 screenshot(mc, who + "_3_front");
             });
             step(who + ": third person back", 0, mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             step(who + ": third person back shot", 4, mc -> screenshot(mc, who + "_3_back"));
             step(who + ": first person again", 0, mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         } else {
-            step(who + ": all over, in the eye", 4, mc -> VrScenario.eyeShot(mc, who + "_2_all_over"));
+            step(who + ": all over, in the eye", 4, mc -> {
+                // Vivecraft's body: the skin of fire on its legs, body and arms (reaching to the controllers), no head
+                check("VR: the fire's skin lies on your legs, body and arms, not the head (" + BodyFire.skinnedParts() + " parts)",
+                        BodyFire.skinnedParts() == 5);
+                VrScenario.eyeShot(mc, who + "_2_all_over");
+            });
             // looking down at the body Vivecraft draws: the flames on its legs, body and arms
             step(who + ": look straight down", 0, mc -> VrScenario.turnHead(0.0F, -80.0F));
             step(who + ": looking down, in the eye", 6, mc -> VrScenario.eyeShot(mc, who + "_2_look_down"));

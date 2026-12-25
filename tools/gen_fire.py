@@ -22,6 +22,8 @@ copied. Written into src/main/resources/assets/lorienlegacies/textures/effect/:
                    Premultiplied alpha (drawn with ONE, ONE_MINUS_SRC_ALPHA): colour is light added, alpha is
                    how much of what is behind it is covered, so a flame glows and smoke darkens with one
                    blend mode.
+  body_fire.png    64 x 64, the fire lying all over a body burning with Human Fireball (client/fire/BodyFire):
+                   flame streaks with no seam either way, scrolled upward in game (premultiplied)
   ash_skin.png     64 x 64, the charred surface laid over a mob turning to ash (ordinary alpha)
   ash_embers.png   64 x 64, the glowing cracks in it (added light, black is nothing)
   molten.png       64 x 64, glowing molten iron laid over an iron golem as it melts (added light)
@@ -413,6 +415,31 @@ def flame_mantle(frame):
     return paint(FLOW_CELL, fn)
 
 
+def body_fire():
+    """The fire lying all over a body burning with Human Fireball (piece 21): a tile of flame streaks drawn out
+    upward, each swaying as a flame does and broken into licks, bright cores and redder, thinner gaps between them.
+    It has no seam either way (every noise is tileable over the tile), so in game it wraps round a body part's box
+    and scrolls upward without an edge. Premultiplied, 64 x 64, painted at twice the size and halved."""
+    size = 64
+    n = Noise(1301, period=4)
+    w = Noise(1402, period=4)
+    m = Noise(1503, period=4)
+    big = size * 2
+    px = []
+    for y in range(big):
+        v = (y + 0.5) / big
+        for x in range(big):
+            u = (x + 0.5) / big
+            warp = (w.fbm(u * 4, v * 4, 3) - 0.5) * 1.6          # pushes each streak about: it sways
+            streaks = n.fbm(u * 8 + warp, v * 4, 4)              # drawn out upward
+            licks = m.fbm(u * 8, v * 8, 3)                       # breaks them into licks
+            f = streaks * 0.7 + licks * 0.3
+            heat = clamp(0.36 + (f - 0.5) * 2.1)                 # mostly orange, yellow at the cores
+            cover = clamp(0.88 + (f - 0.5) * 1.4)                # the gaps deep red, still covering
+            px.append(flow_pixel(heat, cover, 0.95))
+    return to_image(px, big).reduce(2)                          # halved 2 x 2: the tile still meets itself
+
+
 def sheet():
     """The whole sheet, 1024 x 1024: the 64-pixel cells (eight rows of eight) in its top-left quarter, the
     128-pixel flowing flames in its right half (four across, frames left to right, top to bottom: the
@@ -747,7 +774,7 @@ def save_block(img, name):
 
 
 def main():
-    files = {"fire_fx": sheet, "ash_skin": ash_skin, "ash_embers": ash_embers, "molten": molten, "puddle": puddle,
+    files = {"fire_fx": sheet, "body_fire": body_fire, "ash_skin": ash_skin, "ash_embers": ash_embers, "molten": molten, "puddle": puddle,
              "puddle_glow": puddle_glow}
     blocks = {"charred_earth": charred_earth, "scorched_stone": scorched_stone, "charred_log": charred_log, "ash": ash,
               "charred_log_top": charred_log_top, "charred_planks": charred_planks}

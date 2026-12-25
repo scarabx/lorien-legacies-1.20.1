@@ -1857,6 +1857,18 @@ off turnable with keybind". Then: "make human fireball persist across entering a
   Human Fireball burns, the ring of the game's fire Vivecraft draws round your head in VR is hidden too, as the
   flat screen's fire across the view already was.
 
+**Then, after the user played it again (25 Dec 2026)**
+- "The first person renders perfectly and brilliantly" (kept as it is), "but the human fireball fire is still wrong
+  ... layers stacked on each other ... like I'm wrapped in toilet paper ... more than one part just permanently sticks
+  out. Must cover the entire body, but must body shape hug ... uniform and natural and covering": the rows of flame
+  sheets on each part's sides are gone (their square bottoms showed as stacked tiles, and the sheets on the sides of
+  the head and arms stuck out edge-on). Now each part (each leg, the body, each arm, the head) is wrapped in a skin of
+  fire lying close on its box, like an armour layer, two layers deep, moving with the part: one seamless sheet of
+  flame streaks per face (a new texture, body_fire.png), streaming upward and flickering, no seams, no rows, nothing
+  standing off the body. Licks of flame rise from the top of the head and the shoulders (camera-facing, so never seen
+  edge-on), and from the edge of the fire while it climbs; the climb itself is unchanged (feet first, then the body,
+  the arms from the shoulders down, the head last; going out the same way back), its edge soft.
+
 **Differences for the user to check in playtesting**
 - The camera tilt when Human Fireball lights is kept (piece 20), only with your own body seen.
 - VR: your own body is shown (Vivecraft's, its arms at the controllers) whenever the first-person body is on, not

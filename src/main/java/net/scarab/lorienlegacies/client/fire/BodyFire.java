@@ -26,9 +26,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Human Fireball's fire over the whole body (piece 20), for every player the client draws: the look of the burning
- * hand (HandFire's flowing sheets of flame) laid along every part of the body. Lit, it starts at the feet and climbs,
- * growing as it goes: the legs, then the body, then the arms (from the shoulders down to the hands), the head last;
+ * Human Fireball's fire over the whole body (piece 20), for every player the client draws: a skin of fire wrapped
+ * close round every part of the body, hugging its shape, with licks of flame rising from it (piece 21). Lit, it starts
+ * at the feet and climbs: the legs, then the body, then the arms (from the shoulders down to the hands), the head last;
  * going out it runs back the same way. The game's own "on fire" flames stay hidden meanwhile (the body and the
  * screen: client mixins).
  * <ul>
@@ -47,7 +47,6 @@ public final class BodyFire {
     private static final float BODY_FROM = 0.25F, BODY_TO = 0.6F;
     private static final float ARMS_FROM = 0.5F, ARMS_TO = 0.85F;
     private static final float HEAD_FROM = 0.75F, HEAD_TO = 1.0F;
-    private static final float FLOW = 1.3F;
     /** Your own body in first person: its flames this much smaller than on a body seen from outside, being right under the eye. */
     private static final float OWN_FLAMES = 0.8F;
     /** ...and nearer the eye than this (blocks) smaller still, down to a quarter: the flames by your chest would fill the view. */
@@ -68,6 +67,8 @@ public final class BodyFire {
     private static final Map<Player, State> STATES = new WeakHashMap<>();
     /** While your own first-person body's flames are drawn: OWN_NEAR, else 0. */
     private static float near;
+    /** How many of your own body's parts its skin of fire was last drawn on (the tests). */
+    private static int ownSkinned;
 
     private BodyFire() {
     }
@@ -134,6 +135,11 @@ public final class BodyFire {
         return state == null ? 0.0F : Mth.lerp(partial, state.litBefore, state.lit) / CLIMB_TICKS;
     }
 
+    /** How many of your own body's parts (of the legs, body, arms and head) the skin of fire was last drawn on. */
+    public static int skinnedParts() {
+        return ownSkinned;
+    }
+
     /** This entity burns all over with Human Fireball, or is going out: the game's own fire is not drawn on it. */
     public static boolean hidesVanillaFire(Entity entity) {
         return entity instanceof Player player && (Legacies.data(player).humanFireball || STATES.containsKey(player));
@@ -169,41 +175,6 @@ public final class BodyFire {
         return Mth.clamp((p - from) / (to - from), 0.0F, 1.0F);
     }
 
-    /**
-     * Flowing sheets of flame along a part, from {@code a} to {@code b} (positions with the eye at the origin), lit
-     * from {@code a} up to {@code lit} (0 to 1) of the way; each sheet grows as the fire reaches it. Brought
-     * {@code front} towards the eye, so they lie in front of the faces the camera sees.
-     */
-    private static void along(VertexConsumer out, Matrix4f view, Vector3f up, Vector3f a, Vector3f b, float width, float lit,
-                              float front, float time, int seed) {
-        if (lit <= 0.0F) {
-            return;
-        }
-        float length = a.distance(b);
-        int sheets = Math.max(2, Mth.ceil(length / (width * 0.5F)));
-        Vector3f base = new Vector3f();
-        for (int i = 0; i < sheets; i++) {
-            float at = (i + 0.5F) / sheets;
-            float k = Mth.clamp((lit * 1.3F - at) / 0.3F, 0.0F, 1.0F);
-            if (k <= 0.0F) {
-                continue;
-            }
-            a.lerp(b, at, base);
-            float towardEye = front / Math.max(0.05F, base.length());
-            base.mul(1.0F - Math.min(towardEye, 0.9F));
-            float w = width * (0.4F + 0.6F * k);
-            if (near > 0.0F) {
-                w *= Mth.clamp(base.length() / near, 0.25F, 1.0F);
-            }
-            float h = w * 0.95F;
-            base.fma(0.15F * h, up);
-            float c = HandFire.smooth(0.0F, 1.0F, k);
-            float roll = 0.12F * Flames.wobble(time * 0.1F, seed * 3.1F + i * 2.7F);
-            Flames.flowing(out, view, base, up, roll, w, h, Flames.MANTLE,
-                    time * FLOW + Flames.hash(seed * 13 + i) * Flames.FLOW_FRAMES, c, c, c, c);
-        }
-    }
-
     /** A glow over the burning body, as the burning hand has over the hand. */
     private static void glow(VertexConsumer out, Matrix4f view, Vector3f up, Vector3f at, float size, float p) {
         Flames.sprite(out, view, at, up, 0.0F, size * (0.5F + 0.5F * p), Flames.GLOW, Flames.BITS, 0.45F * p, 0.22F * p, 0.05F * p, 0.0F);
@@ -211,22 +182,46 @@ public final class BodyFire {
 
     /**
      * Draws Human Fireball's fire on a player model (third person, other players, the hologram's figure, your body in
-     * first person). The flames sit on the body's own shape (the user, piece 21: "follow your shape", not "a uniform
-     * ball of fire"): every part's box (each leg, the body, each arm, the head) has flames standing on its four sides,
-     * rows of them from where its fire starts, moving with the part as it moves (a leg swinging, the body bending
-     * forward, an arm raised), each row's tops licking past the one above and the top row past the part's top.
+     * first person). The fire hugs the body's shape (the user, piece 21: "follow your shape", then "must body shape
+     * hug ... uniform and natural and covering"): every part's box (each leg, the body, each arm, the head) is wrapped
+     * in a skin of fire lying close on it, two layers deep like an armour layer, one seamless sheet of flame on each
+     * face streaming upward, moving with the part. Nothing stands off the body: rows of flame sheets on the sides
+     * showed as stacked tiles ("wrapped in toilet paper") and the ones on the sides of the head and arms stuck out
+     * edge-on. Licks of flame rise from the top of the head and the shoulders, and from the edge of the fire while it
+     * climbs; they face the camera, so they are never seen edge-on.
      */
     public static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> implements OwnBody.Shown {
-        /** How far out from a side the flames stand (pixels), so they lie on it, not in it. */
-        private static final float OUT = 0.6F;
-        /** A flame's width over the width it has on its side (they overlap), and its height over its row's. */
-        private static final float WIDE = 1.7F;
-        private static final float TALL = 2.3F;
+        /** The skin's two layers: how far out from the part's box (pixels: over the skin's outer layer; over armour). */
+        private static final float INNER = 0.75F, OUTER = 1.1F;
+        /** How fast each layer's flames stream up (tiles a tick), and how bright the outer one is. */
+        private static final float INNER_RISE = 0.05F, OUTER_RISE = 0.085F;
+        private static final float OUTER_BRIGHT = 0.5F;
+        /** The flames' tile (body_fire.png) on the model, in pixels: a body's front (8 by 12) shows a little over one. */
+        private static final float TILE = 10.0F;
+        /** The climbing fire's edge fades out over this many pixels. */
+        private static final float EDGE = 3.0F;
+        /** A lick of flame: width and height (pixels), and one lick's life (ticks), from rising to dying down. */
+        private static final float LICK_W = 8.0F, LICK_H = 10.0F, LICK_TICKS = 14.0F;
+        private static final Matrix4f NONE = new Matrix4f();
+
         /**
-         * How far a flame leans out from its side, over its height: a little seen from outside; much more on your own
-         * body, which you look down on, where upright flames are seen edge-on as thin lines.
+         * A part's box in the model's pixels (y down: {@code top} is the smaller y). {@code dy} puts its y on the
+         * body's, so the flames run on across the joints standing still. Its fire climbs from the bottom, or from the
+         * top ({@code fromTop}: an arm, from the shoulder down). {@code capTop}, {@code capBottom}: the skin closes over
+         * that end too, standing out from it (the head's crown, an arm's shoulder and hand); elsewhere it ends flush,
+         * so the skins of two parts meet without a seam. {@code licks}: licks of flame rising from its top.
          */
-        private static final float LEAN = 0.25F, OWN_LEAN = 0.85F;
+        private record Box(float x0, float x1, float top, float bottom, float z0, float z1, float dy, boolean fromTop,
+                           boolean capTop, boolean capBottom, int licks) {
+        }
+
+        private static final Box LEG = new Box(-2.0F, 2.0F, 0.0F, 12.0F, -2.0F, 2.0F, 12.0F, false, false, false, 0);
+        private static final Box BODY = new Box(-4.0F, 4.0F, 0.0F, 12.0F, -2.0F, 2.0F, 0.0F, false, false, false, 0);
+        private static final Box HEAD = new Box(-4.0F, 4.0F, -8.0F, 0.0F, -4.0F, 4.0F, 0.0F, false, true, false, 4);
+        private static final Box RIGHT_ARM = new Box(-3.0F, 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, 2.0F, true, true, true, 2);
+        private static final Box LEFT_ARM = new Box(-1.0F, 3.0F, -2.0F, 10.0F, -2.0F, 2.0F, 2.0F, true, true, true, 2);
+        private static final Box RIGHT_ARM_SLIM = new Box(-2.0F, 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, 2.0F, true, true, true, 2);
+        private static final Box LEFT_ARM_SLIM = new Box(-1.0F, 2.0F, -2.0F, 10.0F, -2.0F, 2.0F, 2.0F, true, true, true, 2);
 
         public Layer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
             super(parent);
@@ -246,110 +241,224 @@ public final class BodyFire {
             PlayerModel<AbstractClientPlayer> model = getParentModel();
             boolean slim = "slim".equals(player.getModelName());
             float size = HandFire.modelSize * (own ? OWN_FLAMES : 1.0F);
-            VertexConsumer out = buffers.getBuffer(FireRender.fx(FireRender.SHEET));
             float time = player.tickCount + partial + player.getId() * 5;
-            float legs = part(p, LEGS_FROM, LEGS_TO);
-            float body = part(p, BODY_FROM, BODY_TO);
-            float arms = part(p, ARMS_FROM, ARMS_TO);
-            float head = part(p, HEAD_FROM, HEAD_TO);
-            near = own ? OWN_NEAR : 0.0F;
             // the legs from the feet up, the body from the waist up, the arms from the shoulders down, the head from the neck up
-            box(out, poseStack, model.rightLeg, -2.0F, 2.0F, 0.0F, 12.0F, -2.0F, 2.0F, legs, false, size, time, 1);
-            box(out, poseStack, model.leftLeg, -2.0F, 2.0F, 0.0F, 12.0F, -2.0F, 2.0F, legs, false, size, time, 2);
-            box(out, poseStack, model.body, -4.0F, 4.0F, 0.0F, 12.0F, -2.0F, 2.0F, body, false, size, time, 3);
+            Parts parts = new Parts();
+            parts.add(poseStack, model.rightLeg, LEG, part(p, LEGS_FROM, LEGS_TO));
+            parts.add(poseStack, model.leftLeg, LEG, part(p, LEGS_FROM, LEGS_TO));
+            parts.add(poseStack, model.body, BODY, part(p, BODY_FROM, BODY_TO));
             if (!own || OwnBody.armsShown() || vrOwn) {   // your own arms burn on the body when it shows them, else on the first-person hands
-                float w = slim ? 3.0F : 4.0F;
-                box(out, poseStack, model.rightArm, 1.0F - w, 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, arms, true, size, time, 4);
-                box(out, poseStack, model.leftArm, -1.0F, w - 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, arms, true, size, time, 5);
+                float arms = part(p, ARMS_FROM, ARMS_TO);
+                parts.add(poseStack, model.rightArm, slim ? RIGHT_ARM_SLIM : RIGHT_ARM, arms);
+                parts.add(poseStack, model.leftArm, slim ? LEFT_ARM_SLIM : LEFT_ARM, arms);
             }
             if (!own) {
-                box(out, poseStack, model.head, -4.0F, 4.0F, -8.0F, 0.0F, -4.0F, 4.0F, head, false, size, time, 6);
+                parts.add(poseStack, model.head, HEAD, part(p, HEAD_FROM, HEAD_TO));
+            }
+            if (player == mc.player) {
+                ownSkinned = parts.count;
+            }
+            // all the skins first, then the licks and the glow: asking for the next buffer finishes the one before
+            VertexConsumer skin = buffers.getBuffer(FireRender.fx(FireRender.BODY_FIRE));
+            for (int i = 0; i < parts.count; i++) {
+                skin(skin, parts.pose[i], parts.box[i], parts.lit[i], time);
+            }
+            VertexConsumer flames = buffers.getBuffer(FireRender.fx(FireRender.SHEET));
+            Vector3f up = HandFire.worldUpInView(mc.gameRenderer.getMainCamera());
+            near = own ? OWN_NEAR : 0.0F;
+            for (int i = 0; i < parts.count; i++) {
+                licks(flames, parts.pose[i], parts.box[i], parts.lit[i], up, size, time, i + 1);
+            }
+            near = 0.0F;
+            if (!own) {
                 poseStack.pushPose();
                 model.body.translateAndRotate(poseStack);
                 Vector3f middle = poseStack.last().pose().transformPosition(0.0F, 6.0F / 16.0F, 0.0F, new Vector3f());
                 poseStack.popPose();
-                glow(out, new Matrix4f(), HandFire.worldUpInView(mc.gameRenderer.getMainCamera()), middle, 0.9F * size, p);
+                glow(flames, NONE, up, middle, 0.9F * size, p);
             }
-            near = 0.0F;
+        }
+
+        /** The burning parts this frame: where each is (its pose, from the model's pixels to the camera's space), its box, how lit. */
+        private static final class Parts {
+            final Matrix4f[] pose = new Matrix4f[6];
+            final Box[] box = new Box[6];
+            final float[] lit = new float[6];
+            int count;
+
+            void add(PoseStack poseStack, ModelPart part, Box box, float lit) {
+                if (lit <= 0.0F || !part.visible) {
+                    return;
+                }
+                poseStack.pushPose();
+                part.translateAndRotate(poseStack);
+                pose[count] = new Matrix4f(poseStack.last().pose());
+                poseStack.popPose();
+                this.box[count] = box;
+                this.lit[count] = lit;
+                count++;
+            }
+        }
+
+        /** How far (pixels) from where a part catches its fire has spread, lit {@code lit} of the way. */
+        private static float reach(Box b, float lit) {
+            return lit * (b.bottom - b.top + EDGE);
+        }
+
+        /** How lit the skin is {@code s} pixels from where the part catches: fully behind the climbing edge, fading over EDGE. */
+        private static float cover(float reach, float s) {
+            return Mth.clamp((reach - s) / EDGE, 0.0F, 1.0F);
+        }
+
+        /** The skin of fire on one part: its two layers. */
+        private static void skin(VertexConsumer out, Matrix4f pose, Box b, float lit, float time) {
+            float reach = reach(b, lit);
+            layer(out, pose, b, reach, INNER, time * INNER_RISE, 0.0F, 1.0F, 1.0F);
+            layer(out, pose, b, reach, OUTER, time * OUTER_RISE, 0.43F, -1.0F, OUTER_BRIGHT);   // mirrored: other flames
         }
 
         /**
-         * The flames on one part's box, in the model's pixels (y down: {@code top} is the smaller y): rows of flames
-         * standing on its four sides, lit {@code lit} of the way from where its fire starts (the bottom, or the top for
-         * an arm, which catches from the shoulder down).
+         * One layer of the skin, {@code out} pixels off the box: its four sides, its top and its bottom, the flames
+         * scrolled up by {@code rise} tiles, the tile shifted by {@code shift} and turned by {@code flip} (1 or -1).
          */
-        private static void box(VertexConsumer out, PoseStack poseStack, ModelPart part, float x0, float x1, float top, float bottom,
-                                float z0, float z1, float lit, boolean fromTop, float size, float time, int seed) {
-            if (lit <= 0.0F || !part.visible) {
-                return;
-            }
-            poseStack.pushPose();
-            part.translateAndRotate(poseStack);
-            Matrix4f pose = new Matrix4f(poseStack.last().pose());
-            poseStack.popPose();
-            float height = bottom - top;
-            int rows = Math.max(1, Math.round(height / 4.0F));
-            float rowH = height / rows;
-            // the four sides: where each starts (x, z), the way along it, its length, and the way out of it
-            float[][] sides = {
-                    {x0, z0, 1.0F, 0.0F, x1 - x0, 0.0F, -1.0F},
-                    {x0, z1, 1.0F, 0.0F, x1 - x0, 0.0F, 1.0F},
-                    {x0, z0, 0.0F, 1.0F, z1 - z0, -1.0F, 0.0F},
-                    {x1, z0, 0.0F, 1.0F, z1 - z0, 1.0F, 0.0F}};
-            Vector3f c = new Vector3f();
-            Vector3f side = new Vector3f();
-            Vector3f up = new Vector3f();
-            Vector3f outward = new Vector3f();
-            for (int f = 0; f < 4; f++) {
-                float[] s = sides[f];
-                int cols = Math.max(1, Math.round(s[4] / 4.0F));
-                float colW = s[4] / cols;
-                for (int col = 0; col < cols; col++) {
-                    float along = (col + 0.5F) * colW;
-                    float x = s[0] + s[2] * along + s[5] * OUT;
-                    float z = s[1] + s[3] * along + s[6] * OUT;
-                    for (int row = 0; row < rows; row++) {
-                        float from = (row + 0.5F) / rows;           // where along the fire's way this row is
-                        float k = Mth.clamp((lit * 1.25F - from) / 0.25F, 0.0F, 1.0F);
-                        if (k <= 0.0F) {
-                            continue;
-                        }
-                        int n = seed * 97 + f * 31 + col * 7 + row;
-                        float grow = HandFire.smooth(0.0F, 1.0F, k) * (0.9F + 0.2F * Flames.wobble(time * 0.13F, n * 1.7F));
-                        float w = (colW + 2.0F) * WIDE * 0.5F * size * grow;    // half-width, pixels
-                        float h = rowH * TALL * 0.5F * size * grow;             // half-height, pixels
-                        int fromBottom = fromTop ? rows - 1 - row : row;        // the row's place from the part's bottom
-                        float base = bottom - fromBottom * rowH;
-                        // the flame stands on its row and rises along the part (up is -y), leaning a little out
-                        pose.transformPosition(x / 16.0F, (base - h) / 16.0F, z / 16.0F, c);
-                        pose.transformDirection(s[2] * w / 16.0F, 0.0F, s[3] * w / 16.0F, side);
-                        float lean = near > 0.0F ? OWN_LEAN : LEAN;
-                        pose.transformDirection(s[5] * h * lean / 16.0F, -h / 16.0F, s[6] * h * lean / 16.0F, up);
-                        if (near > 0.0F) {
-                            float shrink = Mth.clamp(c.length() / near, 0.25F, 1.0F);
-                            side.mul(shrink);
-                            up.mul(shrink);
-                        }
-                        flow(out, c, side, up, time * FLOW + Flames.hash(n) * Flames.FLOW_FRAMES, k);
-                    }
+        private static void layer(VertexConsumer out, Matrix4f pose, Box b, float reach, float off, float rise, float shift,
+                                  float flip, float bright) {
+            float x0 = b.x0 - off, x1 = b.x1 + off, z0 = b.z0 - off, z1 = b.z1 + off;
+            float top = b.top - (b.capTop ? off : 0.0F);
+            float bottom = b.bottom + (b.capBottom ? off : 0.0F);
+            float w = x1 - x0, d = z1 - z0;
+            // round the box: the front, the left of the model, the back, the right; the tile runs on round the corners
+            side(out, pose, b, reach, x0, z0, x1, z0, 0.0F, top, bottom, rise, shift, flip, bright);
+            side(out, pose, b, reach, x1, z0, x1, z1, w, top, bottom, rise, shift, flip, bright);
+            side(out, pose, b, reach, x1, z1, x0, z1, w + d, top, bottom, rise, shift, flip, bright);
+            side(out, pose, b, reach, x0, z1, x0, z0, w + d + w, top, bottom, rise, shift, flip, bright);
+            float height = b.bottom - b.top;
+            cap(out, pose, top, x0, x1, z0, z1, rise, shift, flip, bright * cover(reach, b.fromTop ? 0.0F : height));
+            cap(out, pose, bottom, x0, x1, z0, z1, rise, shift, flip, bright * cover(reach, b.fromTop ? height : 0.0F));
+        }
+
+        /**
+         * One side, from ({@code ax}, {@code az}) to ({@code bx}, {@code bz}), {@code along} pixels round the box from the
+         * front's left edge, from {@code top} to {@code bottom}: lit behind the climbing edge, fading over it, so cut
+         * into bands where the light changes (each band's light runs evenly from its top to its bottom).
+         */
+        private static void side(VertexConsumer out, Matrix4f pose, Box b, float reach, float ax, float az, float bx, float bz,
+                                 float along, float top, float bottom, float rise, float shift, float flip, float bright) {
+            float length = Math.abs(bx - ax) + Math.abs(bz - az);
+            float u0 = shift + flip * along / TILE;
+            float u1 = shift + flip * (along + length) / TILE;
+            // where the light changes: the climbing edge's two sides, as heights on the part
+            float edgeIn = b.fromTop ? b.top + reach - EDGE : b.bottom - reach + EDGE;
+            float edgeOut = b.fromTop ? b.top + reach : b.bottom - reach;
+            float[] ys = {top, Math.min(edgeIn, edgeOut), Math.max(edgeIn, edgeOut), bottom};
+            for (int i = 0; i < 3; i++) {
+                float ya = Mth.clamp(ys[i], top, bottom);
+                float yb = Mth.clamp(ys[i + 1], top, bottom);
+                if (yb - ya < 0.01F) {
+                    continue;
                 }
+                float la = bright * cover(reach, b.fromTop ? ya - b.top : b.bottom - ya);
+                float lb = bright * cover(reach, b.fromTop ? yb - b.top : b.bottom - yb);
+                if (la < 0.01F && lb < 0.01F) {
+                    continue;
+                }
+                float va = (ya + b.dy) / TILE + rise;
+                float vb = (yb + b.dy) / TILE + rise;
+                corner(out, pose, ax, yb, az, u0, vb, lb);
+                corner(out, pose, bx, yb, bz, u1, vb, lb);
+                corner(out, pose, bx, ya, bz, u1, va, la);
+                corner(out, pose, ax, ya, az, u0, va, la);
             }
         }
 
-        /** One flowing-flame quad (camera space), crossfaded between the two frames {@code frame} falls between. */
-        private static void flow(VertexConsumer out, Vector3f c, Vector3f side, Vector3f up, float frame, float alpha) {
-            Matrix4f none = new Matrix4f();
-            frame = ((frame % Flames.FLOW_FRAMES) + Flames.FLOW_FRAMES) % Flames.FLOW_FRAMES;
-            int i = (int) frame;
-            float f = frame - i;
-            float a = alpha * (1.0F - f);
-            float b = alpha * f;
-            if (a > 0.01F) {
-                FireRender.flow(out, none, c, side, up, Flames.MANTLE + i, a, a, a, a);
+        /** The skin over an end of the box (at height {@code y}), its flames streaming back across it. */
+        private static void cap(VertexConsumer out, Matrix4f pose, float y, float x0, float x1, float z0, float z1,
+                                float rise, float shift, float flip, float light) {
+            if (light < 0.01F) {
+                return;
             }
-            if (b > 0.01F) {
-                FireRender.flow(out, none, c, side, up, Flames.MANTLE + (i + 1) % Flames.FLOW_FRAMES, b, b, b, b);
+            float u0 = shift + flip * x0 / TILE, u1 = shift + flip * x1 / TILE;
+            float v0 = z0 / TILE + rise, v1 = z1 / TILE + rise;
+            corner(out, pose, x0, y, z0, u0, v0, light);
+            corner(out, pose, x1, y, z0, u1, v0, light);
+            corner(out, pose, x1, y, z1, u1, v1, light);
+            corner(out, pose, x0, y, z1, u0, v1, light);
+        }
+
+        private static void corner(VertexConsumer out, Matrix4f pose, float x, float y, float z, float u, float v, float light) {
+            FireRender.vertex(out, pose, x / 16.0F, y / 16.0F, z / 16.0F, u, v, light, light, light, light);
+        }
+
+        /**
+         * Licks of flame on one part, rising the world's way up: from its top once the fire has reached it (the head's
+         * crown, the shoulders), and all round the climbing edge while it climbs (or runs back going out). Each lick
+         * lives LICK_TICKS, from born to burnt out, and the next rises from a new place.
+         */
+        private static void licks(VertexConsumer out, Matrix4f pose, Box b, float lit, Vector3f up, float size, float time, int seed) {
+            float height = b.bottom - b.top;
+            float reach = reach(b, lit);
+            Vector3f base = new Vector3f();
+            if (b.licks > 0) {
+                float light = cover(reach, b.fromTop ? 0.0F : height);
+                float crown = b.top - (b.capTop ? OUTER : 0.0F);
+                for (int i = 0; i < b.licks; i++) {
+                    float life = time / LICK_TICKS + Flames.hash(seed * 31 + i);
+                    int n = seed * 131 + i * 17 + Mth.floor(life) * 7;
+                    float x = Mth.lerp((i + 0.2F + 0.6F * Flames.hash(n)) / b.licks, b.x0, b.x1);
+                    float z = Mth.lerp(0.2F + 0.6F * Flames.hash(n + 1), b.z0, b.z1);
+                    lick(out, pose.transformPosition(x / 16.0F, crown / 16.0F, z / 16.0F, base), up, life, n, size, light);
+                }
             }
+            // the climbing edge, while the part is catching (or going out): one lick every four pixels round it
+            float light = Math.min(1.0F, lit * 5.0F) * Math.min(1.0F, (1.0F - lit) * 5.0F);
+            float s = reach - EDGE * 0.5F;
+            if (light < 0.01F || s < 0.0F || s > height) {
+                return;
+            }
+            float y = b.fromTop ? b.top + s : b.bottom - s;
+            float x0 = b.x0 - OUTER, x1 = b.x1 + OUTER, z0 = b.z0 - OUTER, z1 = b.z1 + OUTER;
+            int across = Math.max(1, Math.round((b.x1 - b.x0) / 4.0F));
+            int deep = Math.max(1, Math.round((b.z1 - b.z0) / 4.0F));
+            int k = 0;
+            for (int i = 0; i < across; i++) {
+                float x = Mth.lerp((i + 0.5F) / across, x0, x1);
+                k = edgeLick(out, pose, base, x, y, z0, up, time, seed, k, size, light);
+                k = edgeLick(out, pose, base, x, y, z1, up, time, seed, k, size, light);
+            }
+            for (int i = 0; i < deep; i++) {
+                float z = Mth.lerp((i + 0.5F) / deep, z0, z1);
+                k = edgeLick(out, pose, base, x0, y, z, up, time, seed, k, size, light);
+                k = edgeLick(out, pose, base, x1, y, z, up, time, seed, k, size, light);
+            }
+        }
+
+        private static int edgeLick(VertexConsumer out, Matrix4f pose, Vector3f base, float x, float y, float z, Vector3f up,
+                                    float time, int seed, int k, float size, float light) {
+            float life = time / LICK_TICKS + Flames.hash(seed * 53 + k * 11 + 5);
+            int n = seed * 211 + k * 23 + Mth.floor(life) * 13;
+            lick(out, pose.transformPosition(x / 16.0F, y / 16.0F, z / 16.0F, base), up, life, n, size, light);
+            return k + 1;
+        }
+
+        /**
+         * One lick of flame rooted at {@code base} (the camera's space), at {@code life} (its fraction is how far it has
+         * lived): the fireball's flowing flame, small, its round foot sunk into the part, rising and dying down again.
+         */
+        private static void lick(VertexConsumer out, Vector3f base, Vector3f up, float life, int n, float size, float light) {
+            float lived = life - Mth.floor(life);
+            float grow = (0.45F + 0.55F * Mth.sin(lived * Mth.PI)) * (0.8F + 0.4F * Flames.hash(n + 2)) * size;
+            if (near > 0.0F) {
+                grow *= Mth.clamp(base.length() / near, 0.25F, 1.0F);   // smaller near your own eye
+            }
+            light *= Math.min(1.0F, grow * 3.0F);
+            if (light < 0.01F) {
+                return;
+            }
+            float w = LICK_W / 16.0F * grow, h = LICK_H / 16.0F * grow;
+            // the flame's round part (0.3 of its half-height below its middle) on the root
+            Vector3f middle = new Vector3f(up).mul(0.3F * h * 0.5F).add(base);
+            Flames.flowing(out, NONE, middle, up, 0.0F, w, h, Flames.BALL_FLAME, life * 9.0F + Flames.hash(n + 3) * Flames.FLOW_FRAMES,
+                    light, light, light, light);
         }
     }
 }
