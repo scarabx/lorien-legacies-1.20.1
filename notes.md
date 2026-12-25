@@ -285,13 +285,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_16_41 - changes in 3e1bb0f..15d4e2e
+26_12_25_16_52 - changes in 15d4e2e..25bebad
 
-- VR: your body in the headset is Vivecraft's own body, posed from the headset and controllers. Vivecraft only draws it with its "show body" setting on (off by default), so the mod turns that on while it draws each eye and gives the setting back after; it is never changed for good. The first-person body key (B) turns it off in VR too.
-- VR: Human Fireball's flames sit on that body like on any other (legs, body, arms, moving with them). The old VR flames drawn round where your body was are gone.
-- VR: while Human Fireball burns, the ring of the game's fire Vivecraft draws round your head is hidden, as the flat screen's fire across the view already was.
-- On your own body, seen from above (flat and VR), the flames lean well out and fan round you; upright they showed only as thin lines from above. Seen from outside they stay upright.
-- Autotest: the VR Human Fireball test checks Vivecraft draws your body, its setting is given back, the head fire is hidden only while drawing, and B turns it off; headset shots looking down.
+- VR_PLAYTEST.md: a numbered list of everything to try in the headset at the next VR playtest (the menu's smooth following, Pyrokinesis, block burning, Human Fireball on your own body, the first-person body in VR, holograms, Avex mining), with setup steps and what has never been tested. Every VR change adds its checks there from now on (REBORN_PLAN "How the work goes").
+- No code changes.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 
