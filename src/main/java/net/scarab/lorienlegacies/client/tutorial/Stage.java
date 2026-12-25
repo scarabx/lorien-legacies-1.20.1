@@ -1091,6 +1091,11 @@ public final class Stage {
             gone = true;
         }
 
+        /** It has been set burning (burnAway or charInto). */
+        boolean caught() {
+            return burnAt >= 0;
+        }
+
         float dark(float partial) {
             if (burnAt < 0 || charsInto != null) {
                 return 0.0F;

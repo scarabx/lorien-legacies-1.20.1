@@ -17,7 +17,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -322,10 +321,14 @@ public final class Lumen {
         }
     }
 
+    /** Your trail burns as a burst this big round the ground of each block you leave: that ground and what grows on it. */
+    private static final double TRAIL_RADIUS = 0.9;
+
     /**
-     * Mobs touching you burn, and fire springs up where you walked: in the block you just left, never the one you
-     * stand in (piece 20: standing in a fire block filled the first-person view, which now shows your burning body,
-     * with the fire block and its smoke).
+     * Mobs touching you burn, and your path burns where you walked: the block you just left, never the one you stand
+     * in (piece 20: standing in fire filled the first-person view, which now shows your burning body). It burns with
+     * Lumen's own block fire (Scorch, as a fireball's burst and the burning hand burn blocks; the user, 25 Dec 2026):
+     * the ground catches and chars, what grows there burns to ash; no vanilla fire, so nothing spreads beyond it.
      */
     private static void burnSurroundings(ServerPlayer player, LegacyData data) {
         ServerLevel level = player.serverLevel();
@@ -340,8 +343,6 @@ public final class Lumen {
         if (left == null || left.equals(feet)) {
             return;
         }
-        if (level.isEmptyBlock(left) && level.getBlockState(left.below()).isFaceSturdy(level, left.below(), Direction.UP)) {
-            level.setBlockAndUpdate(left, BaseFireBlock.getState(level, left));
-        }
+        Scorch.around(level, Vec3.atBottomCenterOf(left), TRAIL_RADIUS, player);
     }
 }

@@ -1761,6 +1761,13 @@ The burning hit is what the hand really hits (the game's own reach and crosshair
   view's edge.
 - A right click for a right-click ability comes 0.2 s later while Pyrokinesis is chosen.
 - Fire where you walk is left behind you, not under you; standing still leaves none.
+- **Then (the user, 25 Dec 2026): the trail burns with Lumen's fire.** "Change the trail to lumen fire": each block
+  you leave burns as a fireball's burst burns blocks (Scorch round the bottom of that block, radius 0.9): the
+  ground catches Lumen's flames and chars (Charred Earth, Scorched Stone...), what grows there burns to ash, snow
+  melts; no vanilla fire blocks any more, so it no longer spreads through forests, and only where you may build.
+  The hologram's floor chars behind the figure. Tested in "humanfireball"/"humanfireballvr": the ground you left
+  and the grass you walked through burn, no vanilla fire, not where you stand, and the ground is Charred Earth
+  80 ticks later.
 - The first-person body view is a first version: the body is leant back to be seen at all; judge how it looks.
 - After putting it out you may be standing in the fire it left behind you, which lights you as any fire does (as
   before).

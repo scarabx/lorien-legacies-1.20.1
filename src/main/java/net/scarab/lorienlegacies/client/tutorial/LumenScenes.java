@@ -196,11 +196,16 @@ final class LumenScenes {
             stage.stamina = 1.0F;
         });
         script.during(human + 14, human + 196, t -> stage.stamina = Math.max(0.12F, stage.stamina - 0.0048F));
-        // what touches you burns; fire springs up where you walk
+        // what touches you burns; the ground burns and chars where you walk (Lumen's block fire)
         script.line(human + 56, "tutorial.lorienlegacies.use.lumen.pyrokinesis.8");
         script.walk(me, human + 60, human + 110, 1.0F, 0.0F, 0.2F);
-        List<Stage.Prop> fires = new ArrayList<>();
-        script.every(human + 62, human + 112, 12, () -> fires.add(stage.block(Blocks.FIRE.defaultBlockState(), Mth.floor(me.x), 0.0F, 0.0F)));
+        script.every(human + 62, human + 112, 6, () -> {
+            for (Stage.Prop floorBlock : ground) {
+                if (floorBlock.z == 0 && floorBlock.x == Mth.floor(me.x) - 1 && !floorBlock.caught()) {
+                    floorBlock.charInto(14, ModContent.CHARRED_EARTH.defaultBlockState());
+                }
+            }
+        });
         // it drains fast: both again puts it out
         script.line(human + 130, "tutorial.lorienlegacies.use.lumen.pyrokinesis.9");
         script.at(human + 182, () -> {
@@ -208,7 +213,6 @@ final class LumenScenes {
             data.humanFireball = false;
         });
         script.at(human + 196, () -> data.burningHand = false);
-        script.at(human + 206, () -> fires.forEach(Stage.Prop::remove));
         script.length(human + 240);
         return script;
     }

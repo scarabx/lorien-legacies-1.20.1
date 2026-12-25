@@ -170,6 +170,50 @@ final class HumanFireballScenario {
             step(who + ": all over, in the eye", 4, mc -> VrScenario.eyeShot(mc, who + "_2_all_over"));
         }
 
+        // --- the trail: the ground you leave burns with Lumen's fire and chars; what grows there burns to ash
+        step(who + ": a grassy path", 0, mc -> server(mc, (level, player) -> {
+            for (int dz = 0; dz <= 3; dz++) {
+                level.setBlock(origin.offset(0, -1, dz), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+            }
+            level.setBlock(origin.offset(0, 0, 1), Blocks.GRASS.defaultBlockState(), 3);
+            Legacies.data(player).setStamina(StaminaRules.MAX);
+        }));
+        for (int dz = 1; dz <= 3; dz++) {
+            int to = dz;
+            step(who + ": walk to " + dz, 3, mc -> server(mc, (level, player) ->
+                    player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5 + to, player.getYRot(), player.getXRot())));
+        }
+        step(who + ": the path burns", 6, mc -> server(mc, (level, player) -> {
+            check("the trail: the ground you left burns with Lumen's fire", BlockFire.burning(level, origin.below())
+                    && BlockFire.burning(level, origin.offset(0, -1, 1)));
+            check("the trail: the grass you walked through burns", BlockFire.burning(level, origin.offset(0, 0, 1))
+                    || level.getBlockState(origin.offset(0, 0, 1)).isAir());
+            boolean vanillaFire = false;
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-3, -1, -3), origin.offset(3, 2, 6))) {
+                vanillaFire |= level.getBlockState(pos).is(Blocks.FIRE);
+            }
+            check("the trail: no vanilla fire", !vanillaFire);
+            check("the trail: not where you stand", !BlockFire.burning(level, origin.offset(0, -1, 3)));
+        }));
+        step(who + ": the path burning, shot", 6, mc -> {
+            if (vr) {
+                VrScenario.eyeShot(mc, who + "_3_trail");
+            } else {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+        });
+        if (!vr) {
+            step(who + ": the trail from behind", 4, mc -> {
+                screenshot(mc, who + "_3_trail");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+        }
+        step(who + ": the path charred", 80, mc -> server(mc, (level, player) -> {
+            check("the trail: the ground chars (" + level.getBlockState(origin.below()).getBlock() + ")",
+                    level.getBlockState(origin.below()).is(net.scarab.lorienlegacies.content.ModContent.CHARRED_EARTH));
+            player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, player.getYRot(), player.getXRot());
+        }));
+
         // --- right, then left: out again
         step(who + ": right click to put out", 0, mc -> press(RIGHT));
         step(who + ": left click to put out", 2, mc -> press(LEFT));
