@@ -275,16 +275,15 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_15_23 - changes in 4228ef0..99b6d0f
+26_12_25_15_48 - changes in 99b6d0f..3e1bb0f
 
-- Your own body in first person, at all times on a flat screen: looking down you see your chest, legs and feet, upright under you, a little behind the eye; the view is never moved (Human Fireball's camera tilt and leant-back body are gone). The arms stay the first-person hands, so the burning hand, a fireball on it and items look as before. No head, helmet, held items or parrots on it. Not while sleeping, swimming, gliding or in spectator; never in VR (Vivecraft draws your body).
-- Key "First-person body (on/off)", B by default, remembered in config/lorienlegacies-client.properties.
-- One hook for every ability: body effects are model layers marked OwnBody.Shown (CLAUDE.md, REBORN_PLAN piece 21).
-- Human Fireball is saved: still lit after leaving and rejoining a world; goes out on death.
-- Human Fireball's body flames bigger and wider, covering the whole body; smaller near your own eyes.
-- The burning hand's creep onto a block or mob: bigger, slower, a bright front throwing embers, a flare where it catches.
-- The burning hand and Human Fireball going out play the rush of fire, a little lower.
-- Autotest: FirstPersonBodyScenario ("firstpersonbody"); HumanFireballScenario updated (no tilt, saved, sounds).
+- Human Fireball's flames follow your shape: every leg, the body, every arm and the head have flames standing on their own sides, climbing from where each catches and moving with the part (a swinging leg, the body bent crouching, a raised arm). No ball of fire; they stay on the body when you look down or lean forward. Smaller glow.
+- Lighting Human Fireball tilts the view down again (82 degrees, smooth, about a second and a half) to watch the flames climb, then gives it back; only with your own body shown, never in VR.
+- Looking down past 55 degrees your body's own arms show, hanging at your sides with what they hold and the burning hand's fire (smaller there); the first-person hands slide down out of view and come back looking ahead.
+- Your own first-person body is drawn a little shorter (0.88, about the feet) so the shoulders don't sit at the camera; set further back while crouching.
+- Autotest: tilt, arms and hands checks, crouching shots; the trail check also accepts ground that has already charred.
+
+The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
