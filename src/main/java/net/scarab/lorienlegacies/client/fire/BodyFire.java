@@ -55,6 +55,18 @@ public final class BodyFire {
     /** ...and nearer the eye than this (blocks) smaller still, down to a quarter: the flames by your chest would fill the view. */
     private static final float OWN_NEAR = 0.9F;
 
+    /**
+     * Lighting it with your own body seen (flat screen, first person) tilts the view down to watch the flames climb
+     * your body: down over TILT_DOWN, held while they climb, then back where it was by TILT_END; the mouse does not
+     * turn the view meanwhile (piece 20; gone in piece 21 and back: the user, "it doesnt force me to look down").
+     */
+    private static final float TILT_PITCH = 82.0F;
+    private static final int TILT_DOWN = 7;
+    private static final int TILT_HOLD = CLIMB_TICKS + 4;
+    private static final int TILT_END = TILT_HOLD + 8;
+    private static int tilt = -1;
+    private static float tiltFrom;
+
     private static final Map<Player, State> STATES = new WeakHashMap<>();
     /** While your own first-person body's flames are drawn: OWN_NEAR, else 0. */
     private static float near;
@@ -82,9 +94,40 @@ public final class BodyFire {
         }
         state.litBefore = state.lit;
         state.lit = on ? Math.min(state.lit + 1, CLIMB_TICKS) : Math.max(state.lit - 1, 0);
+        if (player == Minecraft.getInstance().player && on && state.litBefore == 0 && OwnBody.shown()) {
+            tilt = 0;
+            tiltFrom = player.getXRot();
+        }
         if (!on && state.lit == 0 && state.litBefore == 0) {
             STATES.remove(player);
         }
+    }
+
+    /** Every client tick: the view's tilt down to watch your own body light, and back. */
+    public static void tickCamera(Minecraft mc) {
+        if (tilt < 0 || mc.player == null) {
+            tilt = -1;
+            return;
+        }
+        tilt++;
+        float pitch;
+        if (tilt <= TILT_DOWN) {
+            pitch = Mth.lerp(HandFire.smooth(0.0F, 1.0F, tilt / (float) TILT_DOWN), tiltFrom, TILT_PITCH);
+        } else if (tilt <= TILT_HOLD) {
+            pitch = TILT_PITCH;
+        } else {
+            pitch = Mth.lerp(HandFire.smooth(0.0F, 1.0F, (tilt - TILT_HOLD) / (float) (TILT_END - TILT_HOLD)), TILT_PITCH, tiltFrom);
+        }
+        mc.player.xRotO = mc.player.getXRot();
+        mc.player.setXRot(pitch);
+        if (tilt >= TILT_END || !OwnBody.shown()) {
+            tilt = -1;
+        }
+    }
+
+    /** The view is being tilted to watch the flames climb: the mouse does not turn it meanwhile. */
+    public static boolean tilting() {
+        return tilt >= 0;
     }
 
     /** How far the fire has climbed, 0 (none) to 1 (the whole body). */
@@ -168,8 +211,20 @@ public final class BodyFire {
         Flames.sprite(out, view, at, up, 0.0F, size * (0.5F + 0.5F * p), Flames.GLOW, Flames.BITS, 0.45F * p, 0.22F * p, 0.05F * p, 0.0F);
     }
 
-    /** Draws Human Fireball's fire on a player model (third person, other players, the hologram's figure, your body in first person). */
+    /**
+     * Draws Human Fireball's fire on a player model (third person, other players, the hologram's figure, your body in
+     * first person). The flames sit on the body's own shape (the user, piece 21: "follow your shape", not "a uniform
+     * ball of fire"): every part's box (each leg, the body, each arm, the head) has flames standing on its four sides,
+     * rows of them from where its fire starts, moving with the part as it moves (a leg swinging, the body bending
+     * forward, an arm raised), each row's tops licking past the one above and the top row past the part's top.
+     */
     public static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> implements OwnBody.Shown {
+        /** How far out from a side the flames stand (pixels), so they lie on it, not in it. */
+        private static final float OUT = 0.6F;
+        /** A flame's width over the width it has on its side (they overlap), and its height over its row's. */
+        private static final float WIDE = 1.7F;
+        private static final float TALL = 2.3F;
+
         public Layer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
             super(parent);
         }
@@ -185,56 +240,113 @@ public final class BodyFire {
             if (player == mc.player && Vr.ownEyes()) {
                 return; // your own body in VR: drawn round where you are (renderVr)
             }
-            boolean own = OwnBody.drawing();   // your own body in first person: no head, the arms are the first-person hands
+            boolean own = OwnBody.drawing();   // your own body in first person: no head, the arms only looking down
             PlayerModel<AbstractClientPlayer> model = getParentModel();
             boolean slim = "slim".equals(player.getModelName());
             float size = HandFire.modelSize * (own ? OWN_FLAMES : 1.0F);
-            float front = own ? 0.0F : 0.3F * size;
-            Vector3f up = HandFire.worldUpInView(mc.gameRenderer.getMainCamera());
             VertexConsumer out = buffers.getBuffer(FireRender.fx(FireRender.SHEET));
-            Matrix4f view = new Matrix4f();
             float time = player.tickCount + partial + player.getId() * 5;
-            // big enough to wrap each part (piece 21, the user: "isnt big enough doesnt cover body enough")
-            float limb = 0.95F * size;
-            float trunk = 1.3F * size;
             float legs = part(p, LEGS_FROM, LEGS_TO);
             float body = part(p, BODY_FROM, BODY_TO);
             float arms = part(p, ARMS_FROM, ARMS_TO);
             float head = part(p, HEAD_FROM, HEAD_TO);
-            // the legs from the feet up, the body from the waist up, the arms from the shoulders down, the head from the neck up
             near = own ? OWN_NEAR : 0.0F;
-            draw(out, view, up, poseStack, model.rightLeg, 0.0F, 12.0F, 0.0F, limb, legs, front, time, 1);
-            draw(out, view, up, poseStack, model.leftLeg, 0.0F, 12.0F, 0.0F, limb, legs, front, time, 2);
-            draw(out, view, up, poseStack, model.body, -2.5F, 12.0F, 0.0F, trunk, body, front, time, 3);
-            draw(out, view, up, poseStack, model.body, 2.5F, 12.0F, 0.0F, trunk, body, front, time, 7);
-            if (own) {
-                near = 0.0F;
-                return;   // right under the eye a glow would only tint the whole view
+            // the legs from the feet up, the body from the waist up, the arms from the shoulders down, the head from the neck up
+            box(out, poseStack, model.rightLeg, -2.0F, 2.0F, 0.0F, 12.0F, -2.0F, 2.0F, legs, false, size, time, 1);
+            box(out, poseStack, model.leftLeg, -2.0F, 2.0F, 0.0F, 12.0F, -2.0F, 2.0F, legs, false, size, time, 2);
+            box(out, poseStack, model.body, -4.0F, 4.0F, 0.0F, 12.0F, -2.0F, 2.0F, body, false, size, time, 3);
+            if (!own || OwnBody.armsShown()) {   // your own arms burn on the body when it shows them, else on the first-person hands
+                float w = slim ? 3.0F : 4.0F;
+                box(out, poseStack, model.rightArm, 1.0F - w, 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, arms, true, size, time, 4);
+                box(out, poseStack, model.leftArm, -1.0F, w - 1.0F, -2.0F, 10.0F, -2.0F, 2.0F, arms, true, size, time, 5);
             }
-            float armX = slim ? 0.5F : 1.0F;
-            draw(out, view, up, poseStack, model.rightArm, -armX, -2.0F, 10.0F, limb, arms, front, time, 4);
-            draw(out, view, up, poseStack, model.leftArm, armX, -2.0F, 10.0F, limb, arms, front, time, 5);
-            draw(out, view, up, poseStack, model.head, 0.0F, 0.0F, -8.0F, trunk, head, front, time, 6);
-            poseStack.pushPose();
-            model.body.translateAndRotate(poseStack);
-            Vector3f middle = poseStack.last().pose().transformPosition(0.0F, 6.0F / 16.0F, 0.0F, new Vector3f());
-            poseStack.popPose();
-            glow(out, view, up, middle, 1.4F * size, p);
+            if (!own) {
+                box(out, poseStack, model.head, -4.0F, 4.0F, -8.0F, 0.0F, -4.0F, 4.0F, head, false, size, time, 6);
+                poseStack.pushPose();
+                model.body.translateAndRotate(poseStack);
+                Vector3f middle = poseStack.last().pose().transformPosition(0.0F, 6.0F / 16.0F, 0.0F, new Vector3f());
+                poseStack.popPose();
+                glow(out, new Matrix4f(), HandFire.worldUpInView(mc.gameRenderer.getMainCamera()), middle, 0.9F * size, p);
+            }
+            near = 0.0F;
         }
 
-        /** The fire along one part of the model, at x (its pixels), from y {@code from} to y {@code to}. */
-        private static void draw(VertexConsumer out, Matrix4f view, Vector3f up, PoseStack poseStack, ModelPart part, float x, float from,
-                                 float to, float width, float lit, float front, float time, int seed) {
-            if (lit <= 0.0F) {
+        /**
+         * The flames on one part's box, in the model's pixels (y down: {@code top} is the smaller y): rows of flames
+         * standing on its four sides, lit {@code lit} of the way from where its fire starts (the bottom, or the top for
+         * an arm, which catches from the shoulder down).
+         */
+        private static void box(VertexConsumer out, PoseStack poseStack, ModelPart part, float x0, float x1, float top, float bottom,
+                                float z0, float z1, float lit, boolean fromTop, float size, float time, int seed) {
+            if (lit <= 0.0F || !part.visible) {
                 return;
             }
             poseStack.pushPose();
             part.translateAndRotate(poseStack);
-            Matrix4f pose = poseStack.last().pose();
-            Vector3f a = pose.transformPosition(x / 16.0F, from / 16.0F, 0.0F, new Vector3f());
-            Vector3f b = pose.transformPosition(x / 16.0F, to / 16.0F, 0.0F, new Vector3f());
+            Matrix4f pose = new Matrix4f(poseStack.last().pose());
             poseStack.popPose();
-            along(out, view, up, a, b, width, lit, front, time, seed);
+            float height = bottom - top;
+            int rows = Math.max(1, Math.round(height / 4.0F));
+            float rowH = height / rows;
+            // the four sides: where each starts (x, z), the way along it, its length, and the way out of it
+            float[][] sides = {
+                    {x0, z0, 1.0F, 0.0F, x1 - x0, 0.0F, -1.0F},
+                    {x0, z1, 1.0F, 0.0F, x1 - x0, 0.0F, 1.0F},
+                    {x0, z0, 0.0F, 1.0F, z1 - z0, -1.0F, 0.0F},
+                    {x1, z0, 0.0F, 1.0F, z1 - z0, 1.0F, 0.0F}};
+            Vector3f c = new Vector3f();
+            Vector3f side = new Vector3f();
+            Vector3f up = new Vector3f();
+            Vector3f outward = new Vector3f();
+            for (int f = 0; f < 4; f++) {
+                float[] s = sides[f];
+                int cols = Math.max(1, Math.round(s[4] / 4.0F));
+                float colW = s[4] / cols;
+                for (int col = 0; col < cols; col++) {
+                    float along = (col + 0.5F) * colW;
+                    float x = s[0] + s[2] * along + s[5] * OUT;
+                    float z = s[1] + s[3] * along + s[6] * OUT;
+                    for (int row = 0; row < rows; row++) {
+                        float from = (row + 0.5F) / rows;           // where along the fire's way this row is
+                        float k = Mth.clamp((lit * 1.25F - from) / 0.25F, 0.0F, 1.0F);
+                        if (k <= 0.0F) {
+                            continue;
+                        }
+                        int n = seed * 97 + f * 31 + col * 7 + row;
+                        float grow = HandFire.smooth(0.0F, 1.0F, k) * (0.9F + 0.2F * Flames.wobble(time * 0.13F, n * 1.7F));
+                        float w = (colW + 2.0F) * WIDE * 0.5F * size * grow;    // half-width, pixels
+                        float h = rowH * TALL * 0.5F * size * grow;             // half-height, pixels
+                        int fromBottom = fromTop ? rows - 1 - row : row;        // the row's place from the part's bottom
+                        float base = bottom - fromBottom * rowH;
+                        // the flame stands on its row and rises along the part (up is -y), leaning a little out
+                        pose.transformPosition(x / 16.0F, (base - h) / 16.0F, z / 16.0F, c);
+                        pose.transformDirection(s[2] * w / 16.0F, 0.0F, s[3] * w / 16.0F, side);
+                        pose.transformDirection(s[5] * h * 0.25F / 16.0F, -h / 16.0F, s[6] * h * 0.25F / 16.0F, up);
+                        if (near > 0.0F) {
+                            float shrink = Mth.clamp(c.length() / near, 0.25F, 1.0F);
+                            side.mul(shrink);
+                            up.mul(shrink);
+                        }
+                        flow(out, c, side, up, time * FLOW + Flames.hash(n) * Flames.FLOW_FRAMES, k);
+                    }
+                }
+            }
+        }
+
+        /** One flowing-flame quad (camera space), crossfaded between the two frames {@code frame} falls between. */
+        private static void flow(VertexConsumer out, Vector3f c, Vector3f side, Vector3f up, float frame, float alpha) {
+            Matrix4f none = new Matrix4f();
+            frame = ((frame % Flames.FLOW_FRAMES) + Flames.FLOW_FRAMES) % Flames.FLOW_FRAMES;
+            int i = (int) frame;
+            float f = frame - i;
+            float a = alpha * (1.0F - f);
+            float b = alpha * f;
+            if (a > 0.01F) {
+                FireRender.flow(out, none, c, side, up, Flames.MANTLE + i, a, a, a, a);
+            }
+            if (b > 0.01F) {
+                FireRender.flow(out, none, c, side, up, Flames.MANTLE + (i + 1) % Flames.FLOW_FRAMES, b, b, b, b);
+            }
         }
     }
 

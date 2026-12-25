@@ -256,9 +256,13 @@ torso (no feet forward as a real person has). Drawn where it stands, the eye is 
 tops of the shoulders, "inside my head" (the user). Piece 20 leant it back 35 degrees to show its front: it looked
 like lying on your back, worst running. So OwnBody moves it behind the eye along the way you look (0.12 blocks, up
 to 0.32 looking straight down, where the shoulders would come into view) and keeps the body within 20 degrees of
-the view (standing still the game lets it lag 75 degrees, which looked askew). The arms are left to the game's
-first-person hands. Human Fireball's flames near the eye are shrunk with distance (BodyFire.OWN_NEAR), or they
-fill the screen. Human Fireball no longer puts fire in the block you stand in: looking down you saw only that fire.
+the view (standing still the game lets it lag 75 degrees, which looked askew). The game's eye is only 0.12 blocks
+above the shoulders, so the body is drawn at 0.88 of its height about the feet. Closer than about 0.12 behind, the
+torso's flat top shows across the bottom of the view; much further, the legs fall behind the hotbar. Looking down
+past 55 degrees the body's own arms are drawn and the first-person hands slide away (both at once would be two right
+arms). Human Fireball's flames near the eye are shrunk with distance (BodyFire.OWN_NEAR), or they fill the screen;
+they sit on each part's four sides (BodyFire.Layer.box), never camera-facing sheets along the limbs, which turned
+with the view and came off the body when you looked down or bent forward. Human Fireball no longer puts fire in the block you stand in: looking down you saw only that fire.
 
 ## Last shipped changelog
 

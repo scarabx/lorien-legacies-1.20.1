@@ -31,9 +31,10 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 
 /**
  * Piece 20: Human Fireball is part of Pyrokinesis. Left and right click together (either first) lights it: the
- * fireball the left click began is taken back with its stamina, you burn, the flames climb from the feet (looking
- * down you see them on your body: OwnBody, piece 21, the view never moved); it is saved with the player (piece 21)
- * and goes out on death; together again puts it out. A right click
+ * fireball the left click began is taken back with its stamina, you burn, the flames climb from the feet over the
+ * body's shape, and (flat screen) the view tilts down to watch them on your own body (OwnBody, its arms shown looking
+ * down) and is given back; crouching, the flames stay on the body; it is saved with the player and goes out on death
+ * (piece 21); together again puts it out. A right click
  * on its own still works its right-click ability. The burning hand sets a block it hits burning, and its fire creeps
  * onto a mob it hits. In VR the same, with the view never moved.
  * Screenshots go to run-autotest/screenshots/humanfireball_*.
@@ -131,18 +132,22 @@ final class HumanFireballScenario {
         // --- left, then right a tick later: together
         step(who + ": left click", 0, mc -> press(LEFT));
         step(who + ": right click", 1, mc -> press(RIGHT));
+        int[] armsBefore = new int[1];
         step(who + ": let go", 2, mc -> {
             releaseMouse();
-            if (!vr) {
-                mc.player.setXRot(62.0F);   // look down at yourself, as you would
-            }
+            armsBefore[0] = OwnBody.armsDrawnCount();
         });
         for (int i = 0; i < 9; i++) {
             int shot = i;
             step(who + ": climbing " + i, 3, mc -> {
                 if (!vr && shot == 2) {
-                    check("the view is where you put it, never tilted (pitch " + fmt(mc.player.getXRot()) + ")",
-                            Math.abs(mc.player.getXRot() - 62.0F) < 0.5F);
+                    check("the view tilts down to watch (pitch " + fmt(mc.player.getXRot()) + ")", mc.player.getXRot() > 60.0F);
+                    check("the mouse does not turn the view meanwhile", BodyFire.tilting());
+                }
+                if (!vr && shot == 4) {
+                    check("looking down, your body's own arms are drawn (" + (OwnBody.armsDrawnCount() - armsBefore[0]) + " frames)",
+                            OwnBody.armsDrawnCount() > armsBefore[0]);
+                    check("...and the first-person hands are away", OwnBody.handsAway(1.0F) >= 1.0F);
                 }
                 if (vr) {
                     VrScenario.eyeShot(mc, String.format("%s_1_climb_%d", who, shot));
@@ -179,8 +184,26 @@ final class HumanFireballScenario {
             });
         });
         if (!vr) {
-            step(who + ": look further down", 2, mc -> mc.player.setXRot(78.0F));
+            step(who + ": the view is given back", 20, mc -> {
+                check("the tilt is over", !BodyFire.tilting());
+                check("the view is back where it was (pitch " + fmt(mc.player.getXRot()) + ")", mc.player.getXRot() < -45.0F);
+                mc.player.setXRot(82.0F);
+            });
             step(who + ": looking down", 3, mc -> screenshot(mc, who + "_2_look_down"));
+            // bending forward: the flames stay on the body
+            step(who + ": crouch", 0, mc -> KeyMapping.set(mc.options.keyShift.getDefaultKey(), true));
+            step(who + ": crouching, looking down", 8, mc -> screenshot(mc, who + "_2_crouch_down"));
+            step(who + ": crouching, from the side", 0, mc -> {
+                mc.player.setXRot(10.0F);
+                mc.player.setYRot(mc.player.getYRot() + 90.0F);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            });
+            step(who + ": crouching, side shot", 4, mc -> {
+                screenshot(mc, who + "_3_crouch_side");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.player.setYRot(mc.player.getYRot() - 90.0F);
+                KeyMapping.set(mc.options.keyShift.getDefaultKey(), false);
+            });
             step(who + ": third person", 0, mc -> {
                 mc.player.setXRot(10.0F);   // level first: looking down, the front camera would sit in the ground
                 mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -252,8 +275,10 @@ final class HumanFireballScenario {
         step(who + ": the path burns", 6, mc -> server(mc, (level, player) -> {
             check("still lit on the path (at " + player.position() + ", stamina " + Legacies.data(player).stamina() + ")",
                     Legacies.data(player).humanFireball);
-            check("the trail: the ground you left burns with Lumen's fire", BlockFire.burning(level, origin.below())
-                    && BlockFire.burning(level, origin.offset(0, -1, 1)));
+            // burning, or already charred (it catches a moment after you leave it, and burns 2 to 4 seconds)
+            java.util.function.Predicate<BlockPos> caught = pos -> BlockFire.burning(level, pos)
+                    || level.getBlockState(pos).is(net.scarab.lorienlegacies.content.ModContent.CHARRED_EARTH);
+            check("the trail: the ground you left burns with Lumen's fire", caught.test(origin.below()) && caught.test(origin.offset(0, -1, 1)));
             check("the trail: the grass you walked through burns", BlockFire.burning(level, origin.offset(0, 0, 1))
                     || level.getBlockState(origin.offset(0, 0, 1)).isAir());
             boolean vanillaFire = false;

@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.client.hand.HandEffect;
 import net.scarab.lorienlegacies.client.hand.VrHand;
+import net.scarab.lorienlegacies.client.body.OwnBody;
 import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -396,7 +397,7 @@ public final class HandFire implements HandEffect {
     }
 
     /** Draws the fire and the ball on a player model's hand (third person, and other players). */
-    public static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+    public static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> implements OwnBody.Shown {
         public Layer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
             super(parent);
         }
@@ -411,12 +412,16 @@ public final class HandFire implements HandEffect {
             if (player == Minecraft.getInstance().player && Vr.ownEyes()) {
                 return; // your own body in VR: the fire is on your real hand (drawInVr)
             }
+            if (OwnBody.drawing() && !OwnBody.armsShown()) {
+                return; // your own body in first person, looking ahead: the fire is on the first-person hand (HandEffect)
+            }
             HumanoidArm arm = player.getMainArm();
             poseStack.pushPose();
             getParentModel().translateToHand(arm, poseStack);
             Matrix4f armPose = new Matrix4f(poseStack.last().pose());
             poseStack.popPose();
-            draw(player, cast, HANDS.get(player), partial, Place.model(armPose, worldUpInView(Minecraft.getInstance().gameRenderer.getMainCamera())),
+            Vector3f worldUp = worldUpInView(Minecraft.getInstance().gameRenderer.getMainCamera());
+            draw(player, cast, HANDS.get(player), partial, OwnBody.armsShown() ? Place.ownBody(armPose, worldUp) : Place.model(armPose, worldUp),
                     buffers, arm == HumanoidArm.RIGHT ? 1.0F : -1.0F);
         }
     }
@@ -454,6 +459,15 @@ public final class HandFire implements HandEffect {
         static Place model(Matrix4f arm, Vector3f up) {
             float size = modelSize;
             return new Place(arm, new Matrix4f(), up, size, size, size, 0.4F * size, false);
+        }
+
+        /**
+         * Your own body's hand in first person, looking down (OwnBody): right under the eye, so the flames smaller
+         * and not brought towards it (they would fill the view); the ball as big as it is.
+         */
+        static Place ownBody(Matrix4f arm, Vector3f up) {
+            float size = modelSize;
+            return new Place(arm, new Matrix4f(), up, 0.55F * size, 0.45F * size, size, 0.0F, false);
         }
     }
 

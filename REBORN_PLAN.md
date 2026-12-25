@@ -1831,9 +1831,24 @@ off turnable with keybind". Then: "make human fireball persist across entering a
 - **Human Fireball is saved**: still lit after leaving and coming back to the world. It still goes out when
   Pyrokinesis is put away, when stamina runs out, and on death.
 
+**Then, after the user played it (25 Dec 2026)**
+- "now arms are gone/invisible/cut off": looking down past 55 degrees the body's own arms are drawn, hanging at your
+  sides with what they hold and the burning hand's fire on them; the first-person hands slide down out of the view
+  between 40 and 60 degrees and come back looking ahead (OwnBody.armsShown, handsAway).
+- "it doesnt force me to look down": the tilt is back (82 degrees, steeper than piece 20's 75 so your legs show above
+  the hotbar), only with your own body seen; the first "dont change my vision" meant not putting the camera in the head.
+- Your own body is drawn at 0.88 of its height about the feet: the game's eye is only 0.12 blocks above the
+  shoulders, which put the shoulders and arms right at the camera.
+- "it doesnt follow your body ... when i look down and my tilt forward it exits the fire ... not form a uniform ball
+  of fire around your entire body but follow your shape": Human Fireball's flames now sit on the body's own shape.
+  Every part's box (each leg, the body, each arm, the head) has flames standing on its four sides in rows, lit from
+  where the part catches, moving with the part (a leg swinging, the body bent forward crouching, an arm raised); no
+  camera-facing sheets along the limbs any more (those turned with the view and left the body). The glow is smaller.
+  VR keeps its flames round where your body is (Vivecraft gives no model to put them on).
+
 **Differences for the user to check in playtesting**
-- No camera tilt when Human Fireball lights (asked: "dont change my vision").
-- How far behind the eye the body sits (0.12 blocks, up to 0.32 looking straight down, behind along the way you look; the body turned at most 20 degrees from the view) is a first choice: judge it.
+- The camera tilt when Human Fireball lights is kept (piece 20), only with your own body seen.
+- How far behind the eye the body sits (0.12 blocks, easing to 0.32 between 60 and 90 degrees down, 0.25 crouching; behind along the way you look; the body turned at most 20 degrees from the view; 0.88 of its height) is a first choice: judge it.
 - Your own body in first person shows no armour on the head and arms, nothing held on the model (the first-person
   hands show it), no parrots on the shoulders.
 - Human Fireball goes out on death (it was never saved before, so this is the first rule for it).

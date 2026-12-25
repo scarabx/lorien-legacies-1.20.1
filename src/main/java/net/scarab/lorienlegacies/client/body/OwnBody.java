@@ -10,6 +10,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
 import net.minecraft.client.renderer.entity.layers.ElytraLayer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -30,15 +31,18 @@ import java.util.Properties;
 
 /**
  * Your own body, seen in first person (piece 21): looking down you see your chest, legs and feet as you would, on a
- * flat screen, at all times; a key turns it off and on, remembered between games. The view is never touched: the
- * camera stays at the eyes. The body is drawn a little behind the eye, as a real neck is behind the eyes, without
- * its head (and what is worn on it) and without its arms: the arms stay the game's first-person hands, so all that
- * is shown on the hands (a {@code HandEffect}: the burning hand, the fireball on it; items; swinging) is as it is
- * without the body. In VR it is never drawn: Vivecraft draws your VR body itself.
+ * flat screen, at all times; a key turns it off and on, remembered between games. The camera stays at the eyes. The
+ * body is drawn a little behind the eye, as a real neck is behind the eyes, without its head (and what is worn on
+ * it). Looking ahead your arms are the game's first-person hands, so all that is shown on the hands (a
+ * {@code HandEffect}: the burning hand, the fireball on it; items; swinging) is as it is without the body. Looking
+ * down the first-person hands slide away and the body's own arms are drawn, hanging at your sides with what they
+ * hold and what burns on them (the user: "arms are gone/invisible/cut off"). In VR it is never drawn: Vivecraft
+ * draws your VR body itself.
  * <p>
  * <b>The hook for every ability:</b> something an ability shows on the hands is a {@code HandEffect}. Something it
  * shows on the body is a model layer; if it should show on your own first-person body too it implements
- * {@link Shown} and, while {@link #drawing()}, leaves out the head and arms. Every other layer is left off your
+ * {@link Shown} and, while {@link #drawing()}, leaves out the head, and the arms unless {@link #armsShown()}.
+ * Every other layer is left off your
  * own first-person body (the game's held items and head items, stuck arrows, parrots, other mods' layers, the
  * burning hand's model layer), so nothing is drawn twice or round the camera.
  */
@@ -48,11 +52,24 @@ public final class OwnBody {
     private static final String KEY = "firstPersonBody";
     /** How far behind the eye the body is drawn (blocks): standing, and crouching (the crouched body leans forward). */
     public static final float BACK = 0.12F;
+    /** ...more crouching (the crouched body bends forward, towards the eye). */
+    public static final float BACK_CROUCHING = 0.25F;
     /** ...and up to this much more looking straight down, so you see your legs and feet, not the tops of your shoulders. */
     public static final float BACK_LOOKING_DOWN = 0.2F;
     /** How far the body may turn from the way you look, standing still (the game lets it lag up to 75 degrees). */
     private static final float MAX_TWIST = 20.0F;
     private static float bodyYaw, bodyYawO;
+    /**
+     * The body's height in first person, about the feet: the game's eye is only 0.12 blocks above the shoulders (a
+     * real one is twice that), which put the shoulders and arms right at the camera, looming over the view.
+     */
+    public static final float HEIGHT = 0.88F;
+    /** Looking further down than this (degrees) the body's own arms are drawn... */
+    public static final float ARMS_PITCH = 55.0F;
+    /** ...while the first-person hands slide down out of the view, from the first pitch to the second. */
+    private static final float HANDS_AWAY_FROM = 40.0F, HANDS_AWAY_TO = 60.0F;
+    private static boolean arms;
+    private static int armsDrawn;
     private static int drawn;
 
     /** A body layer that also shows on your own body in first person (it leaves out the head and arms there). */
@@ -157,9 +174,28 @@ public final class OwnBody {
         return inLevel && entity == Minecraft.getInstance().player;
     }
 
-    /** Your own body is being drawn now: layers and models leave out the head and arms. */
+    /** Your own body is being drawn now: layers and models leave out the head, and the arms unless {@link #armsShown()}. */
     public static boolean drawing() {
         return drawing;
+    }
+
+    /** While your own body is drawn: you look down far enough that its own arms are drawn (the first-person hands are away). */
+    public static boolean armsShown() {
+        return drawing && arms;
+    }
+
+    /**
+     * How far the first-person hands have slid away (0 there, 1 gone): looking down, the body's own arms take over.
+     * 0 whenever your own body is not seen.
+     */
+    public static float handsAway(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!shown()) {
+            return 0.0F;
+        }
+        float pitch = Mth.lerp(partial, mc.player.xRotO, mc.player.getXRot());
+        float k = Mth.clamp((pitch - HANDS_AWAY_FROM) / (HANDS_AWAY_TO - HANDS_AWAY_FROM), 0.0F, 1.0F);
+        return k * k * (3.0F - 2.0F * k);
     }
 
     // ================================================================== drawing
@@ -171,7 +207,8 @@ public final class OwnBody {
             return;
         }
         float pitch = Mth.lerp(partial, player.xRotO, player.getXRot());
-        float back = BACK + BACK_LOOKING_DOWN * Mth.clamp((pitch - 60.0F) / 30.0F, 0.0F, 1.0F);
+        arms = pitch >= ARMS_PITCH;
+        float back = (player.isCrouching() ? BACK_CROUCHING : BACK) + BACK_LOOKING_DOWN * Mth.clamp((pitch - 60.0F) / 30.0F, 0.0F, 1.0F);
         // the body turned no further than MAX_TWIST from the view: twisted further it looks lying askew under you
         bodyYaw = player.yBodyRot;
         bodyYawO = player.yBodyRotO;
@@ -183,11 +220,14 @@ public final class OwnBody {
         movedX = Mth.sin(lookYaw) * back;
         movedZ = -Mth.cos(lookYaw) * back;
         poseStack.translate(movedX, 0.0, movedZ);
+        poseStack.pushPose();
+        poseStack.scale(1.0F, HEIGHT, 1.0F);   // about the feet: they stay on the ground
     }
 
     /** PlayerRenderer.render, at its end: back where it was (the game's shadow is drawn after it). */
     public static void end(PoseStack poseStack) {
         if (drawing) {
+            poseStack.popPose();
             poseStack.translate(-movedX, 0.0, -movedZ);
             Player player = Minecraft.getInstance().player;
             if (player != null) {
@@ -203,13 +243,24 @@ public final class OwnBody {
         return drawn;
     }
 
-    /** No head, no arms (the first-person hands are the arms). */
+    /** How many times your own body has been drawn with its arms (for the tests). */
+    public static int armsDrawnCount() {
+        return armsDrawn;
+    }
+
+    /** No head; no arms unless you look down far enough (otherwise the first-person hands are the arms). */
     public static void hideParts(HumanoidModel<?> model) {
         if (model instanceof PlayerModel<?>) {
             drawn++;
+            if (arms) {
+                armsDrawn++;
+            }
         }
         model.head.visible = false;
         model.hat.visible = false;
+        if (arms) {
+            return;
+        }
         model.rightArm.visible = false;
         model.leftArm.visible = false;
         if (model instanceof PlayerModel<?> player) {
@@ -218,9 +269,12 @@ public final class OwnBody {
         }
     }
 
-    /** This layer is drawn on your own first-person body: the armour (head and arms hidden), cape, elytra and {@link Shown}. */
+    /**
+     * This layer is drawn on your own first-person body: the armour (no helmet), cape, elytra and {@link Shown}; with
+     * the body's own arms drawn, also what they hold.
+     */
     public static boolean keeps(RenderLayer<?, ?> layer) {
         return layer instanceof Shown || layer instanceof HumanoidArmorLayer<?, ?, ?> || layer instanceof CapeLayer
-                || layer instanceof ElytraLayer<?, ?>;
+                || layer instanceof ElytraLayer<?, ?> || (arms && layer instanceof ItemInHandLayer<?, ?>);
     }
 }

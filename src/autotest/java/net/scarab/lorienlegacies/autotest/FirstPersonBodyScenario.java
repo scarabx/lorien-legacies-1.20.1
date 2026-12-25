@@ -81,9 +81,21 @@ final class FirstPersonBodyScenario {
             screenshot(mc, who + "_1_down_60");
         });
         step(who + ": straight down", 0, mc -> mc.player.setXRot(85.0F));
-        step(who + ": straight down, shot", 4, mc -> screenshot(mc, who + "_1_down_85"));
+        int[] arms = new int[1];
+        step(who + ": straight down, shot", 4, mc -> {
+            check("looking down, the body's own arms are drawn", OwnBody.armsDrawnCount() > 0);
+            check("...and the first-person hands are away", OwnBody.handsAway(1.0F) >= 1.0F);
+            screenshot(mc, who + "_1_down_85");
+        });
         step(who + ": ahead", 0, mc -> mc.player.setXRot(20.0F));
-        step(who + ": ahead, shot", 4, mc -> screenshot(mc, who + "_1_ahead"));
+        step(who + ": ahead, shot", 4, mc -> {
+            arms[0] = OwnBody.armsDrawnCount();
+            check("looking ahead the first-person hands are there", OwnBody.handsAway(1.0F) <= 0.0F);
+            screenshot(mc, who + "_1_ahead");
+        });
+        step(who + ": ahead, no body arms", 2, mc -> check("looking ahead the body's arms are not drawn", OwnBody.armsDrawnCount() == arms[0]));
+        step(who + ": halfway down", 0, mc -> mc.player.setXRot(50.0F));
+        step(who + ": halfway down, shot", 4, mc -> screenshot(mc, who + "_1_down_50"));
 
         // running: the body stays upright under you, the legs running
         step(who + ": run", 0, mc -> {

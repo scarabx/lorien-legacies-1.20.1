@@ -97,6 +97,7 @@ public final class LumenClient {
             BodyFire.tick(player);
             FireSounds.hover(player);
         }
+        BodyFire.tickCamera(mc);
         FireFx.tick(mc.level);
         BlockFlames.tick(mc.level);
     }
