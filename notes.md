@@ -271,11 +271,16 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_14_43 - changes in 650f8cc..4228ef0
+26_12_25_15_23 - changes in 4228ef0..99b6d0f
 
-- Lumen, Human Fireball: mobs that touch you burn to ash with Lumen's fire, as a fireball's burst or the burning hand burns them: dead on the spot, charred, ash; fire-resistant mobs too; the Warden, the Wither and the Ender Dragon only hurt. Before: vanilla damage and fire, so big or fire-resistant mobs lived.
-- The fire creeps to the mob from the spot on your body nearest it, as the burning hand's fire creeps from the hand.
-- Autotest: HumanFireballScenario checks a zombie and a blaze beside you burn to ash.
+- Your own body in first person, at all times on a flat screen: looking down you see your chest, legs and feet, upright under you, a little behind the eye; the view is never moved (Human Fireball's camera tilt and leant-back body are gone). The arms stay the first-person hands, so the burning hand, a fireball on it and items look as before. No head, helmet, held items or parrots on it. Not while sleeping, swimming, gliding or in spectator; never in VR (Vivecraft draws your body).
+- Key "First-person body (on/off)", B by default, remembered in config/lorienlegacies-client.properties.
+- One hook for every ability: body effects are model layers marked OwnBody.Shown (CLAUDE.md, REBORN_PLAN piece 21).
+- Human Fireball is saved: still lit after leaving and rejoining a world; goes out on death.
+- Human Fireball's body flames bigger and wider, covering the whole body; smaller near your own eyes.
+- The burning hand's creep onto a block or mob: bigger, slower, a bright front throwing embers, a flare where it catches.
+- The burning hand and Human Fireball going out play the rush of fire, a little lower.
+- Autotest: FirstPersonBodyScenario ("firstpersonbody"); HumanFireballScenario updated (no tilt, saved, sounds).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
