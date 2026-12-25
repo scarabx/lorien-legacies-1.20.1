@@ -285,13 +285,13 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_15_48 - changes in 99b6d0f..3e1bb0f
+26_12_25_16_41 - changes in 3e1bb0f..15d4e2e
 
-- Human Fireball's flames follow your shape: every leg, the body, every arm and the head have flames standing on their own sides, climbing from where each catches and moving with the part (a swinging leg, the body bent crouching, a raised arm). No ball of fire; they stay on the body when you look down or lean forward. Smaller glow.
-- Lighting Human Fireball tilts the view down again (82 degrees, smooth, about a second and a half) to watch the flames climb, then gives it back; only with your own body shown, never in VR.
-- Looking down past 55 degrees your body's own arms show, hanging at your sides with what they hold and the burning hand's fire (smaller there); the first-person hands slide down out of view and come back looking ahead.
-- Your own first-person body is drawn a little shorter (0.88, about the feet) so the shoulders don't sit at the camera; set further back while crouching.
-- Autotest: tilt, arms and hands checks, crouching shots; the trail check also accepts ground that has already charred.
+- VR: your body in the headset is Vivecraft's own body, posed from the headset and controllers. Vivecraft only draws it with its "show body" setting on (off by default), so the mod turns that on while it draws each eye and gives the setting back after; it is never changed for good. The first-person body key (B) turns it off in VR too.
+- VR: Human Fireball's flames sit on that body like on any other (legs, body, arms, moving with them). The old VR flames drawn round where your body was are gone.
+- VR: while Human Fireball burns, the ring of the game's fire Vivecraft draws round your head is hidden, as the flat screen's fire across the view already was.
+- On your own body, seen from above (flat and VR), the flames lean well out and fan round you; upright they showed only as thin lines from above. Seen from outside they stay upright.
+- Autotest: the VR Human Fireball test checks Vivecraft draws your body, its setting is given back, the head fire is hidden only while drawing, and B turns it off; headset shots looking down.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 
