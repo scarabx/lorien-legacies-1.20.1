@@ -17,6 +17,7 @@ import net.scarab.lorienlegacies.client.bestowal.Stirring;
 import net.scarab.lorienlegacies.client.tutorial.Hologram;
 import net.scarab.lorienlegacies.client.fire.LumenClient;
 import net.scarab.lorienlegacies.client.hand.HandEffects;
+import net.scarab.lorienlegacies.client.body.OwnBody;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -28,10 +29,15 @@ import org.lwjgl.glfw.GLFW;
 public class LorienLegaciesClient implements ClientModInitializer {
     public static final KeyMapping RADIAL_MENU = new KeyMapping("key.lorienlegacies.radial_menu", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_R, "key.categories.lorienlegacies");
+    /** Your own body seen in first person, off and on (OwnBody, piece 21). */
+    public static final KeyMapping FIRST_PERSON_BODY = new KeyMapping("key.lorienlegacies.first_person_body", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_B, "key.categories.lorienlegacies");
 
     @Override
     public void onInitializeClient() {
         KeyBindingHelper.registerKeyBinding(RADIAL_MENU);
+        KeyBindingHelper.registerKeyBinding(FIRST_PERSON_BODY);
+        OwnBody.load();
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new StaminaBarTexture());
 
         ClientPlayNetworking.registerGlobalReceiver(Packets.Sync.TYPE, (packet, player, sender) ->
@@ -45,6 +51,9 @@ public class LorienLegaciesClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(RadialMenu::takeVrPresses);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             RadialMenu.tick(mc, RADIAL_MENU.isDown());
+            while (FIRST_PERSON_BODY.consumeClick()) {
+                OwnBody.toggle(mc);
+            }
             ClientInput.tick(mc);
             StaminaHud.tick(mc);
             LumenClient.tick(mc);

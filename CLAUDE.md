@@ -105,6 +105,9 @@ difference is listed in `REBORN_PLAN.md` for the user to check in playtesting.
 (the user, 11 Dec 2026), and nothing may break when Vivecraft is absent. Something on the hand is a
 `client/hand/HandEffect` (a flat-screen draw and a VR draw), a menu in front of the player a `client/vr/VrPanel`,
 anything else asks `client/vr/Vr`; only `client/vr/VrLink` may name Vivecraft (REBORN_PLAN.md, piece 10).
+Your own body is drawn in first person (`client/body/OwnBody`, piece 21): something on the body is a model layer,
+and if it should show on your own first-person body it implements `OwnBody.Shown` and leaves out the head and arms
+while `OwnBody.drawing()`; every other layer is kept off it.
 
 **notes.md is gotchas only, with exactly one exception.** Read it at the start of a chat and
 after a context clear, before doing anything else - it holds gotchas and hard-won constraints,

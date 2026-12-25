@@ -15,6 +15,7 @@
     "WitchMixin"
   ],
   "client": [
+    "client.ArmorLayerMixin",
     "client.BodyViewMixin",
     "client.FogRendererMixin",
     "client.GameRendererMixin",

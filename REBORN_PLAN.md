@@ -1793,6 +1793,51 @@ a pig hit burns to ash; screenshots of the climb, third person, the creep onto t
 "pyrokinesis", "abilities" and "tutorial" (updated for the merge): all passed; "tutorialvr" passed on its own.
 
 
+### Piece 21 (the user, 25 Dec 2026): a realistic first-person body, always on, with a key; Human Fireball saved
+
+The user, after playing piece 20: "the entire body first person during human fireball looks terrible i dont want to
+see from top above head inside my head dont change my vision or head or put me in head keep look out of head just
+basically look down at you body/feet in a realistic way and also make it better managable/controllable/look good
+for looking at body throughout having human fireball on and also make this realistic first person on at all times
+and design it in such a way that we can easily hook it into working with all abilities (now and coming) first person
+animations from this mod ... like fireball on hand does weird things in entire first person mode and make it on and
+off turnable with keybind". Then: "make human fireball persist across entering and exiting game/world".
+
+**Decisions**
+- Your view is never touched: the camera stays at your eyes, the mouse always turns it. Piece 20's tilt down when
+  Human Fireball lights is gone, and so is the body leant back and moved forward.
+- Looking down you see your own body as you would: chest, belly, legs and feet below you, the body moved a little
+  behind the eye (as a real neck is behind the eyes), never drawn round the camera. No head (no helmet, nothing
+  worn on it), no arms on it: your arms stay the game's first-person hands, so everything on the hands (the burning
+  hand, the fireball on the hand, items, swinging) stays exactly as it is without the body.
+- On at all times on a flat screen in first person, not only during Human Fireball; a key turns it off and on
+  ("First-person body", B by default, in Controls under Lorien Legacies), remembered between games
+  (`config/lorienlegacies-client.properties`). In VR it is not drawn: Vivecraft draws your VR body itself.
+- Not drawn while sleeping, swimming, gliding with an elytra or spin-attacking (a body lying flat would be drawn
+  round the camera), nor in spectator mode.
+- **The hook for every ability, now and coming** (`client/body/OwnBody`): something an ability shows on the hands is
+  a `HandEffect` (unchanged: the first-person hands, and VR). Something it shows on the body is a model layer; if
+  it should also show on your own body in first person it implements `OwnBody.Shown` and asks `OwnBody.drawing()`
+  to leave out the head and arms there. Every other layer (the game's held items and head items, arrows stuck in
+  you, parrots, other mods' layers, HandFire's hand layer) is left off your own first-person body, so nothing is
+  drawn twice or round the camera.
+- Human Fireball's body flames are bigger and wider (the user: "isnt big enough doesnt cover body enough"): each
+  limb's sheets 0.95 (from 0.6) of the model size, the body two columns of 1.3 (from one of 1.0); in VR likewise.
+- The burning hand's creep is bigger and slower (6 ticks, from 4): a bright front throwing embers, the way behind it
+  alight until it arrives, a flare where it catches (the user: "more clearly visible/eye-catching/dramatic").
+- The burning hand and Human Fireball going out play the rush of fire lighting them plays, a little lower (the user).
+- Human Fireball on your own body in first person: the flames climb your legs and body, smaller than seen from
+  outside, the arms burning as the burning hand on the first-person hands; the game's fire stays hidden.
+- **Human Fireball is saved**: still lit after leaving and coming back to the world. It still goes out when
+  Pyrokinesis is put away, when stamina runs out, and on death.
+
+**Differences for the user to check in playtesting**
+- No camera tilt when Human Fireball lights (asked: "dont change my vision").
+- How far behind the eye the body sits (0.12 blocks, up to 0.32 looking straight down, behind along the way you look; the body turned at most 20 degrees from the view) is a first choice: judge it.
+- Your own body in first person shows no armour on the head and arms, nothing held on the model (the first-person
+  hands show it), no parrots on the shoulders.
+- Human Fireball goes out on death (it was never saved before, so this is the first rule for it).
+
 ## New features
 
 Things the old mod never had.

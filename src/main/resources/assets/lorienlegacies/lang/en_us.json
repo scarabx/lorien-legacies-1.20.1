@@ -1,6 +1,9 @@
 {
   "key.categories.lorienlegacies": "Lorien Legacies",
   "key.lorienlegacies.radial_menu": "Legacies menu (hold)",
+  "key.lorienlegacies.first_person_body": "First-person body (on/off)",
+  "message.lorienlegacies.first_person_body.on": "First-person body: on",
+  "message.lorienlegacies.first_person_body.off": "First-person body: off",
   "item.lorienlegacies.iceball": "Iceball",
   "item.lorienlegacies.kinetic_projectile": "Kinetic Projectile",
   "entity.lorienlegacies.iceball_projectile": "Iceball",

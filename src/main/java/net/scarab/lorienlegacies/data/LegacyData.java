@@ -66,8 +66,9 @@ public final class LegacyData {
     /** Human Fireball set the player alight and must put it out. */
     public boolean humanFireballBurning;
     /**
-     * Human Fireball is wanted on (piece 20: Pyrokinesis's left and right click together, again to put it out). Not
-     * saved; it goes out when Pyrokinesis is put away or stamina runs out. On a client, for every player it draws
+     * Human Fireball is wanted on (piece 20: Pyrokinesis's left and right click together, again to put it out). Saved:
+     * it is still lit when you leave and come back to the world (the user, 25 Dec 2026); it goes out when Pyrokinesis
+     * is put away, when stamina runs out, and when you die. On a client, for every player it draws
      * (Packets.BodyFire), it is the whole body burning.
      */
     public boolean humanFireball;
@@ -235,6 +236,7 @@ public final class LegacyData {
         tag.put("on", list(on));
         tag.putFloat("stamina", stamina);
         tag.putBoolean("exhausted", exhausted);
+        tag.putBoolean("humanFireball", humanFireball);
         tag.putInt("closeCallMisses", closeCallMisses);
         CompoundTag tries = new CompoundTag();
         lastTries.forEach(tries::putLong);
@@ -269,6 +271,7 @@ public final class LegacyData {
         on.remove("lumen.human_fireball");
         stamina = tag.contains("stamina", Tag.TAG_FLOAT) ? tag.getFloat("stamina") : StaminaRules.MAX;
         exhausted = tag.getBoolean("exhausted");
+        humanFireball = tag.getBoolean("humanFireball");   // added 25 Dec 2026 to format 1: none before is off
         // bestowal (added 23 Dec 2026 to format 1: a tag without them simply has none yet)
         closeCallMisses = tag.getInt("closeCallMisses");
         // piece 16 (24 Dec 2026): one wait for each legacy; the one shared "lastCloseCall" before it is simply dropped
@@ -300,6 +303,7 @@ public final class LegacyData {
         if (!alive) {
             stamina = StaminaRules.MAX;
             exhausted = false;
+            humanFireball = false;                            // a fresh body after death is not alight
         }
         sentStamina = -1.0F;
     }

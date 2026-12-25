@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.client.body.OwnBody;
 import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.client.vr.VrPose;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -34,9 +35,8 @@ import java.util.WeakHashMap;
  * screen: client mixins).
  * <ul>
  *   <li>On player models: a layer (third person, other players, the tutorial's hologram figure).</li>
- *   <li>Your own body in first person: while it burns the body is drawn in first person, without the head, in place
- *   of the first-person hands, so looking down you see it all burn; lighting it tilts the camera down to watch the
- *   climb and gives it back.</li>
+ *   <li>Your own body in first person (OwnBody, piece 21): looking down you see your legs and body burn, the flames
+ *   smaller there; the arms burn as the burning hand does on the first-person hands. The view is never moved.</li>
  *   <li>In VR: the flames are drawn round where your body is (under the headset, the arms out to the controllers);
  *   the view is never moved.</li>
  * </ul>
@@ -50,25 +50,14 @@ public final class BodyFire {
     private static final float ARMS_FROM = 0.5F, ARMS_TO = 0.85F;
     private static final float HEAD_FROM = 0.75F, HEAD_TO = 1.0F;
     private static final float FLOW = 1.3F;
-    /**
-     * Your own body in first person: a box-shaped body seen from straight above shows only its shoulders, so it is
-     * leant back this far about the feet (its front then faces up at the eye) and moved this far forward (blocks),
-     * the neck just behind the eye: looking down you see your chest, arms, legs and feet.
-     */
-    public static final float LEAN_DEGREES = 35.0F;
-    public static final float SHIFT_FORWARD = 0.75F;
-    /** ...and its flames this much smaller than on a body seen from outside: they are right under the eye. */
-    private static final float OWN_FLAMES = 0.55F;
-
-    /** The camera's tilt when lit (flat screen, first person): down over TILT_DOWN, held, back up by TILT_END. */
-    private static final float TILT_PITCH = 75.0F;
-    private static final int TILT_DOWN = 7;
-    private static final int TILT_HOLD = CLIMB_TICKS + 4;
-    private static final int TILT_END = TILT_HOLD + 8;
+    /** Your own body in first person: its flames this much smaller than on a body seen from outside, being right under the eye. */
+    private static final float OWN_FLAMES = 0.8F;
+    /** ...and nearer the eye than this (blocks) smaller still, down to a quarter: the flames by your chest would fill the view. */
+    private static final float OWN_NEAR = 0.9F;
 
     private static final Map<Player, State> STATES = new WeakHashMap<>();
-    private static int tilt = -1;
-    private static float tiltFrom;
+    /** While your own first-person body's flames are drawn: OWN_NEAR, else 0. */
+    private static float near;
 
     private BodyFire() {
     }
@@ -93,41 +82,9 @@ public final class BodyFire {
         }
         state.litBefore = state.lit;
         state.lit = on ? Math.min(state.lit + 1, CLIMB_TICKS) : Math.max(state.lit - 1, 0);
-        Minecraft mc = Minecraft.getInstance();
-        if (player == mc.player && on && state.litBefore == 0 && !Vr.active() && mc.options.getCameraType().isFirstPerson()) {
-            tilt = 0;
-            tiltFrom = player.getXRot();
-        }
         if (!on && state.lit == 0 && state.litBefore == 0) {
             STATES.remove(player);
         }
-    }
-
-    /** Every client tick: the camera's tilt to watch your own body light. */
-    public static void tickCamera(Minecraft mc) {
-        if (tilt < 0 || mc.player == null) {
-            tilt = -1;
-            return;
-        }
-        tilt++;
-        float pitch;
-        if (tilt <= TILT_DOWN) {
-            pitch = Mth.lerp(HandFire.smooth(0.0F, 1.0F, tilt / (float) TILT_DOWN), tiltFrom, TILT_PITCH);
-        } else if (tilt <= TILT_HOLD) {
-            pitch = TILT_PITCH;
-        } else {
-            pitch = Mth.lerp(HandFire.smooth(0.0F, 1.0F, (tilt - TILT_HOLD) / (float) (TILT_END - TILT_HOLD)), TILT_PITCH, tiltFrom);
-        }
-        mc.player.xRotO = mc.player.getXRot();
-        mc.player.setXRot(pitch);
-        if (tilt >= TILT_END || !mc.options.getCameraType().isFirstPerson()) {
-            tilt = -1;
-        }
-    }
-
-    /** The camera is being tilted to watch the flames climb: the mouse does not turn the view meanwhile. */
-    public static boolean tilting() {
-        return tilt >= 0;
     }
 
     /** How far the fire has climbed, 0 (none) to 1 (the whole body). */
@@ -139,12 +96,6 @@ public final class BodyFire {
     /** This entity burns all over with Human Fireball, or is going out: the game's own fire is not drawn on it. */
     public static boolean hidesVanillaFire(Entity entity) {
         return entity instanceof Player player && (Legacies.data(player).humanFireball || STATES.containsKey(player));
-    }
-
-    /** Your own body is drawn in first person now (flat screen, first person, while it burns). */
-    public static boolean ownBodyView() {
-        Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && hidesVanillaFire(mc.player) && !Vr.active() && mc.options.getCameraType().isFirstPerson();
     }
 
     /** Where a player's main hand is now, in the world: where the burning hand's fire starts creeping from. */
@@ -200,6 +151,9 @@ public final class BodyFire {
             float towardEye = front / Math.max(0.05F, base.length());
             base.mul(1.0F - Math.min(towardEye, 0.9F));
             float w = width * (0.4F + 0.6F * k);
+            if (near > 0.0F) {
+                w *= Mth.clamp(base.length() / near, 0.25F, 1.0F);
+            }
             float h = w * 0.95F;
             base.fma(0.15F * h, up);
             float c = HandFire.smooth(0.0F, 1.0F, k);
@@ -215,7 +169,7 @@ public final class BodyFire {
     }
 
     /** Draws Human Fireball's fire on a player model (third person, other players, the hologram's figure, your body in first person). */
-    public static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+    public static final class Layer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> implements OwnBody.Shown {
         public Layer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
             super(parent);
         }
@@ -231,7 +185,7 @@ public final class BodyFire {
             if (player == mc.player && Vr.ownEyes()) {
                 return; // your own body in VR: drawn round where you are (renderVr)
             }
-            boolean own = player == mc.player && !mc.gameRenderer.getMainCamera().isDetached();
+            boolean own = OwnBody.drawing();   // your own body in first person: no head, the arms are the first-person hands
             PlayerModel<AbstractClientPlayer> model = getParentModel();
             boolean slim = "slim".equals(player.getModelName());
             float size = HandFire.modelSize * (own ? OWN_FLAMES : 1.0F);
@@ -240,29 +194,32 @@ public final class BodyFire {
             VertexConsumer out = buffers.getBuffer(FireRender.fx(FireRender.SHEET));
             Matrix4f view = new Matrix4f();
             float time = player.tickCount + partial + player.getId() * 5;
-            float limb = 0.6F * size;
-            float trunk = 1.0F * size;
+            // big enough to wrap each part (piece 21, the user: "isnt big enough doesnt cover body enough")
+            float limb = 0.95F * size;
+            float trunk = 1.3F * size;
             float legs = part(p, LEGS_FROM, LEGS_TO);
             float body = part(p, BODY_FROM, BODY_TO);
             float arms = part(p, ARMS_FROM, ARMS_TO);
             float head = part(p, HEAD_FROM, HEAD_TO);
             // the legs from the feet up, the body from the waist up, the arms from the shoulders down, the head from the neck up
+            near = own ? OWN_NEAR : 0.0F;
             draw(out, view, up, poseStack, model.rightLeg, 0.0F, 12.0F, 0.0F, limb, legs, front, time, 1);
             draw(out, view, up, poseStack, model.leftLeg, 0.0F, 12.0F, 0.0F, limb, legs, front, time, 2);
-            draw(out, view, up, poseStack, model.body, 0.0F, 12.0F, 0.0F, trunk, body, front, time, 3);
+            draw(out, view, up, poseStack, model.body, -2.5F, 12.0F, 0.0F, trunk, body, front, time, 3);
+            draw(out, view, up, poseStack, model.body, 2.5F, 12.0F, 0.0F, trunk, body, front, time, 7);
+            if (own) {
+                near = 0.0F;
+                return;   // right under the eye a glow would only tint the whole view
+            }
             float armX = slim ? 0.5F : 1.0F;
             draw(out, view, up, poseStack, model.rightArm, -armX, -2.0F, 10.0F, limb, arms, front, time, 4);
             draw(out, view, up, poseStack, model.leftArm, armX, -2.0F, 10.0F, limb, arms, front, time, 5);
-            if (!own) {
-                draw(out, view, up, poseStack, model.head, 0.0F, 0.0F, -8.0F, trunk, head, front, time, 6);
-            }
-            if (!own) {   // right under the eye it would only tint the whole view
-                poseStack.pushPose();
-                model.body.translateAndRotate(poseStack);
-                Vector3f middle = poseStack.last().pose().transformPosition(0.0F, 6.0F / 16.0F, 0.0F, new Vector3f());
-                poseStack.popPose();
-                glow(out, view, up, middle, 1.4F * size, p);
-            }
+            draw(out, view, up, poseStack, model.head, 0.0F, 0.0F, -8.0F, trunk, head, front, time, 6);
+            poseStack.pushPose();
+            model.body.translateAndRotate(poseStack);
+            Vector3f middle = poseStack.last().pose().transformPosition(0.0F, 6.0F / 16.0F, 0.0F, new Vector3f());
+            poseStack.popPose();
+            glow(out, view, up, middle, 1.4F * size, p);
         }
 
         /** The fire along one part of the model, at x (its pixels), from y {@code from} to y {@code to}. */
@@ -314,7 +271,7 @@ public final class BodyFire {
         RenderType type = FireRender.fx(FireRender.SHEET);
         VertexConsumer out = buffers.getBuffer(type);
         float time = player.tickCount + partial;
-        float limb = 0.5F * s;
+        float limb = 0.75F * s;
         float legs = part(p, LEGS_FROM, LEGS_TO);
         float body = part(p, BODY_FROM, BODY_TO);
         float arms = part(p, ARMS_FROM, ARMS_TO);
@@ -325,7 +282,7 @@ public final class BodyFire {
         }
         Vector3f waist = new Vector3f(base).fma(0.75F * s, up);
         Vector3f neck = new Vector3f(base).fma(1.38F * s, up);
-        along(out, view, up, waist, neck, 0.8F * s, body, 0.0F, time, 3);
+        along(out, view, up, waist, neck, 1.1F * s, body, 0.0F, time, 3);
         boolean rightMain = player.getMainArm() == HumanoidArm.RIGHT;
         for (InteractionHand hand : InteractionHand.values()) {
             VrPose pose = Vr.hand(hand);

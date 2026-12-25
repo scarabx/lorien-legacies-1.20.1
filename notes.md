@@ -249,14 +249,16 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   The pace and the slider make the scene's ticks fractional: `Showing.progress` carries the part of a tick and
   `scenePartial` is the partial tick to draw with - never the game's partial tick, or a slow or paused scene jitters.
 
-## Your own body in first person must be leant back to be seen (piece 20)
+## Your own body in first person: behind the eye, upright, the body turned with the view (piece 21)
 
-Human Fireball draws your own player model in first person. Seen from the eye looking straight down, a Minecraft
-body is a stack of boxes right under you: you see only the tops of the shoulders and arms, and the legs hide behind
-the torso (no setback: the torso's top fills the view; set back behind the eye: the body leaves the view). So the
-model is leant back about its feet (35 degrees) and moved forward (0.75 blocks), which turns its front up towards
-the eye (PlayerRendererMixin, BodyFire.LEAN_DEGREES / SHIFT_FORWARD). Human Fireball also no longer puts fire in the
-block you stand in: looking down you saw only that fire block's planes and its smoke.
+Seen from the eye looking down, a Minecraft body is a stack of boxes right under you, with the feet flush under the
+torso (no feet forward as a real person has). Drawn where it stands, the eye is inside the torso's top: you see the
+tops of the shoulders, "inside my head" (the user). Piece 20 leant it back 35 degrees to show its front: it looked
+like lying on your back, worst running. So OwnBody moves it behind the eye along the way you look (0.12 blocks, up
+to 0.32 looking straight down, where the shoulders would come into view) and keeps the body within 20 degrees of
+the view (standing still the game lets it lag 75 degrees, which looked askew). The arms are left to the game's
+first-person hands. Human Fireball's flames near the eye are shrunk with distance (BodyFire.OWN_NEAR), or they
+fill the screen. Human Fireball no longer puts fire in the block you stand in: looking down you saw only that fire.
 
 ## Last shipped changelog
 

@@ -1,5 +1,7 @@
 package net.scarab.lorienlegacies.mixin.client;
 
+import net.scarab.lorienlegacies.client.body.OwnBody;
+
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -102,6 +104,9 @@ public abstract class LivingEntityRendererMixin {
     private void lorienlegacies$burnedLayers(RenderLayer<Entity, ?> layer, PoseStack poseStack, MultiBufferSource buffers, int light, Entity entity,
                                              float position, float speed, float partial, float age, float headYaw, float pitch,
                                              Operation<Void> original) {
+        if (OwnBody.drawing() && !OwnBody.keeps(layer)) {
+            return; // your own body in first person: only the layers made for it (piece 21)
+        }
         FireFx.Body body = entity instanceof LivingEntity living ? BodyRender.current(living) : null;
         if (body != null && body.kind == Incineration.MOLTEN && (Object) layer instanceof IronGolemCrackinessLayer) {
             return; // a dead golem has no health left, so vanilla would crack it all over: molten iron has no cracks

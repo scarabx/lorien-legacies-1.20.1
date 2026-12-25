@@ -17,6 +17,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.scarab.lorienlegacies.ability.BlockFire;
 import net.scarab.lorienlegacies.ability.Incineration;
+import net.scarab.lorienlegacies.client.body.OwnBody;
 import net.scarab.lorienlegacies.client.fire.BodyFire;
 import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -30,8 +31,9 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 
 /**
  * Piece 20: Human Fireball is part of Pyrokinesis. Left and right click together (either first) lights it: the
- * fireball the left click began is taken back with its stamina, you burn, the flames climb from the feet, your body
- * shows in first person and (flat screen) the camera tilts down and back; together again puts it out. A right click
+ * fireball the left click began is taken back with its stamina, you burn, the flames climb from the feet (looking
+ * down you see them on your body: OwnBody, piece 21, the view never moved); it is saved with the player (piece 21)
+ * and goes out on death; together again puts it out. A right click
  * on its own still works its right-click ability. The burning hand sets a block it hits burning, and its fire creeps
  * onto a mob it hits. In VR the same, with the view never moved.
  * Screenshots go to run-autotest/screenshots/humanfireball_*.
@@ -40,6 +42,8 @@ final class HumanFireballScenario {
     private static final InputConstants.Key LEFT = InputConstants.Type.MOUSE.getOrCreate(0);
     private static final InputConstants.Key RIGHT = InputConstants.Type.MOUSE.getOrCreate(1);
     private static float staminaBefore;
+    private static final java.util.List<Float> IGNITES = new java.util.ArrayList<>();
+    private static boolean listening;
     private static Mob pig;
 
     private HumanFireballScenario() {
@@ -85,6 +89,14 @@ final class HumanFireballScenario {
     private static void run(String who, boolean vr) {
         BlockPos[] planks = new BlockPos[1];
         step(who + ": set up", 5, mc -> {
+            if (!listening) {
+                listening = true;
+                mc.getSoundManager().addListener((sound, events) -> {
+                    if (sound.getLocation().equals(net.scarab.lorienlegacies.content.ModContent.LUMEN_IGNITE.getLocation())) {
+                        IGNITES.add(sound.getPitch());
+                    }
+                });
+            }
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.hideGui = false;
             server(mc, (level, player) -> {
@@ -119,13 +131,18 @@ final class HumanFireballScenario {
         // --- left, then right a tick later: together
         step(who + ": left click", 0, mc -> press(LEFT));
         step(who + ": right click", 1, mc -> press(RIGHT));
-        step(who + ": let go", 2, mc -> releaseMouse());
+        step(who + ": let go", 2, mc -> {
+            releaseMouse();
+            if (!vr) {
+                mc.player.setXRot(62.0F);   // look down at yourself, as you would
+            }
+        });
         for (int i = 0; i < 9; i++) {
             int shot = i;
             step(who + ": climbing " + i, 3, mc -> {
                 if (!vr && shot == 2) {
-                    check("the camera tilts down to watch (pitch " + fmt(mc.player.getXRot()) + ")", mc.player.getXRot() > 50.0F);
-                    check("the mouse does not turn the view meanwhile", BodyFire.tilting());
+                    check("the view is where you put it, never tilted (pitch " + fmt(mc.player.getXRot()) + ")",
+                            Math.abs(mc.player.getXRot() - 62.0F) < 0.5F);
                 }
                 if (vr) {
                     VrScenario.eyeShot(mc, String.format("%s_1_climb_%d", who, shot));
@@ -139,8 +156,8 @@ final class HumanFireballScenario {
             check("the flames have climbed over the whole body (" + fmt(BodyFire.progress(mc.player, 1.0F)) + ")",
                     BodyFire.progress(mc.player, 1.0F) >= 1.0F);
             check("the game's own fire is hidden on you", BodyFire.hidesVanillaFire(mc.player));
-            check(vr ? "VR: no first-person body swap (Vivecraft draws the view)" : "your body shows in first person",
-                    BodyFire.ownBodyView() != vr);
+            check(vr ? "VR: your body is not drawn by the mod (Vivecraft draws it)" : "your body shows in first person",
+                    OwnBody.shown() != vr);
             server(mc, (level, player) -> {
                 LegacyData data = Legacies.data(player);
                 check("lit on the server", data.humanFireball && data.humanFireballBurning);
@@ -149,16 +166,25 @@ final class HumanFireballScenario {
                 check("its stamina came back (" + fmt(staminaBefore) + " -> " + fmt(data.stamina()) + ")",
                         data.stamina() > staminaBefore - StaminaRules.FIREBALL * 0.5F);
                 check("Push did not go off (Pyrokinesis still chosen)", data.isOn(Ability.LUMEN_PYROKINESIS));
+                // saved with the player: still lit when you come back to the world (piece 21)
+                LegacyData saved = new LegacyData();
+                saved.load(player.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound(LegacyData.KEY));
+                check("Human Fireball is saved with the player (still lit after leaving and coming back)", saved.humanFireball);
+                LegacyData reborn = new LegacyData();
+                reborn.copyFrom(data, false);
+                check("a fresh body after death is not alight", !reborn.humanFireball);
+                LegacyData fromEnd = new LegacyData();
+                fromEnd.copyFrom(data, true);
+                check("coming back from the End it is still lit", fromEnd.humanFireball);
             });
         });
         if (!vr) {
-            step(who + ": the camera is given back", 20, mc -> {
-                check("the tilt is over", !BodyFire.tilting());
-                check("the view is back up (pitch " + fmt(mc.player.getXRot()) + ")", mc.player.getXRot() < -45.0F);
-                mc.player.setXRot(75.0F);
-            });
+            step(who + ": look further down", 2, mc -> mc.player.setXRot(78.0F));
             step(who + ": looking down", 3, mc -> screenshot(mc, who + "_2_look_down"));
-            step(who + ": third person", 0, mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            step(who + ": third person", 0, mc -> {
+                mc.player.setXRot(10.0F);   // level first: looking down, the front camera would sit in the ground
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
             step(who + ": third person shot", 4, mc -> {
                 mc.player.setXRot(10.0F);
                 screenshot(mc, who + "_3_front");
@@ -257,7 +283,10 @@ final class HumanFireballScenario {
         }));
 
         // --- right, then left: out again
-        step(who + ": right click to put out", 0, mc -> press(RIGHT));
+        step(who + ": right click to put out", 0, mc -> {
+            IGNITES.clear();
+            press(RIGHT);
+        });
         step(who + ": left click to put out", 2, mc -> press(LEFT));
         step(who + ": let go again", 1, mc -> releaseMouse());
         // what stays: standing in the fire it left lights you as any fire does (as before piece 20), so step out of it
@@ -276,8 +305,9 @@ final class HumanFireballScenario {
             });
         }
         step(who + ": out", 20, mc -> {
+            check("going out it plays the rush of fire, lower (" + IGNITES + ")", IGNITES.stream().anyMatch(p -> p < 0.9F));
             check("out on the client", !clientData(mc).humanFireball && BodyFire.progress(mc.player, 1.0F) <= 0.0F);
-            check("the first-person hands are back", !BodyFire.ownBodyView());
+            check(vr ? "VR: still no body drawn by the mod" : "your body still shows in first person (it always does)", OwnBody.shown() != vr);
             server(mc, (level, player) -> {
                 LegacyData data = Legacies.data(player);
                 check("out on the server", !data.humanFireball);

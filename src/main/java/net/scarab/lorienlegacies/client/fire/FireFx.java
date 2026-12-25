@@ -49,8 +49,11 @@ public final class FireFx {
     private static final List<Puddle> PUDDLES = new ArrayList<>();
     private static final Map<Integer, Body> BODIES = new HashMap<>();
     private static final List<Creep> CREEPS = new ArrayList<>();
-    /** Ticks the burning hand's fire takes to creep from the hand onto what it touched (piece 20). */
-    public static final int CREEP_TICKS = 4;
+    /**
+     * Ticks the burning hand's fire takes to creep from the hand onto what it touched (piece 20; 6, from 4, in piece
+     * 21 so it is seen going).
+     */
+    public static final int CREEP_TICKS = 6;
 
     /** Fire creeping from a burning hand onto what it touched: it spreads along the way, nothing flies. */
     private static final class Creep {
@@ -294,7 +297,9 @@ public final class FireFx {
     /**
      * A burning hand touched something at {@code to} (piece 20): its fire creeps from the hand onto it, as fire runs
      * along something it can burn, over CREEP_TICKS; there the touched thing's own fire takes over. Not a beam and
-     * not a shot: small tongues catch along the way, the newest at the front, each rising and dying where it is.
+     * not a shot: tongues catch along the way and rise and die where they are. Piece 21 (the user: "more clearly
+     * visible/eye-catching/dramatic"): a bright, big front leads it, throwing embers, the way behind it stays alight
+     * until it arrives, and it flares up where it catches.
      */
     public static void creep(Player player, Vec3 to, boolean fromBody) {
         CREEPS.add(new Creep(fromBody ? nearestOnBody(player, to) : BodyFire.handPosition(player, 1.0F), to));
@@ -314,18 +319,45 @@ public final class FireFx {
             float front = (creep.age + 1) / (float) CREEP_TICKS;
             float behind = creep.age / (float) CREEP_TICKS;
             double length = creep.from.distanceTo(creep.to);
-            int count = 2 + (int) Math.ceil(length * 3.0);
+            int alive = CREEP_TICKS - creep.age + 3;           // what catches now burns until the front arrives, and a little after
+            int count = 4 + (int) Math.ceil(length * 6.0);
             for (int i = 0; i < count; i++) {
-                // most of them where the fire is creeping to now, some catching behind it
-                float k = RANDOM.nextFloat() < 0.7F ? Mth.lerp(RANDOM.nextFloat(), behind, front) : RANDOM.nextFloat() * front;
+                // most of them where the fire is creeping to now, the rest along the way it came
+                float k = RANDOM.nextFloat() < 0.6F ? Mth.lerp(RANDOM.nextFloat(), behind, front) : RANDOM.nextFloat() * front;
                 Vec3 p = creep.from.lerp(creep.to, k);
-                float size = (0.12F + 0.12F * RANDOM.nextFloat()) * (0.6F + 0.6F * k);
-                add(tongue(p.x + jitter(0.04), p.y + jitter(0.04), p.z + jitter(0.04), size, 4 + RANDOM.nextInt(3)));
+                float size = (0.18F + 0.16F * RANDOM.nextFloat()) * (0.7F + 0.6F * k);
+                add(tongue(p.x + jitter(0.06), p.y + jitter(0.06), p.z + jitter(0.06), size, alive + RANDOM.nextInt(3)));
+            }
+            // the front: a big bright tongue in a glow, throwing embers
+            Vec3 head = creep.from.lerp(creep.to, front);
+            add(tongue(head.x, head.y, head.z, 0.42F + 0.1F * RANDOM.nextFloat(), 4));
+            glowAt(head, 0.9F, 3);
+            for (int i = 0; i < 2; i++) {
+                ember(head.x, head.y, head.z, jitter(0.08), 0.04 + RANDOM.nextDouble() * 0.06, jitter(0.08), 10 + RANDOM.nextInt(10));
             }
             if (++creep.age >= CREEP_TICKS) {
+                // it catches: a flare where it arrived
+                Vec3 at = creep.to;
+                glowAt(at, 1.6F, 6);
+                for (int i = 0; i < 10; i++) {
+                    add(tongue(at.x + jitter(0.25), at.y + jitter(0.2), at.z + jitter(0.25), 0.3F + 0.2F * RANDOM.nextFloat(),
+                            6 + RANDOM.nextInt(5)));
+                }
+                for (int i = 0; i < 6; i++) {
+                    ember(at.x, at.y, at.z, jitter(0.15), 0.05 + RANDOM.nextDouble() * 0.1, jitter(0.15), 14 + RANDOM.nextInt(12));
+                }
                 creeps.remove();
             }
         }
+    }
+
+    /** A warm glow, as the blast's flash but small. */
+    private static void glowAt(Vec3 at, float size, int life) {
+        Spark glow = new Spark().at(at.x, at.y, at.z).cell(Flames.BITS, Flames.GLOW, false).size(size, size * 1.2F).life(life)
+                .tint(1.0F, 0.7F, 0.35F, 0.0F);
+        glow.fadeIn = 0.0F;
+        glow.fadeOut = 0.7F;
+        add(glow);
     }
 
     // ================================================================== effects

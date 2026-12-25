@@ -247,6 +247,9 @@ public final class Lumen {
             data.burningHand = lit;
             if (lit) {
                 sound(player, ModContent.LUMEN_IGNITE, 1.0F);
+            } else {
+                // going out, the flames run back down the hand with the same rush of fire, a little lower (piece 21)
+                sound(player, ModContent.LUMEN_IGNITE, 0.9F, 0.8F);
             }
             sendAround(player, new Packets.Hands(player.getId(), lit));
         } else if (lit && player.tickCount % 20 == 0) {
@@ -255,8 +258,12 @@ public final class Lumen {
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound, float volume) {
+        sound(player, sound, volume, 1.0F);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
         player.level().playSound(null, player.getX(), player.getEyeY() - 0.3, player.getZ(), sound, SoundSource.PLAYERS,
-                volume, 0.95F + player.getRandom().nextFloat() * 0.1F);
+                volume, pitch * (0.95F + player.getRandom().nextFloat() * 0.1F));
     }
 
     /**
@@ -313,6 +320,11 @@ public final class Lumen {
         }
         if (burning != data.humanFireballBurning) {
             data.humanFireballBurning = burning;
+            if (!burning) {
+                // going out (put out, Pyrokinesis put away, or no stamina left): the flames run back down the body
+                // with a rush of fire, as lighting it has one, a little lower (piece 21)
+                sound(player, ModContent.LUMEN_IGNITE, 1.2F, 0.8F);
+            }
             sendAround(player, new Packets.BodyFire(player.getId(), burning));
         } else if (burning && player.tickCount % 20 == 0) {
             sendAround(player, new Packets.BodyFire(player.getId(), true));

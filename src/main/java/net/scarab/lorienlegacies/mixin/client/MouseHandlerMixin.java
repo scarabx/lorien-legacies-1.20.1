@@ -2,7 +2,6 @@ package net.scarab.lorienlegacies.mixin.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-import net.scarab.lorienlegacies.client.fire.BodyFire;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,11 +22,6 @@ public abstract class MouseHandlerMixin {
     private void lorienlegacies$steerMenu(CallbackInfo ci) {
         if (RadialMenu.isOpen()) {
             RadialMenu.onMouseMove(accumulatedDX, accumulatedDY);
-            accumulatedDX = 0.0;
-            accumulatedDY = 0.0;
-            ci.cancel();
-        } else if (BodyFire.tilting()) {
-            // Human Fireball lit: the camera is tilting down to watch the flames climb, then back
             accumulatedDX = 0.0;
             accumulatedDY = 0.0;
             ci.cancel();
