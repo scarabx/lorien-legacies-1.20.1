@@ -86,6 +86,11 @@ final class VrScenario {
         }
     }
 
+    /** The main hand held out in front, pointing straight ahead and {@code pitch} degrees up (down when negative). */
+    static void aimHand(float pitch) {
+        move(0, 0.22, 1.4, -0.3, 0.0F, pitch);
+    }
+
     static void restHand() {
         move(0, 0.22, 1.4, -0.5, 0.0F, 20.0F);
     }

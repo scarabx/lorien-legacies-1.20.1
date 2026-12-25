@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.client.LorienLegaciesClient;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.client.bestowal.Stirring;
+import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.client.tutorial.Hologram;
 import net.scarab.lorienlegacies.client.tutorial.HologramControls;
 import net.scarab.lorienlegacies.client.tutorial.Script;
@@ -154,11 +155,17 @@ final class TutorialScenario {
         });
         waitUntil("tutorial: closing the controls ended it", 40, mc -> !Hologram.showing());
 
-        // --- Human Fireball
-        step("tutorial: Human Fireball", 0, mc -> check("Human Fireball has its scene", Tutorials.showUse(Ability.LUMEN_HUMAN_FIREBALL)));
-        moment("you burn", 44, "tutorial.lorienlegacies.use.lumen.human_fireball.1", "tutorial_17_human_burn");
-        moment("touching you", 104, "tutorial.lorienlegacies.use.lumen.human_fireball.2", "tutorial_18_human_touch");
-        moment("it drains", 180, "tutorial.lorienlegacies.use.lumen.human_fireball.3", "tutorial_19_human_drains");
+        // --- the rest of Pyrokinesis's scene (piece 20): a block catches, then Human Fireball (both clicks together)
+        int burst = 214 + FireballCast.RELEASE_TICK + 9;
+        int block = burst + 70;
+        int human = block + 70;
+        step("tutorial: Pyrokinesis again", 0, mc -> check("Pyrokinesis's scene plays again", Tutorials.showUse(Ability.LUMEN_PYROKINESIS)));
+        moment("a block catches", block + 30, "tutorial.lorienlegacies.use.lumen.pyrokinesis.6", "tutorial_17_pyro_block");
+        moment("flames climbing", human + 24, "tutorial.lorienlegacies.use.lumen.pyrokinesis.7", "tutorial_18_human_climbing");
+        moment("all over", human + 46, "tutorial.lorienlegacies.use.lumen.pyrokinesis.7", "tutorial_19_human_all_over");
+        moment("touching you", human + 100, "tutorial.lorienlegacies.use.lumen.pyrokinesis.8", "tutorial_20_human_walks");
+        moment("it drains", human + 170, "tutorial.lorienlegacies.use.lumen.pyrokinesis.9", "tutorial_21_human_drains");
+        moment("put out", human + 215, "tutorial.lorienlegacies.use.lumen.pyrokinesis.9", "tutorial_22_human_out");
 
         // --- going away ends it
         step("tutorial: walk away", 0, mc -> server(mc, (level, player) ->

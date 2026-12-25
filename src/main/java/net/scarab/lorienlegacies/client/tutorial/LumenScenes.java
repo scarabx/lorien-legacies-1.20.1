@@ -178,43 +178,38 @@ final class LumenScenes {
             }
         });
         script.line(burst, "tutorial.lorienlegacies.use.lumen.pyrokinesis.5");
-        script.at(burst + 70, () -> data.burningHand = false);
-        script.length(burst + 110);
-        return script;
-    }
-
-    // ================================================================== Human Fireball
-
-    /** Switched on, you burn; a pig touching you burns and dies, fire springs up where you walk; it drains fast. */
-    static Script humanFireball(ClientLevel level) {
-        Script script = new Script("use.lumen.human_fireball", Legacy.LUMEN, level, title("use.lumen.human_fireball"));
-        Stage stage = script.stage;
-        floor(stage, Blocks.GRASS_BLOCK.defaultBlockState());
-        Stage.Actor me = stage.figure(-2.3F, 0.0F, 0.0F, RIGHT);
-        Stage.Actor pig = stage.mob(EntityType.PIG, 0.6F, 0.0F, 0.0F, LEFT);
-        stage.stamina = 1.0F;
-
-        script.line(0, "tutorial.lorienlegacies.use.lumen.human_fireball.1");
-        script.at(12, () -> stage.picture(Ability.LUMEN_HUMAN_FIREBALL.icon()));
-        script.at(20, () -> me.onFire(true));
-        script.during(20, 201, t -> stage.stamina = Math.max(0.12F, stage.stamina - 0.0048F));
-        // what touches you burns and dies; fire springs up at your feet
-        script.line(52, "tutorial.lorienlegacies.use.lumen.human_fireball.2");
-        script.walk(me, 56, 96, -0.1F, 0.0F, 0.0F);
-        List<Stage.Prop> fires = new ArrayList<>();
-        script.every(60, 150, 12, () -> fires.add(stage.block(Blocks.FIRE.defaultBlockState(), Mth.floor(me.x), 0.0F, -0.5F)));
-        script.at(96, () -> {
-            pig.onFire(true);
-            pig.die();
+        // a block up close: the hand's fire creeps onto it and it catches (piece 20)
+        int block = burst + 70;
+        script.line(block, "tutorial.lorienlegacies.use.lumen.pyrokinesis.6");
+        script.at(block + 14, me::swing);
+        for (Stage.Prop floorBlock : ground) {
+            if (floorBlock.x == -1 && floorBlock.z == 0) {
+                script.at(block + 18, () -> floorBlock.charInto(16, ModContent.CHARRED_EARTH.defaultBlockState()));
+            }
+        }
+        // left and right click together: Human Fireball, the flames climbing from the feet over the whole body
+        int human = block + 70;
+        script.line(human, "tutorial.lorienlegacies.use.lumen.pyrokinesis.7");
+        script.at(human + 14, () -> {
+            me.swing();
+            data.humanFireball = true;
+            stage.stamina = 1.0F;
         });
-        script.walk(me, 122, 152, 1.8F, 0.0F, 0.0F);
-        // it drains fast: switch it off on the menu
-        script.line(156, "tutorial.lorienlegacies.use.lumen.human_fireball.3");
-        script.at(160, () -> me.face(0.0F));
-        script.at(196, () -> stage.picture(Ability.LUMEN_HUMAN_FIREBALL.icon()));
-        script.at(202, () -> me.onFire(false));
-        script.at(216, () -> fires.forEach(Stage.Prop::remove));
-        script.length(260);
+        script.during(human + 14, human + 196, t -> stage.stamina = Math.max(0.12F, stage.stamina - 0.0048F));
+        // what touches you burns; fire springs up where you walk
+        script.line(human + 56, "tutorial.lorienlegacies.use.lumen.pyrokinesis.8");
+        script.walk(me, human + 60, human + 110, 1.0F, 0.0F, 0.2F);
+        List<Stage.Prop> fires = new ArrayList<>();
+        script.every(human + 62, human + 112, 12, () -> fires.add(stage.block(Blocks.FIRE.defaultBlockState(), Mth.floor(me.x), 0.0F, 0.0F)));
+        // it drains fast: both again puts it out
+        script.line(human + 130, "tutorial.lorienlegacies.use.lumen.pyrokinesis.9");
+        script.at(human + 182, () -> {
+            me.swing();
+            data.humanFireball = false;
+        });
+        script.at(human + 196, () -> data.burningHand = false);
+        script.at(human + 206, () -> fires.forEach(Stage.Prop::remove));
+        script.length(human + 240);
         return script;
     }
 }

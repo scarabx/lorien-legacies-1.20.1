@@ -1,5 +1,6 @@
 package net.scarab.lorienlegacies.data;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -64,6 +65,17 @@ public final class LegacyData {
     public boolean novisApplied;
     /** Human Fireball set the player alight and must put it out. */
     public boolean humanFireballBurning;
+    /**
+     * Human Fireball is wanted on (piece 20: Pyrokinesis's left and right click together, again to put it out). Not
+     * saved; it goes out when Pyrokinesis is put away or stamina runs out. On a client, for every player it draws
+     * (Packets.BodyFire), it is the whole body burning.
+     */
+    public boolean humanFireball;
+    /** Human Fireball (server): the block you stood in last tick; fire springs up there when you leave it. */
+    public BlockPos humanFireballFeet;
+    /** Pyrokinesis (server): the player tick a fireball's conjure started, and the stamina it cost (a both-click takes it back). */
+    public int conjuredAt = -1000;
+    public float conjureCost;
     /** Position at the end of the previous server tick, for speed-based costs. */
     public Vec3 lastPos;
     /** Blocks moved since the previous server tick. */
@@ -253,6 +265,8 @@ public final class LegacyData {
             on.add(Ability.LUMEN_PYROKINESIS.id);
         }
         on.remove("lumen.flaming_hands");
+        // Human Fireball became part of Pyrokinesis (piece 20, 25 Dec 2026): left and right click together
+        on.remove("lumen.human_fireball");
         stamina = tag.contains("stamina", Tag.TAG_FLOAT) ? tag.getFloat("stamina") : StaminaRules.MAX;
         exhausted = tag.getBoolean("exhausted");
         // bestowal (added 23 Dec 2026 to format 1: a tag without them simply has none yet)

@@ -3,7 +3,10 @@ package net.scarab.lorienlegacies.network;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Abilities;
+import net.scarab.lorienlegacies.ability.Lumen;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
@@ -26,6 +29,11 @@ public final class ServerNetwork {
         });
         ServerPlayNetworking.registerGlobalReceiver(Packets.Click.TYPE, (packet, player, sender) ->
                 player.server.execute(() -> Abilities.click(player, packet.right())));
+        ServerPlayNetworking.registerGlobalReceiver(Packets.Ignite.TYPE, (packet, player, sender) ->
+                player.server.execute(() -> Lumen.ignite(player)));
+        ServerPlayNetworking.registerGlobalReceiver(Packets.BurnBlock.TYPE, (packet, player, sender) ->
+                player.server.execute(() -> Lumen.burnBlock(player, packet.pos(), Direction.from3DDataValue(packet.face()),
+                        new Vec3(packet.x(), packet.y(), packet.z()))));
     }
 
     /** Sends the whole record now (join, respawn, dimension change). */

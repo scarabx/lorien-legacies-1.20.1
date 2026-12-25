@@ -19,6 +19,7 @@ import net.scarab.lorienlegacies.ability.VanillaEffects;
 import net.scarab.lorienlegacies.content.IceballProjectile;
 import net.scarab.lorienlegacies.content.Icicles;
 import net.scarab.lorienlegacies.content.ModContent;
+import net.scarab.lorienlegacies.ability.Lumen;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
@@ -204,14 +205,16 @@ final class AbilitiesScenario {
         step("abilities: human fireball", 0, mc -> server(mc, (level, player) -> {
             fresh(player);
             spawnPig(level, 0.8);
-            choose(player, Ability.LUMEN_HUMAN_FIREBALL);
+            choose(player, Ability.LUMEN_PYROKINESIS);
+            Lumen.ignite(player); // left and right click together (piece 20)
         }));
         step("abilities: burning", 6, mc -> server(mc, (level, player) -> {
             check("Human Fireball: you burn", player.isOnFire());
             check("Human Fireball: what touches you burns", pig(level) == null || pig(level).isOnFire() || !pig(level).isAlive());
             check("Lumen: fire does not hurt you", player.getHealth() >= player.getMaxHealth());
             check("Lumen: no Fire Resistance effect used", !player.hasEffect(MobEffects.FIRE_RESISTANCE));
-            choose(player, Ability.LUMEN_HUMAN_FIREBALL);
+            Lumen.ignite(player);
+            choose(player, Ability.LUMEN_PYROKINESIS);
             level.setBlock(player.blockPosition(), Blocks.AIR.defaultBlockState(), 3); // step out of the flames it left
         }));
         step("abilities: fire out", 3, mc -> server(mc, (level, player) ->

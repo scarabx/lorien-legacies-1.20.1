@@ -34,11 +34,13 @@ import net.scarab.lorienlegacies.stamina.Stamina;
 import net.scarab.lorienlegacies.stamina.StaminaRules;
 
 /**
- * Lumen, fire. Pyrokinesis (piece 13, Fireball and Flaming Hands as one: chosen for the left click, the hand
- * burns; a hit in reach burns what it hits as a fireball's burst burns it, and any other click conjures a
- * fireball on the hand, click again to throw it; Incineration does what it does where it bursts), Human Fireball
- * (you burn and so does everything touching you). Passive: immune to fire (VanillaEffects), and while you burn
- * your hits burn too.
+ * Lumen, fire: one ability, Pyrokinesis. Chosen for the left click, the hand burns (piece 13): a hit on a mob in
+ * reach burns it as a fireball's burst burns it, a hit on a block in reach sets that block burning (piece 20), and
+ * any other click conjures a fireball on the hand, click again to throw it; Incineration does what it does where it
+ * bursts. The burning hand's fire creeps from the hand onto what it touched (Packets.Creep). Left and right click
+ * together is Human Fireball (piece 20, once its own ability): you burn all over, flames climbing from the feet, and
+ * so does everything touching you; together again puts it out. Passive: immune to fire (VanillaEffects), and while
+ * you burn your hits burn too.
  */
 public final class Lumen {
     private static final float HIT_DAMAGE = 18.0F;
@@ -50,6 +52,13 @@ public final class Lumen {
     private static final double HAND_FORWARD = 0.9;
     private static final double HAND_SIDE = 0.32;
     private static final double HAND_UP = -0.12;
+    /** A both-click takes back a fireball conjured this many ticks before it at most (its left click began it). */
+    public static final int BOTH_CLICK_TICKS = 4;
+    /** How far the burning hand reaches a block (blocks from the eye; the client asks only within its own reach). */
+    private static final double BLOCK_REACH = 6.0;
+    /** The touched block burns as a burst this big round its middle burns: that block alone. */
+    private static final double BLOCK_BURN_RADIUS = 0.9;
+
     /** The ball flies at what the crosshair is on, this far at most (blocks). */
     private static final double AIM_REACH = 96.0;
     /** ...and at least this far, so it never swings across the view. */
@@ -75,9 +84,12 @@ public final class Lumen {
      * carries on from there (no second ignite: the hand is alight already).
      */
     private static boolean conjure(ServerPlayer player, LegacyData data) {
+        float before = data.stamina();
         if (!Stamina.spend(player, StaminaRules.FIREBALL)) {
             return false;
         }
+        data.conjuredAt = player.tickCount;
+        data.conjureCost = Math.max(0.0F, before - data.stamina());
         data.fireball.conjureFrom(data.burningHand ? data.burningHandAge : 0);
         if (!data.burningHand) {
             sound(player, ModContent.LUMEN_IGNITE, 1.0F);
@@ -118,6 +130,53 @@ public final class Lumen {
             default -> {
             }
         }
+    }
+
+    /**
+     * Left and right click together (piece 20): Human Fireball on, or out again. The left click of the pair already
+     * reached the server as a click; a fireball it conjured is taken back, and its stamina given back.
+     */
+    public static void ignite(ServerPlayer player) {
+        LegacyData data = Legacies.data(player);
+        if (!data.has(Legacy.LUMEN) || !Legacies.active(player, Ability.LUMEN_PYROKINESIS)) {
+            return;
+        }
+        FireballCast cast = data.fireball;
+        // the hand's fire is most of the way into a conjure already, so the ball may be off the hand by now
+        if (cast.active() && cast.phase() != FireballCast.Phase.THROW && player.tickCount - data.conjuredAt <= BOTH_CLICK_TICKS + 2) {
+            cast.cancel();
+            data.setStamina(data.stamina() + data.conjureCost);
+            data.conjureCost = 0.0F;
+            sendCast(player, cast);
+        }
+        data.humanFireball = !data.humanFireball;
+        if (data.humanFireball) {
+            sound(player, ModContent.LUMEN_IGNITE, 1.4F);
+        }
+    }
+
+    /**
+     * The burning hand hits a block in reach (piece 20): that block catches as a fireball's burst sets blocks burning
+     * (Scorch), for a burning hit's price. Not while a fireball is on the hand (the click is the fireball's then).
+     */
+    public static void burnBlock(ServerPlayer player, BlockPos pos, Direction face, Vec3 at) {
+        LegacyData data = Legacies.data(player);
+        if (!data.burningHand || data.fireball.active() || !Legacies.active(player, Ability.LUMEN_PYROKINESIS)
+                || player.getEyePosition().distanceToSqr(at) > BLOCK_REACH * BLOCK_REACH
+                || Vec3.atCenterOf(pos).distanceToSqr(at) > 1.0 || player.level().getBlockState(pos).isAir()) {
+            return;
+        }
+        if (!Stamina.spend(player, StaminaRules.BURNING_HIT)) {
+            return;
+        }
+        creep(player, at);
+        Scorch.around(player.serverLevel(), Vec3.atCenterOf(pos), BLOCK_BURN_RADIUS, player);
+        sound(player, ModContent.LUMEN_IGNITE, 0.8F);
+    }
+
+    /** The burning hand's fire creeps from the hand onto {@code at}, for everyone who sees it. */
+    private static void creep(ServerPlayer player, Vec3 at) {
+        sendAround(player, new Packets.Creep(player.getId(), (float) at.x, (float) at.y, (float) at.z));
     }
 
     /** The ball leaves the hand, flying at whatever the crosshair is on; {@code size} is what it grew to there. */
@@ -212,7 +271,9 @@ public final class Lumen {
         LegacyData data = Legacies.data(player);
         if (data.burningHand && !data.fireball.active() && Legacies.active(player, Ability.LUMEN_PYROKINESIS)
                 && Stamina.spend(player, StaminaRules.BURNING_HIT)) {
-            Incineration.touch(player.serverLevel(), target, player, touchPoint(player, target));
+            Vec3 at = touchPoint(player, target);
+            creep(player, at);
+            Incineration.touch(player.serverLevel(), target, player, at);
             return;
         }
         if (Legacies.has(player, Legacy.LUMEN) && Legacies.canUse(player) && player.isOnFire()) {
@@ -229,23 +290,44 @@ public final class Lumen {
                 new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY), Mth.clamp(eye.z, box.minZ, box.maxZ)));
     }
 
-    /** Every tick: Pyrokinesis's burning hand and fireball, and Human Fireball (it keeps you alight and sets fire to everything touching you). */
+    /**
+     * Every tick: Pyrokinesis's burning hand and fireball, and Human Fireball (it keeps you alight and sets fire to
+     * everything touching you). Human Fireball goes out with Pyrokinesis (put away, exhausted, legacies unusable) and
+     * when its drain finds nothing left to pay.
+     */
     public static void tick(ServerPlayer player, LegacyData data) {
         tickHand(player, data);
         tickCast(player, data);
-        if (Legacies.active(player, Ability.LUMEN_HUMAN_FIREBALL) && Stamina.drain(player, StaminaRules.HUMAN_FIREBALL_PER_TICK)) {
+        if (data.humanFireball && !(data.has(Legacy.LUMEN) && Legacies.active(player, Ability.LUMEN_PYROKINESIS))) {
+            data.humanFireball = false;
+        }
+        boolean burning = data.humanFireball && Stamina.drain(player, StaminaRules.HUMAN_FIREBALL_PER_TICK);
+        if (!burning) {
+            data.humanFireball = false;
+            data.humanFireballFeet = null;
+        }
+        if (burning) {
             if (!player.isOnFire()) {
                 player.setSecondsOnFire(100);
             }
-            burnSurroundings(player);
-            data.humanFireballBurning = true;
+            burnSurroundings(player, data);
         } else if (data.humanFireballBurning) {
             player.clearFire();
-            data.humanFireballBurning = false;
+        }
+        if (burning != data.humanFireballBurning) {
+            data.humanFireballBurning = burning;
+            sendAround(player, new Packets.BodyFire(player.getId(), burning));
+        } else if (burning && player.tickCount % 20 == 0) {
+            sendAround(player, new Packets.BodyFire(player.getId(), true));
         }
     }
 
-    private static void burnSurroundings(ServerPlayer player) {
+    /**
+     * Mobs touching you burn, and fire springs up where you walked: in the block you just left, never the one you
+     * stand in (piece 20: standing in a fire block filled the first-person view, which now shows your burning body,
+     * with the fire block and its smoke).
+     */
+    private static void burnSurroundings(ServerPlayer player, LegacyData data) {
         ServerLevel level = player.serverLevel();
         AABB touching = new AABB(player.position(), player.position()).inflate(1.0);
         for (Entity entity : level.getEntities(player, touching, entity -> entity instanceof Mob)) {
@@ -253,8 +335,13 @@ public final class Lumen {
             entity.hurt(player.damageSources().playerAttack(player), AURA_DAMAGE);
         }
         BlockPos feet = player.blockPosition();
-        if (level.isEmptyBlock(feet) && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)) {
-            level.setBlockAndUpdate(feet, BaseFireBlock.getState(level, feet));
+        BlockPos left = data.humanFireballFeet;
+        data.humanFireballFeet = feet;
+        if (left == null || left.equals(feet)) {
+            return;
+        }
+        if (level.isEmptyBlock(left) && level.getBlockState(left.below()).isFaceSturdy(level, left.below(), Direction.UP)) {
+            level.setBlockAndUpdate(left, BaseFireBlock.getState(level, left));
         }
     }
 }

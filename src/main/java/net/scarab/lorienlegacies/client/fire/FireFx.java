@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -47,6 +48,21 @@ public final class FireFx {
     private static final List<Spark> SPARKS = new ArrayList<>();
     private static final List<Puddle> PUDDLES = new ArrayList<>();
     private static final Map<Integer, Body> BODIES = new HashMap<>();
+    private static final List<Creep> CREEPS = new ArrayList<>();
+    /** Ticks the burning hand's fire takes to creep from the hand onto what it touched (piece 20). */
+    public static final int CREEP_TICKS = 4;
+
+    /** Fire creeping from a burning hand onto what it touched: it spreads along the way, nothing flies. */
+    private static final class Creep {
+        final Vec3 from;
+        final Vec3 to;
+        int age;
+
+        Creep(Vec3 from, Vec3 to) {
+            this.from = from;
+            this.to = to;
+        }
+    }
     private static final RandomSource RANDOM = RandomSource.create();
     private static final Vector3f WORLD_UP = new Vector3f(0.0F, 1.0F, 0.0F);
     /** How far a flying fireball's flame leans back from its flight (1 would be 45 degrees). */
@@ -272,6 +288,37 @@ public final class FireFx {
         SPARKS.clear();
         PUDDLES.clear();
         BODIES.clear();
+        CREEPS.clear();
+    }
+
+    /**
+     * A burning hand touched something at {@code to} (piece 20): its fire creeps from the hand onto it, as fire runs
+     * along something it can burn, over CREEP_TICKS; there the touched thing's own fire takes over. Not a beam and
+     * not a shot: small tongues catch along the way, the newest at the front, each rising and dying where it is.
+     */
+    public static void creep(Player player, Vec3 to) {
+        CREEPS.add(new Creep(BodyFire.handPosition(player, 1.0F), to));
+    }
+
+    private static void tickCreeps() {
+        Iterator<Creep> creeps = CREEPS.iterator();
+        while (creeps.hasNext()) {
+            Creep creep = creeps.next();
+            float front = (creep.age + 1) / (float) CREEP_TICKS;
+            float behind = creep.age / (float) CREEP_TICKS;
+            double length = creep.from.distanceTo(creep.to);
+            int count = 2 + (int) Math.ceil(length * 3.0);
+            for (int i = 0; i < count; i++) {
+                // most of them where the fire is creeping to now, some catching behind it
+                float k = RANDOM.nextFloat() < 0.7F ? Mth.lerp(RANDOM.nextFloat(), behind, front) : RANDOM.nextFloat() * front;
+                Vec3 p = creep.from.lerp(creep.to, k);
+                float size = (0.12F + 0.12F * RANDOM.nextFloat()) * (0.6F + 0.6F * k);
+                add(tongue(p.x + jitter(0.04), p.y + jitter(0.04), p.z + jitter(0.04), size, 4 + RANDOM.nextInt(3)));
+            }
+            if (++creep.age >= CREEP_TICKS) {
+                creeps.remove();
+            }
+        }
     }
 
     // ================================================================== effects
@@ -698,6 +745,7 @@ public final class FireFx {
     // ================================================================== tick
 
     public static void tick(ClientLevel level) {
+        tickCreeps();
         Iterator<Body> bodies = BODIES.values().iterator();
         while (bodies.hasNext()) {
             Body body = bodies.next();

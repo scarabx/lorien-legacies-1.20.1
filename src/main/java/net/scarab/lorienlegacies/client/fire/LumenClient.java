@@ -21,7 +21,7 @@ import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.network.Packets;
 import org.joml.Vector3f;
 
-/** Lumen's fire on the client (piece 5): wiring for the hand (Pyrokinesis: the burning hand and the fireball), the flight, the burned bodies and the sounds. */
+/** Lumen's fire on the client (piece 5): wiring for the hand (Pyrokinesis: the burning hand and the fireball), the whole body burning (Human Fireball), the flight, the burned bodies and the sounds. */
 public final class LumenClient {
     private LumenClient() {
     }
@@ -33,6 +33,7 @@ public final class LumenClient {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof PlayerRenderer player) {
                 helper.register(new HandFire.Layer(player));
+                helper.register(new BodyFire.Layer(player));
             }
         });
 
@@ -55,6 +56,16 @@ public final class LumenClient {
                 Legacies.data(burning).burningHand = packet.lit();
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(Packets.BodyFire.TYPE, (packet, player, sender) -> {
+            if (player.level().getEntity(packet.player()) instanceof Player burning) {
+                Legacies.data(burning).humanFireball = packet.lit();
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Packets.Creep.TYPE, (packet, player, sender) -> {
+            if (player.level().getEntity(packet.player()) instanceof Player toucher) {
+                FireFx.creep(toucher, new Vec3(packet.x(), packet.y(), packet.z()));
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(Packets.BlockBurns.TYPE, (packet, player, sender) -> BlockFlames.caught(packet.entries()));
         ClientPlayNetworking.registerGlobalReceiver(Packets.LumenFx.TYPE, (packet, player, sender) ->
                 FireFx.ended(packet.kind(), new Vec3(packet.x(), packet.y(), packet.z()), new Vec3(packet.dx(), packet.dy(), packet.dz()),
@@ -68,6 +79,7 @@ public final class LumenClient {
         // Drawn last, after the clouds and the rain: clouds then hide fire behind them instead of cutting
         // through it, and with Fabulous graphics water behind a fireball no longer covers it (notes.md).
         WorldRenderEvents.LAST.register(FireFx::render);
+        WorldRenderEvents.LAST.register(BodyFire::renderVr);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             FireFx.clear();
             FireSounds.clear();
@@ -82,8 +94,10 @@ public final class LumenClient {
         }
         for (Player player : mc.level.players()) {
             HandFire.tick(player);
+            BodyFire.tick(player);
             FireSounds.hover(player);
         }
+        BodyFire.tickCamera(mc);
         FireFx.tick(mc.level);
         BlockFlames.tick(mc.level);
     }

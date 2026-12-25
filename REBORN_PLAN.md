@@ -1700,6 +1700,85 @@ physics apply while in avex creative flight mode".
   ground speed flying with Avex, 1/5 flying without Avex.
 - **Difference to check:** a new behaviour the user asked for; the old mod mined slowly while flying.
 
+### Piece 20 (the user, 25 Dec 2026): Human Fireball revamped and folded into Pyrokinesis
+
+The user: Human Fireball's fire should climb the body as Flaming Hands' fire covers the hand ("start from the
+legs and go up and cover the body and the arms one after the other progressively in a growing fashion"), the
+whole body "enveloped in flames", not "one single fireball"; reuse the hand's look or make new flames of the same
+look. Combine everything into one ability: left and right click together is Human Fireball, a left click near
+something the burning hand, further off a fireball. While it lights you look down and see your whole body in
+first person. A burning hit: the fire "should move / climb, expand from your hand to the thing being attacked",
+never a beam or a shot, then spread as it does. Hitting a block or the ground with the burning hand burns it.
+The burning hit is what the hand really hits (the game's own reach and crosshair), not anything merely near.
+
+**Settled with the user (25 Dec 2026):**
+- The ability keeps the name **Pyrokinesis** (Lumen is the legacy); Human Fireball is no longer an ability of its
+  own (gone from the menu; a save with it switched on loads without it).
+- The body shows in first person **only during Human Fireball**.
+- Lighting it **tilts the camera down by itself** to watch the flames climb, then gives it back. In VR the user
+  asked for the same, done smoothly; not possible (see Differences).
+
+**How it works:**
+- **Both clicks:** with Pyrokinesis chosen, a left and a right press within 4 ticks (0.2 s) of each other, either
+  first, lights Human Fireball; again puts it out. The left click goes at once as always; a fireball it began is
+  taken back by the server and its stamina given back (`Lumen.ignite`). A right click for the chosen right-click
+  ability (Telekinesis, Teletras) waits those 4 ticks while Pyrokinesis is chosen, so a both-click never fires it.
+  In VR: both triggers. Human Fireball goes out with Pyrokinesis (put away, exhausted, legacies unusable) and when
+  its drain (unchanged, 0.12 a tick) finds nothing left; it is not saved.
+- **Body flames** (`client/fire/BodyFire`): the burning hand's flowing sheets of flame laid along each part of the
+  model; over 24 ticks they catch at the feet and climb, each sheet growing as the fire reaches it: legs, body,
+  arms (shoulders down to the hands), head; going out they run back the same way. A glow over the body. The game's
+  own "on fire" flames (on the body and across the screen) are hidden meanwhile; the player still burns as before
+  for the game (mobs touching you burn, fire at your feet, fire immunity).
+- **First person:** while it burns your body is drawn in first person without its head, in place of the
+  first-person hands (BodyViewMixin, PlayerRendererMixin, ItemInHandRendererMixin), leant back 35 degrees about the
+  feet and moved 0.75 blocks forward (a box-shaped body seen from straight above shows only its shoulders: notes.md);
+  its flames are drawn smaller (0.55) and without the glow, being right under the eye. Lighting it tilts the camera
+  to 75 degrees down over 7 ticks, holds while the flames climb, and eases back to where it was (8 ticks); the
+  mouse does not turn the view meanwhile.
+- **Fire where you walk:** it springs up in the block you just left, never the one you stand in (before: the one
+  you stood in, every tick). Standing in a fire block filled the new first-person view with the fire block and its
+  smoke.
+- **VR:** the view is never moved and the first person is Vivecraft's; the flames are drawn round where your body
+  is (legs and body under the headset, the arms from the shoulders out to the controllers).
+- **The burning hit's fire creeps** (`FireFx.creep`, `Packets.Creep`): small tongues catch along the way from the
+  hand to where it touched, the newest at the front, over 4 ticks, each rising and dying where it is; then the mob
+  burns from there as before.
+- **A block:** the burning hand (no ball on it) clicking a block in the game's reach sets that block burning as a
+  fireball's burst does (Scorch, that block alone), for a burning hit's stamina (12), with the same creep. Holding
+  the button still mines it.
+- **Hologram:** Pyrokinesis's usage scene goes on with a block catching and Human Fireball (both clicks, the flames
+  climbing the figure, fire where it walks, both again to put it out); Human Fireball's own scene is gone.
+
+**Differences to check in playtesting:**
+- VR: the camera is not tilted. A headset's view is the player's own head; a game can only "tilt" it by tilting the
+  whole world round the player, which is what makes people sick, and Vivecraft offers no way to do it. In VR you
+  look down yourself.
+- Human Fireball is no longer on the menu; it is not saved (it starts out after a reload).
+- A both-click that starts with a right click on something usable (placing a block, eating) still does that
+  vanilla use; a both-click with the crosshair on a mob still gives the left click's burning hit.
+- The first-person view shows the model's arms while burning: no first-person item draw; a helmet may show at the
+  view's edge.
+- A right click for a right-click ability comes 0.2 s later while Pyrokinesis is chosen.
+- Fire where you walk is left behind you, not under you; standing still leaves none.
+- The first-person body view is a first version: the body is leant back to be seen at all; judge how it looks.
+- After putting it out you may be standing in the fire it left behind you, which lights you as any fire does (as
+  before).
+
+**Built:** `client/fire/BodyFire` (state, layer, VR flames, camera tilt, hand position), `FireFx.creep`,
+`Lumen.ignite`/`burnBlock`/`creep`, `ClientInput` (both-click, held-back right click, block touch), packets
+Ignite, BurnBlock, BodyFire, Creep; client mixins BodyViewMixin, PlayerRendererMixin, VanillaFireMixin,
+ScreenFireMixin, and ItemInHandRendererMixin / MouseHandlerMixin additions; Pyrokinesis's hologram extended,
+Human Fireball's removed; `Ability.LUMEN_HUMAN_FIREBALL` removed (LegacyData drops it from old saves).
+
+**Tests:** `HumanFireballScenario` ("humanfireball", "humanfireballvr"): left then right lights it (the fireball
+taken back, its stamina back, Push not fired), the camera tilts to watch and is given back, the flames climb over
+the whole body, the game's fire hidden, the body shown in first person (not in VR); right then left puts it out; a
+right click alone still pushes; the burning hand sets planks burning for a burning hit's stamina with no fireball;
+a pig hit burns to ash; screenshots of the climb, third person, the creep onto the block and the pig. Run with
+"pyrokinesis", "abilities" and "tutorial" (updated for the merge): all passed; "tutorialvr" passed on its own.
+
+
 ## New features
 
 Things the old mod never had.

@@ -72,6 +72,8 @@ public class LorienAutotest implements ClientModInitializer {
             Map.entry("hologramcontrolsvr", HologramControlsScenario::buildVr),
             Map.entry("bestowal", BestowalScenario::build),
             Map.entry("pyrokinesis", PyrokinesisScenario::build),
+            Map.entry("humanfireball", HumanFireballScenario::build),
+            Map.entry("humanfireballvr", HumanFireballScenario::buildVr),
             Map.entry("vrhands", VrScenario::buildHands),
             Map.entry("vr", VrScenario::build),
             Map.entry("vrold", VrScenario::buildOld));

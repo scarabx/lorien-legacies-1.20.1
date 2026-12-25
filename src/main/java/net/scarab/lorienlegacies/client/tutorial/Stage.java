@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.scarab.lorienlegacies.client.StaminaBarTexture;
 import net.scarab.lorienlegacies.client.fire.FireRender;
 import net.scarab.lorienlegacies.client.fire.Flames;
+import net.scarab.lorienlegacies.client.fire.BodyFire;
 import net.scarab.lorienlegacies.client.fire.HandFire;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -1281,6 +1282,7 @@ public final class Stage {
             }
             if (entity instanceof Player player) {
                 HandFire.tick(player);
+                BodyFire.tick(player);
             }
             darkO = dark;
             if (burnedAt >= 0 && shown) {

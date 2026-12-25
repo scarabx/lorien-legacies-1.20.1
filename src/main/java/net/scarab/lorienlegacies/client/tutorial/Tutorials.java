@@ -41,7 +41,6 @@ public final class Tutorials {
     private static Function<ClientLevel, Script> useScene(Ability ability) {
         return switch (ability) {
             case LUMEN_PYROKINESIS -> LumenScenes::pyrokinesis;
-            case LUMEN_HUMAN_FIREBALL -> LumenScenes::humanFireball;
             case ACCELIX_SPEED -> UseScenes::accelixSpeed;
             case AVEX_FLIGHT -> UseScenes::avexFlight;
             case NOXEN_SIGHT -> UseScenes::noxenSight;

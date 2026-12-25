@@ -24,9 +24,11 @@ public enum Ability {
 
     KINETIC_CHARGE("kinetic_detonation.charge", Legacy.KINETIC_DETONATION, Kind.SWITCH),
 
-    /** Fireball and Flaming Hands as one (piece 13): the hand burns; a hit in reach burns, a click further off throws a fireball. */
+    /**
+     * Fireball and Flaming Hands as one (piece 13): the hand burns; a hit in reach burns, a click further off throws a
+     * fireball. Human Fireball is part of it too (piece 20): left and right click together.
+     */
     LUMEN_PYROKINESIS("lumen.pyrokinesis", Legacy.LUMEN, Kind.LEFT_CLICK),
-    LUMEN_HUMAN_FIREBALL("lumen.human_fireball", Legacy.LUMEN, Kind.SWITCH),
 
     NOVIS_INVISIBILITY("novis.invisibility", Legacy.NOVIS, Kind.SWITCH),
 

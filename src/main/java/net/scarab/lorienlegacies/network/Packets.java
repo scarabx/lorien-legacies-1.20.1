@@ -166,6 +166,75 @@ public final class Packets {
         }
     }
 
+    /** Client to server: left and right click together, with Pyrokinesis chosen: Human Fireball on or off (piece 20). */
+    public record Ignite() implements FabricPacket {
+        public static final PacketType<Ignite> TYPE = PacketType.create(id("ignite"), buf -> new Ignite());
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Client to server: the burning hand hits a block (piece 20) at (x, y, z), on its face {@code face}. */
+    public record BurnBlock(BlockPos pos, byte face, float x, float y, float z) implements FabricPacket {
+        public static final PacketType<BurnBlock> TYPE = PacketType.create(id("burn_block"), buf ->
+                new BurnBlock(buf.readBlockPos(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(pos);
+            buf.writeByte(face);
+            buf.writeFloat(x);
+            buf.writeFloat(y);
+            buf.writeFloat(z);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: a player burns all over with Human Fireball, or has gone out (sent again every second while lit). */
+    public record BodyFire(int player, boolean lit) implements FabricPacket {
+        public static final PacketType<BodyFire> TYPE = PacketType.create(id("body_fire"), buf -> new BodyFire(buf.readVarInt(), buf.readBoolean()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(player);
+            buf.writeBoolean(lit);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: a player's burning hand touched something at (x, y, z): the fire creeps from the hand onto it. */
+    public record Creep(int player, float x, float y, float z) implements FabricPacket {
+        public static final PacketType<Creep> TYPE = PacketType.create(id("creep"), buf ->
+                new Creep(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(player);
+            buf.writeFloat(x);
+            buf.writeFloat(y);
+            buf.writeFloat(z);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
     /** Server to client: a fireball of this size (1 normal) ended here (Incineration.FX_*), flying along (dx, dy, dz). */
     public record LumenFx(byte kind, double x, double y, double z, float dx, float dy, float dz, float size) implements FabricPacket {
         public static final PacketType<LumenFx> TYPE = PacketType.create(id("lumen_fx"), buf ->

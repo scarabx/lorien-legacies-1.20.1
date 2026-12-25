@@ -249,6 +249,15 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   The pace and the slider make the scene's ticks fractional: `Showing.progress` carries the part of a tick and
   `scenePartial` is the partial tick to draw with - never the game's partial tick, or a slow or paused scene jitters.
 
+## Your own body in first person must be leant back to be seen (piece 20)
+
+Human Fireball draws your own player model in first person. Seen from the eye looking straight down, a Minecraft
+body is a stack of boxes right under you: you see only the tops of the shoulders and arms, and the legs hide behind
+the torso (no setback: the torso's top fills the view; set back behind the eye: the body leaves the view). So the
+model is leant back about its feet (35 degrees) and moved forward (0.75 blocks), which turns its front up towards
+the eye (PlayerRendererMixin, BodyFire.LEAN_DEGREES / SHIFT_FORWARD). Human Fireball also no longer puts fire in the
+block you stand in: looking down you saw only that fire block's planes and its smoke.
+
 ## Last shipped changelog
 
 The `changelog.md` from this project's most recent backup, verbatim - replaced wholesale each

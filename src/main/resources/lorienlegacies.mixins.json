@@ -15,6 +15,7 @@
     "WitchMixin"
   ],
   "client": [
+    "client.BodyViewMixin",
     "client.FogRendererMixin",
     "client.GameRendererMixin",
     "client.GuiMixin",
@@ -23,6 +24,9 @@
     "client.LightTextureMixin",
     "client.LivingEntityRendererMixin",
     "client.MouseHandlerMixin",
+    "client.PlayerRendererMixin",
+    "client.ScreenFireMixin",
+    "client.VanillaFireMixin",
     "client.VrBareHandMixin"
   ],
   "injectors": {
