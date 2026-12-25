@@ -269,10 +269,15 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_24_17_13 - changes in 6531bf3..389e54a
+26_12_25_13_05 - changes in 389e54a..2b291c3
 
-- Avex: while flying (creative-style or superman flight) blocks break as fast as standing on the ground; vanilla's 5x slower off-the-ground mining no longer applies. Falling, jumping and flying without Avex keep it.
-- Autotest: AvexMiningScenario ("avexmining").
+- Lumen: Human Fireball is now part of Pyrokinesis (no longer its own ability): left and right click together lights it, again puts it out; a fireball the left click began is taken back with its stamina.
+- Human Fireball's look: the burning hand's flames laid over the whole body, catching at the feet and climbing legs, body, arms, head; the game's own fire hidden.
+- First person while it burns: your body is drawn (leant back so it can be seen), and lighting it tilts the camera down to watch, then back. VR: the flames round your body, the view never moved.
+- The burning hand's fire creeps from the hand onto the mob it hits; hitting a block in reach sets it burning.
+- Fire where you walk is left behind you, not in the block you stand in.
+- Pyrokinesis's hologram shows the block and Human Fireball; Human Fireball's own scene is gone.
+- Autotest: HumanFireballScenario ("humanfireball", "humanfireballvr").
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
