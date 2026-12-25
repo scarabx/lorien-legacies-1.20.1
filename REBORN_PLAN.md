@@ -1049,6 +1049,8 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
   "A fight" means the damage came from a monster, or a monster is within 10 blocks.
 - **The cap:** 5 legacies; Telekinesis does not count (everyone has it) and neither does Ximic. At the cap a close
   call cannot give a normal legacy; the same growing chance gives Ximic instead. With Ximic there is no cap.
+  Confirmed by the user on 25 Dec 2026 ("Keep 6 with Tele"), asked whether 5 should include Telekinesis: at the cap
+  you have 6 legacies, Telekinesis and 5 earned by close calls; Ximic is the 7th, and after it there is no cap.
 - **Messages** (kept from the old mod; the user: "Keep the miss message and bestowal success message"): "You have been bestowed upon the X legacy." on a new legacy, "You felt a
   surge of power... but nothing happened." on every rolled close call that gives nothing.
 - **Telekinesis for everyone:** every player gets Telekinesis on joining, as in the old mod.
