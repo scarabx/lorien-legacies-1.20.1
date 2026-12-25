@@ -269,11 +269,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_13_56 - changes in 2b291c3..650f8cc
+26_12_25_14_43 - changes in 650f8cc..4228ef0
 
-- Lumen, Human Fireball: the trail you leave burns with Lumen's own block fire, like a fireball's burst: the ground you walked on catches and chars (Charred Earth, Scorched Stone), what grows there burns to ash, snow melts. No vanilla fire any more, so it no longer spreads through forests; only where you may build.
-- Pyrokinesis's hologram: the floor chars behind the figure as it walks.
-- Autotest: HumanFireballScenario checks the trail (Lumen's fire on the ground you left, the grass burns, no vanilla fire, not where you stand, Charred Earth after).
+- Lumen, Human Fireball: mobs that touch you burn to ash with Lumen's fire, as a fireball's burst or the burning hand burns them: dead on the spot, charred, ash; fire-resistant mobs too; the Warden, the Wither and the Ender Dragon only hurt. Before: vanilla damage and fire, so big or fire-resistant mobs lived.
+- The fire creeps to the mob from the spot on your body nearest it, as the burning hand's fire creeps from the hand.
+- Autotest: HumanFireballScenario checks a zombie and a blaze beside you burn to ash.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
