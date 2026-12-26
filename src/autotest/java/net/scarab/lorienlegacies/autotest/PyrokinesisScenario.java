@@ -298,20 +298,20 @@ final class PyrokinesisScenario {
         step("pyrokinesis: after the throw", 0, mc -> server(mc, (level, player) ->
                 check("after the throw the hand burns on", Legacies.data(player).burningHand && !Legacies.data(player).fireball.active())));
 
-        // --- Iceball chosen puts Pyrokinesis away (one left-click ability at a time), and the hand goes out
+        // --- Cryokinesis chosen puts Pyrokinesis away (one left-click ability at a time), and the hand goes out
         step("pyrokinesis: Glacen too", 0, mc -> server(mc, (level, player) -> Legacies.data(player).add(Legacy.GLACEN)));
         waitUntil("pyrokinesis: Glacen on the client", 40, mc -> clientData(mc).has(Legacy.GLACEN));
-        choose("pyrokinesis: choose Iceball", Ability.GLACEN_ICEBALL);
-        waitUntil("pyrokinesis: out for Iceball", 20, mc -> !clientData(mc).burningHand);
-        step("pyrokinesis: Iceball chosen", 0, mc -> server(mc, (level, player) -> {
+        choose("pyrokinesis: choose Cryokinesis", Ability.GLACEN_CRYOKINESIS);
+        waitUntil("pyrokinesis: out for Cryokinesis", 20, mc -> !clientData(mc).burningHand);
+        step("pyrokinesis: Cryokinesis chosen", 0, mc -> server(mc, (level, player) -> {
             LegacyData data = Legacies.data(player);
-            check("choosing Iceball put Pyrokinesis away and the hand went out", data.isOn(Ability.GLACEN_ICEBALL)
+            check("choosing Cryokinesis put Pyrokinesis away and the hand went out", data.isOn(Ability.GLACEN_CRYOKINESIS)
                     && !data.isOn(Ability.LUMEN_PYROKINESIS) && !data.burningHand);
         }));
         choose("pyrokinesis: Pyrokinesis again", Ability.LUMEN_PYROKINESIS);
         waitUntil("pyrokinesis: lit again for the rest", 20, mc -> clientData(mc).burningHand);
-        step("pyrokinesis: Iceball put away", 0, mc -> server(mc, (level, player) ->
-                check("choosing Pyrokinesis put Iceball away", !Legacies.data(player).isOn(Ability.GLACEN_ICEBALL))));
+        step("pyrokinesis: Cryokinesis put away", 0, mc -> server(mc, (level, player) ->
+                check("choosing Pyrokinesis put Cryokinesis away", !Legacies.data(player).isOn(Ability.GLACEN_CRYOKINESIS))));
 
         // --- put away on the menu (chosen again): it goes out
         choose("pyrokinesis: put away", Ability.LUMEN_PYROKINESIS);

@@ -7,6 +7,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.FireballCast;
+import net.scarab.lorienlegacies.ability.IcicleCast;
 import net.scarab.lorienlegacies.flight.LegacyFlight;
 import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
@@ -74,7 +75,7 @@ public final class LegacyData {
     public boolean humanFireball;
     /** Human Fireball (server): the block you stood in last tick; fire springs up there when you leave it. */
     public BlockPos humanFireballFeet;
-    /** Pyrokinesis (server): the player tick a fireball's conjure started, and the stamina it cost (a both-click takes it back). */
+    /** Pyrokinesis and Cryokinesis (server): the player tick a fireball's or icicle's conjure started, and the stamina it cost (a both-click takes it back). */
     public int conjuredAt = -1000;
     public float conjureCost;
     /** Position at the end of the previous server tick, for speed-based costs. */
@@ -89,6 +90,10 @@ public final class LegacyData {
     public int burningHandAge;
     /** Lumen's fireball in the hand (both sides; on a client for every player it draws). */
     public final FireballCast fireball = new FireballCast();
+    /** Cryokinesis: frost covers the hand now (both sides; on a client for every player it draws, from Packets.Frost). */
+    public boolean frostHand;
+    /** Glacen's icicles in the hand (both sides; on a client for every player it draws). */
+    public final IcicleCast icicles = new IcicleCast();
     /** Bestowal: this fall has had its close call already. */
     public boolean fallRolled;
     /** Bestowal: player tick of the last sprint (running for your life lasts a second after it). */
@@ -269,6 +274,12 @@ public final class LegacyData {
         on.remove("lumen.flaming_hands");
         // Human Fireball became part of Pyrokinesis (piece 20, 25 Dec 2026): left and right click together
         on.remove("lumen.human_fireball");
+        // Iceball, Icicles and Ice Hands became one, Cryokinesis (piece 22, 26 Dec 2026): Iceball chosen is Cryokinesis chosen
+        if (on.remove("glacen.iceball")) {
+            on.add(Ability.GLACEN_CRYOKINESIS.id);
+        }
+        on.remove("glacen.icicles");
+        on.remove("glacen.ice_hands");
         stamina = tag.contains("stamina", Tag.TAG_FLOAT) ? tag.getFloat("stamina") : StaminaRules.MAX;
         exhausted = tag.getBoolean("exhausted");
         humanFireball = tag.getBoolean("humanFireball");   // added 25 Dec 2026 to format 1: none before is off

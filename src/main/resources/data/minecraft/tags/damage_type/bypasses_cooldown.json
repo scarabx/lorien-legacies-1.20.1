@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "lorienlegacies:lumen_fire"
+    "lorienlegacies:lumen_fire",
+    "lorienlegacies:glacen_ice"
   ]
 }

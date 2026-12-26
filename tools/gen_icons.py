@@ -537,23 +537,24 @@ def ximic(i):
 
 # --------------------------------------------------------------------------- the abilities
 
-def iceball(i):
-    i.circle(0.5, 0.5, 0.38, ICE)
-    snowflake(i, 0.5, 0.5, 0.24, ICE)
+def icicle_path(x, base, length, width, deg=0.0):
+    """An icicle standing on its thick end at (x, base), tapering to a sharp point, a little uneven along its sides."""
+    hw = width / 2
+    pts = bez((-hw, 0), [((-hw * 0.95, -length * 0.35), (-hw * 0.35, -length * 0.78), (0, -length)),
+                         ((hw * 0.4, -length * 0.74), (hw * 0.9, -length * 0.3), (hw, 0))])
+    pts += bez((hw, 0), [((hw * 0.3, length * 0.12), (-hw * 0.3, length * 0.12), (-hw, 0))], 8)[1:]
+    return place(pts, x, base, 1, 1, deg)
 
 
-def icicles(i):
-    for x, h, w in ((0.27, 0.46, 0.17), (0.73, 0.52, 0.17), (0.5, 0.74, 0.21)):
-        spike = bez((x - w / 2, 0.86), [((x - w * 0.42, 0.86 - h * 0.5), (x - w * 0.12, 0.86 - h * 0.86), (x, 0.86 - h)),
-                                         ((x + w * 0.12, 0.86 - h * 0.86), (x + w * 0.42, 0.86 - h * 0.5), (x + w / 2, 0.86))])
-        i.line(spike, ICE, closed=True, hide=True)
-        i.line([(x, 0.86 - h * 0.86), (x, 0.86 - h * 0.3)], ICE, THIN * 0.8)
-    i.line([(0.1, 0.87), (0.9, 0.87)], ICE)
-
-
-def ice_hands(i):
-    i.outline(hand_shapes(0.5, 0.52, 0.8), ICE)
-    snowflake(i, 0.5, 0.66, 0.11, ICE, THIN * 0.9)
+def cryokinesis(i):
+    # Iceball's, Icicles' and Ice Hands' pictures as one (26 Dec 2026), as Pyrokinesis is Lumen's: a hand wrapped in a
+    # cloud of cold air, and three icicles fanned out over it, pointing up and away
+    i.outline(cloud_shapes(0.5, 0.75, 0.84), ICE)
+    i.outline(hand_shapes(0.5, 0.68, 0.4), WHITE, new=True)
+    for x, base, deg, length in ((0.25, 0.43, -22, 0.36), (0.75, 0.43, 22, 0.36), (0.5, 0.39, 0, 0.36)):
+        i.line(icicle_path(x, base, length, 0.1, deg), ICE, closed=True, hide=True, new=True)
+        # a glint down one side of it
+        i.line(place([(-0.016, -length * 0.3), (-0.007, -length * 0.62)], x, base, 1, 1, deg), WHITE, THIN * 0.6)
 
 
 def freeze_water(i):
@@ -691,8 +692,7 @@ ICONS = [
     ("accelix", accelix), ("avex", avex), ("glacen", glacen), ("kinetic_detonation", kinetic_detonation),
     ("lumen", lumen), ("novis", novis), ("noxen", noxen), ("pondus", pondus), ("regeneras", regeneras),
     ("sturma", sturma), ("submari", submari), ("telekinesis", telekinesis), ("teletras", teletras), ("ximic", ximic),
-    ("glacen.iceball", iceball), ("glacen.icicles", icicles), ("glacen.ice_hands", ice_hands),
-    ("glacen.freeze_water", freeze_water), ("kinetic_detonation.charge", kinetic_charge),
+    ("glacen.cryokinesis", cryokinesis), ("glacen.freeze_water", freeze_water), ("kinetic_detonation.charge", kinetic_charge),
     ("lumen.pyrokinesis", pyrokinesis), ("lumen.human_fireball", human_fireball),
     ("novis.invisibility", invisibility), ("pondus.impenetrable_skin", impenetrable_skin),
     ("pondus.intangibility", intangibility), ("sturma.lightning", lightning), ("sturma.weather", weather),

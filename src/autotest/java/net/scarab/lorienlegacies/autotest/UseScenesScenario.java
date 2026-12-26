@@ -13,15 +13,14 @@ import net.scarab.lorienlegacies.legacy.Ability;
 import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 
 /**
- * How every ability is used (piece 18). "usescenes", flat: every ability has a use scene; each of the 20 new ones is
+ * How every ability is used (piece 18). "usescenes", flat: every ability has a use scene; each of the 17 new ones is
  * played and jumped to each of its lines, the words checked against the lines and a screenshot taken at each.
  * "usescenesvr" (needs a Vivecraft jar): three of them seen in the eye. Screenshots: run-autotest/screenshots/use_*.
  */
 final class UseScenesScenario {
     private static final Ability[] NEW = {
             Ability.ACCELIX_SPEED, Ability.AVEX_FLIGHT, Ability.NOXEN_SIGHT, Ability.REGENERAS_HEALING,
-            Ability.SUBMARI_BREATHING, Ability.GLACEN_ICEBALL, Ability.GLACEN_ICICLES, Ability.GLACEN_ICE_HANDS,
-            Ability.GLACEN_FREEZE_WATER, Ability.KINETIC_CHARGE, Ability.NOVIS_INVISIBILITY, Ability.PONDUS_SKIN,
+            Ability.SUBMARI_BREATHING, Ability.GLACEN_FREEZE_WATER, Ability.KINETIC_CHARGE, Ability.NOVIS_INVISIBILITY, Ability.PONDUS_SKIN,
             Ability.PONDUS_INTANGIBILITY, Ability.STURMA_LIGHTNING, Ability.STURMA_WEATHER, Ability.TELEKINESIS_PUSH,
             Ability.TELEKINESIS_PULL, Ability.TELEKINESIS_MOVE, Ability.TELEKINESIS_DEFLECT, Ability.TELETRAS_TELEPORT};
 

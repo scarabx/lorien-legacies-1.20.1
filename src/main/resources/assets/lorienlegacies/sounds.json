@@ -91,5 +91,67 @@
       {"name": "lorienlegacies:lumen/block_crumble1", "volume": 0.8},
       {"name": "lorienlegacies:lumen/block_crumble2", "volume": 0.8}
     ]
+  },
+  "glacen.frost": {
+    "subtitle": "subtitles.lorienlegacies.glacen.frost",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/frost", "volume": 0.7}
+    ]
+  },
+  "glacen.form": {
+    "subtitle": "subtitles.lorienlegacies.glacen.form",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/form", "volume": 0.8}
+    ]
+  },
+  "glacen.launch": {
+    "subtitle": "subtitles.lorienlegacies.glacen.launch",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/launch", "volume": 0.9}
+    ]
+  },
+  "glacen.icicle_break": {
+    "subtitle": "subtitles.lorienlegacies.glacen.icicle_break",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/icicle_break1", "volume": 0.9},
+      {"name": "lorienlegacies:glacen/icicle_break2", "volume": 0.9}
+    ]
+  },
+  "glacen.pierce": {
+    "subtitle": "subtitles.lorienlegacies.glacen.pierce",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/pierce", "volume": 1.0}
+    ]
+  },
+  "glacen.encase": {
+    "subtitle": "subtitles.lorienlegacies.glacen.encase",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/encase", "volume": 1.0}
+    ]
+  },
+  "glacen.thaw": {
+    "subtitle": "subtitles.lorienlegacies.glacen.thaw",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/thaw", "volume": 0.9}
+    ]
+  },
+  "glacen.shatter": {
+    "subtitle": "subtitles.lorienlegacies.glacen.shatter",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/shatter1", "volume": 1.0},
+      {"name": "lorienlegacies:glacen/shatter2", "volume": 1.0}
+    ]
+  },
+  "glacen.erupt": {
+    "subtitle": "subtitles.lorienlegacies.glacen.erupt",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/erupt", "volume": 1.0}
+    ]
+  },
+  "glacen.impale": {
+    "subtitle": "subtitles.lorienlegacies.glacen.impale",
+    "sounds": [
+      {"name": "lorienlegacies:glacen/impale", "volume": 1.0}
+    ]
   }
 }

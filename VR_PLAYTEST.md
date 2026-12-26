@@ -91,6 +91,20 @@ legs but not my arms".
 
 35. Avex flight: fly and mine. Blocks break as fast as standing on the ground.
 
+## Cryokinesis (piece 22, added 26 Dec 2026)
+
+36. Choose **Cryokinesis** on the menu: a cloud of **icy air grows from your wrist over your real hand** and stays,
+    soft puffs of cold sinking off it, with no glints or streaks. Turn your hand every way: the cloud stays on it.
+37. Point the controller at a mob within reach and **hit it**: the cold reaches out from your hand and the mob is
+    **frozen in a block of ice**. Hit it again: it **shatters** with the ice.
+38. Point further off and pull the attack button: an **icicle grows over your hand**, pointing where the controller
+    points. Wait: a second and a third form beside it, fanning out. Pull again: the hand throws and **all of them
+    fly** where you point.
+39. Point at a mob and press **attack and use together**: **many jagged spears of ice** burst from the ground under
+    it and impale it; the killing spike's tip bursts out of it towards you, only the tips that went through it
+    bloodied; it hangs on them with blood dripping, then falls.
+    Nothing needs your arm moved to a spot: just point.
+
 ## Never tested anywhere yet
 
 - Vivecraft's **seated** mode.

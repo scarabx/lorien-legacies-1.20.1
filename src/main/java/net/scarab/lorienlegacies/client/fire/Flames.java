@@ -54,7 +54,7 @@ public final class Flames {
      * The two axes of a quad at {@code p} facing the camera (at the origin), its up as close to {@code upDir}
      * as facing the camera allows: {@code side} and {@code up} come back as unit vectors.
      */
-    static void axes(Vector3f p, Vector3f upDir, Vector3f side, Vector3f up) {
+    public static void axes(Vector3f p, Vector3f upDir, Vector3f side, Vector3f up) {
         Vector3f toCam = TMP.set(p).negate();
         if (toCam.lengthSquared() < 1.0E-8F) {
             toCam.set(0.0F, 0.0F, 1.0F);

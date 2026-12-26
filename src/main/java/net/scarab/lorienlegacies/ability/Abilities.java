@@ -34,7 +34,7 @@ public final class Abilities {
             Pondus.tick(serverPlayer, data);
             BodyLegacies.tick(serverPlayer, data);
             Lumen.tick(serverPlayer, data);
-            Glacen.tick(serverPlayer);
+            Glacen.tick(serverPlayer, data);
             KineticDetonation.tick(serverPlayer);
             Telekinesis.tick(serverPlayer, data);
             Stamina.tick(serverPlayer);
@@ -71,13 +71,14 @@ public final class Abilities {
     }
 
     /**
-     * A fireball already on the hand is thrown even while exhausted: it was paid for (a grown ball can run
-     * the bar dry). A new one still needs stamina (Lumen.conjure).
+     * A fireball or icicles already on the hand are thrown even while exhausted: they were paid for (a grown ball can
+     * run the bar dry). A new one still needs stamina (Lumen.conjure, Glacen.conjure).
      */
     private static boolean throwsHeldBall(ServerPlayer player, Ability ability) {
         LegacyData data = Legacies.data(player);
-        return ability == Ability.LUMEN_PYROKINESIS && data.isOn(ability) && data.fireball.active()
-                && player.isAlive() && !player.isSpectator();
+        boolean held = ability == Ability.LUMEN_PYROKINESIS ? data.fireball.active()
+                : ability == Ability.GLACEN_CRYOKINESIS && data.icicles.active();
+        return held && data.isOn(ability) && player.isAlive() && !player.isSpectator();
     }
 
     /** A left or right click: fires the ability chosen for that button. */
@@ -87,7 +88,7 @@ public final class Abilities {
             if (ability.kind == button && (Legacies.active(player, ability) || throwsHeldBall(player, ability))) {
                 switch (ability) {
                     case LUMEN_PYROKINESIS -> Lumen.click(player, Legacies.data(player));
-                    case GLACEN_ICEBALL -> Glacen.iceball(player);
+                    case GLACEN_CRYOKINESIS -> Glacen.click(player, Legacies.data(player));
                     case STURMA_LIGHTNING -> Sturma.lightning(player);
                     case TELEKINESIS_PUSH -> Telekinesis.push(player);
                     case TELEKINESIS_PULL -> Telekinesis.pull(player);
@@ -101,9 +102,28 @@ public final class Abilities {
         }
     }
 
-    /** The player is about to hit {@code target} in melee (AttackEntityCallback). */
-    public static void onAttack(ServerPlayer player, LivingEntity target) {
-        Glacen.onAttack(player, target);
+    /**
+     * Left and right click together (ClientInput): Pyrokinesis's Human Fireball on or off, or Cryokinesis's impale,
+     * whichever is chosen for the left click.
+     */
+    public static void bothClick(ServerPlayer player) {
+        LegacyData data = Legacies.data(player);
+        if (data.isOn(Ability.LUMEN_PYROKINESIS)) {
+            Lumen.ignite(player);
+        } else if (data.isOn(Ability.GLACEN_CRYOKINESIS)) {
+            Glacen.impale(player);
+        }
+    }
+
+    /**
+     * The player is about to hit {@code target} in melee (AttackEntityCallback). True when an ability's hit replaced
+     * it (Cryokinesis's frost hit), so the game's own does nothing.
+     */
+    public static boolean onAttack(ServerPlayer player, LivingEntity target) {
+        if (Glacen.onAttack(player, target)) {
+            return true;
+        }
         Lumen.onAttack(player, target);
+        return false;
     }
 }

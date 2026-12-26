@@ -6,6 +6,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.scarab.lorienlegacies.ability.Freezing;
 import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.ability.BodyLegacies;
 import net.scarab.lorienlegacies.ability.Pondus;
@@ -20,14 +21,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Legacies that stand in for vanilla effects in movement and damage, the body legacies' own rules, and a
- * body Lumen's fireball burned (Incineration).
+ * Legacies that stand in for vanilla effects in movement and damage, the body legacies' own rules, a body Lumen's
+ * fireball burned (Incineration), and Glacen's ice (Freezing): encased, shattered, impaled.
  */
 @Mixin(LivingEntity.class)
-public abstract class LivingEntityMixin implements Incineration.Target {
-    /** Incineration.NONE, ASH or MOLTEN. Never saved: the body is gone within two seconds. */
+public abstract class LivingEntityMixin implements Incineration.Target, Freezing.Target {
+    /** How it died: Incineration.NONE, ASH or MOLTEN, Freezing.SHATTERED or IMPALED. Never saved: the body is gone within seconds. */
     @Unique
     private byte lorienlegacies$incineration;
+    /** Ticks it stays encased in Glacen's ice (Freezing), 0 when it is not. Never saved. */
+    @Unique
+    private int lorienlegacies$encased;
     /** The death that a burned body's loot waits for (it drops when the body is gone). */
     @Unique
     @Nullable
@@ -47,12 +51,26 @@ public abstract class LivingEntityMixin implements Incineration.Target {
     }
 
     @Override
-    public void lorienlegacies$dropHeldLoot() {
+    public int lorienlegacies$encased() {
+        return lorienlegacies$encased;
+    }
+
+    @Override
+    public void lorienlegacies$setEncased(int ticks) {
+        lorienlegacies$encased = ticks;
+    }
+
+    @Override
+    public void lorienlegacies$dropHeldLoot(boolean cooked) {
         DamageSource source = lorienlegacies$heldLoot;
         if (source == null) {
             return;
         }
         lorienlegacies$heldLoot = null;
+        if (!cooked) {
+            dropAllDeathLoot(source);
+            return;
+        }
         Entity self = (Entity) (Object) this;
         int fire = self.getRemainingFireTicks();
         self.setRemainingFireTicks(Math.max(fire, 1));         // burned: its loot comes out cooked
@@ -60,15 +78,32 @@ public abstract class LivingEntityMixin implements Incineration.Target {
         self.setRemainingFireTicks(fire);
     }
 
-    /** A burned body stands still and is removed at its own time (Incineration.tickDeath). */
+    /** A burned, shattered or impaled body keeps still and is removed at its own time. */
     @Inject(method = "tickDeath", at = @At("HEAD"), cancellable = true)
-    private void lorienlegacies$burnedBody(CallbackInfo ci) {
-        if (Incineration.tickDeath((LivingEntity) (Object) this)) {
+    private void lorienlegacies$ownDeath(CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (Incineration.tickDeath(self) || Freezing.tickDeath(self)) {
             ci.cancel();
         }
     }
 
-    /** A burned body's loot waits until the body is gone. */
+    /** Glacen's ice holds what it encased, the cold hurts it, and it thaws (Freezing). */
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void lorienlegacies$encasedTick(CallbackInfo ci) {
+        if (lorienlegacies$encased > 0) {
+            Freezing.tick((LivingEntity) (Object) this);
+        }
+    }
+
+    /** A hit on what Glacen's ice encased breaks the ice (Freezing). */
+    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
+    private void lorienlegacies$breakIce(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (lorienlegacies$encased > 0 && Freezing.onHurt((LivingEntity) (Object) this, source, amount)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    /** A burned, shattered or impaled body's loot waits until the body is gone. */
     @WrapOperation(method = "die", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;dropAllDeathLoot(Lnet/minecraft/world/damagesource/DamageSource;)V"))
     private void lorienlegacies$holdLoot(LivingEntity self, DamageSource source, Operation<Void> original) {

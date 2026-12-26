@@ -127,8 +127,8 @@ public record StaminaSettings(float lossMultiplier, float useMultiplier, float r
             stamina.loss_multiplier = 1.0
 
             # Stamina use: what an ability costs each time it is used (a fireball and its growth, an
-            # iceball, a teleport, Push and Pull, Deflect, lightning, weather, a kinetic charge, the hits
-            # of the hand abilities, Skin's share of each hit it stops, Freeze Water per block, Regeneras).
+            # icicle, an impale, a teleport, Push and Pull, Deflect, lightning, weather, a kinetic charge, the
+            # hits of the hand abilities, Skin's share of each hit it stops, Freeze Water per block, Regeneras).
             # The costs written in the abilities' descriptions are the ones at 1.
             stamina.use_multiplier = 1.0
 

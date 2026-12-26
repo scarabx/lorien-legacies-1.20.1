@@ -17,9 +17,12 @@ public enum Ability {
     REGENERAS_HEALING("regeneras.healing", Legacy.REGENERAS, Kind.PASSIVE),
     SUBMARI_BREATHING("submari.breathing", Legacy.SUBMARI, Kind.PASSIVE),
 
-    GLACEN_ICEBALL("glacen.iceball", Legacy.GLACEN, Kind.LEFT_CLICK),
-    GLACEN_ICICLES("glacen.icicles", Legacy.GLACEN, Kind.SWITCH),
-    GLACEN_ICE_HANDS("glacen.ice_hands", Legacy.GLACEN, Kind.SWITCH),
+    /**
+     * Iceball, Icicles and Ice Hands as one (piece 22): frost covers the hand; a hit in reach encases the mob in ice, a
+     * click further off forms icicles over the hand (up to 3) and throws them; left and right click together on a mob
+     * impales it on spikes of ice from the ground.
+     */
+    GLACEN_CRYOKINESIS("glacen.cryokinesis", Legacy.GLACEN, Kind.LEFT_CLICK),
     GLACEN_FREEZE_WATER("glacen.freeze_water", Legacy.GLACEN, Kind.SWITCH),
 
     KINETIC_CHARGE("kinetic_detonation.charge", Legacy.KINETIC_DETONATION, Kind.SWITCH),

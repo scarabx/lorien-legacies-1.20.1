@@ -39,19 +39,16 @@ public final class ModContent {
             .replaceable().forceSolidOff().strength(0.1F).sound(SoundType.SAND)
             .isViewBlocking((state, level, pos) -> state.getValue(SnowLayerBlock.LAYERS) >= 8).pushReaction(PushReaction.DESTROY)));
 
-    /** Only the flying iceball shows it; not obtainable. */
-    public static final Item ICEBALL = item("iceball", new Item(new Item.Properties()));
     public static final Item KINETIC_PROJECTILE = item("kinetic_projectile", new KineticProjectileItem(new Item.Properties().stacksTo(1)));
 
-    public static final EntityType<IceballProjectile> ICEBALL_PROJECTILE = entity("iceball_projectile",
-            FabricEntityTypeBuilder.<IceballProjectile>create(MobCategory.MISC, IceballProjectile::new)
-                    .dimensions(EntityDimensions.fixed(0.25F, 0.25F)).build());
     public static final EntityType<KineticProjectile> THROWN_KINETIC_PROJECTILE = entity("thrown_kinetic_projectile",
             FabricEntityTypeBuilder.<KineticProjectile>create(MobCategory.MISC, KineticProjectile::new)
                     .dimensions(EntityDimensions.fixed(0.25F, 0.25F)).build());
-    public static final EntityType<Icicles> ICICLES = entity("icicles",
-            FabricEntityTypeBuilder.<Icicles>create(MobCategory.MISC, Icicles::new)
-                    .dimensions(EntityDimensions.fixed(0.5F, 0.8F)).build());
+    /** One of Glacen's icicles in flight (Cryokinesis, piece 22). */
+    public static final EntityType<GlacenIcicle> GLACEN_ICICLE = entity("glacen_icicle",
+            FabricEntityTypeBuilder.<GlacenIcicle>create(MobCategory.MISC, GlacenIcicle::new)
+                    .dimensions(EntityDimensions.fixed(0.25F, 0.25F)).trackRangeChunks(10).trackedUpdateRate(10)
+                    .forceTrackedVelocityUpdates(true).build());
     /** Lumen's fireball in flight (piece 5). */
     public static final EntityType<LumenFireball> LUMEN_FIREBALL = entity("lumen_fireball",
             FabricEntityTypeBuilder.<LumenFireball>create(MobCategory.MISC, LumenFireball::new)
@@ -90,6 +87,26 @@ public final class ModContent {
     public static final SoundEvent LUMEN_BLOCK_BURN = sound("lumen.block_burn");
     /** A burned block, or a thing, crumbling into ash. */
     public static final SoundEvent LUMEN_BLOCK_CRUMBLE = sound("lumen.block_crumble");
+    /** Cryokinesis (piece 22): the frost hand's cold air gathering over the hand, or drawing back off it. */
+    public static final SoundEvent GLACEN_FROST = sound("glacen.frost");
+    /** An icicle crystallising in the frost over the hand. */
+    public static final SoundEvent GLACEN_FORM = sound("glacen.form");
+    /** The icicles launched. */
+    public static final SoundEvent GLACEN_LAUNCH = sound("glacen.launch");
+    /** An icicle shattering on a block, or breaking up at the end of its range. */
+    public static final SoundEvent GLACEN_ICICLE_BREAK = sound("glacen.icicle_break");
+    /** An icicle piercing a mob. */
+    public static final SoundEvent GLACEN_PIERCE = sound("glacen.pierce");
+    /** Ice growing over a mob until it is encased. */
+    public static final SoundEvent GLACEN_ENCASE = sound("glacen.encase");
+    /** The ice cracking and falling away: it thaws. */
+    public static final SoundEvent GLACEN_THAW = sound("glacen.thaw");
+    /** The ice shattering, the mob inside with it (and the spikes, at the end of an impale). */
+    public static final SoundEvent GLACEN_SHATTER = sound("glacen.shatter");
+    /** Spikes of ice bursting up out of the ground. */
+    public static final SoundEvent GLACEN_ERUPT = sound("glacen.erupt");
+    /** A spike going through a body. */
+    public static final SoundEvent GLACEN_IMPALE = sound("glacen.impale");
 
     private ModContent() {
     }

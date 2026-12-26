@@ -85,12 +85,13 @@ public final class Incineration {
 
     /** A living entity's incineration state (LivingEntityMixin). */
     public interface Target {
+        /** How it died: NONE, ASH, MOLTEN, or Glacen's Freezing.SHATTERED or IMPALED (piece 22). */
         byte lorienlegacies$incineration();
 
         void lorienlegacies$setIncineration(byte kind);
 
-        /** Drops the loot that death held back, if any. */
-        void lorienlegacies$dropHeldLoot();
+        /** Drops the loot that death held back, if any: {@code cooked}, as fire cooks it. */
+        void lorienlegacies$dropHeldLoot(boolean cooked);
     }
 
     private Incineration() {
@@ -213,14 +214,14 @@ public final class Incineration {
      */
     public static boolean tickDeath(LivingEntity body) {
         byte kind = kind(body);
-        if (kind == NONE) {
+        if (kind != ASH && kind != MOLTEN) {
             return false;
         }
         body.deathTime++;
         if (body.level() instanceof ServerLevel level) {
             int end = endTick(kind);
             if (body.deathTime == end) {
-                ((Target) body).lorienlegacies$dropHeldLoot();
+                ((Target) body).lorienlegacies$dropHeldLoot(true);
                 sound(level, body.position().add(0.0, body.getBbHeight() / 2.0, 0.0),
                         kind == MOLTEN ? ModContent.LUMEN_COOL : ModContent.LUMEN_CRUMBLE, 1.4F);
             }

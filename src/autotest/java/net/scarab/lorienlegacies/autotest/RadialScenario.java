@@ -25,6 +25,15 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * radial_one_ability (Novis), radial_exhausted.
  */
 final class RadialScenario {
+    /** Moves the menu's pointer back to the middle, on nothing, the way the mouse moves it. */
+    private static void toCentre() {
+        float before = RadialMenu.pointer().x;
+        RadialMenu.onMouseMove(1.0, 0.0);
+        org.joml.Vector2f p = RadialMenu.pointer();
+        float speed = p.x - before;
+        RadialMenu.onMouseMove(-p.x / speed, -p.y / speed);
+    }
+
     private RadialScenario() {
     }
 
@@ -146,8 +155,10 @@ final class RadialScenario {
             RadialMenu.pointAt(entry(mc, Ability.PONDUS_SKIN));
             RadialMenu.click(0);
             check("menu stays open after a left click", RadialMenu.isOpen());
+            // a right click on an icon shows how it is used (piece 18, the menu closes for it): on nothing it does nothing
+            toCentre();
             RadialMenu.click(1);
-            check("a right click does not close the menu (only letting go of R does)", RadialMenu.isOpen());
+            check("a right click on nothing does not close the menu (only letting go of R does)", RadialMenu.isOpen());
             RadialMenu.pointAt(entry(mc, Ability.PONDUS_INTANGIBILITY));
         });
         step("radial: let go on Intangibility", 2, mc -> LorienLegaciesClient.RADIAL_MENU.setDown(false));
@@ -233,7 +244,7 @@ final class RadialScenario {
             Legacies.data(player).setExhausted(true);
         }));
         step("radial: exhausted screenshot", 10, mc -> {
-            RadialMenu.pointAt(entry(mc, Ability.GLACEN_ICEBALL));
+            RadialMenu.pointAt(entry(mc, Ability.GLACEN_CRYOKINESIS));
             screenshot(mc, "radial_exhausted");
         });
         step("radial: close", 2, mc -> {

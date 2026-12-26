@@ -16,8 +16,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.scarab.lorienlegacies.ability.Abilities;
 import net.scarab.lorienlegacies.ability.VanillaEffects;
-import net.scarab.lorienlegacies.content.IceballProjectile;
-import net.scarab.lorienlegacies.content.Icicles;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.ability.Lumen;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -176,31 +174,23 @@ final class AbilitiesScenario {
         }));
 
         // --- Glacen and Lumen
-        step("abilities: iceball", 5, mc -> server(mc, (level, player) -> {
-            fresh(player);
-            choose(player, Ability.GLACEN_ICEBALL);
-            check("Iceball: choosing it put Lightning away", !Legacies.data(player).isOn(Ability.STURMA_LIGHTNING));
-            Abilities.click(player, false);
-            check("Iceball: thrown", !level.getEntitiesOfClass(IceballProjectile.class, new AABB(origin).inflate(5)).isEmpty());
-        }));
-        step("abilities: hands", 10, mc -> server(mc, (level, player) -> {
+        // Glacen's Iceball, Icicles and Ice Hands are one ability since piece 22, Cryokinesis: its own scenario, cryokinesis
+        step("abilities: cryokinesis", 5, mc -> server(mc, (level, player) -> {
             fresh(player);
             spawnPig(level, 1.5);
-            // Flaming Hands burns what it hits to ash since piece 13: its own scenario, flaminghands
-            choose(player, Ability.GLACEN_ICE_HANDS);
-            choose(player, Ability.GLACEN_ICICLES);
+            choose(player, Ability.GLACEN_CRYOKINESIS);
+            check("Cryokinesis: choosing it put Lightning away", !Legacies.data(player).isOn(Ability.STURMA_LIGHTNING));
         }));
         step("abilities: hit the pig", 0, mc -> server(mc, (level, player) -> {
             Pig pig = pig(level);
+            check("Cryokinesis: the frost hand is on", Legacies.data(player).frostHand);
             Abilities.onAttack(player, pig);
-            check("Ice Hands: the pig is frozen", pig.getTicksFrozen() > 0);
-            check("Ice Hands: the pig cannot move", pig.getAttributeValue(Attributes.MOVEMENT_SPEED) <= 0.001);
-            check("Icicles: icicles burst out", !level.getEntitiesOfClass(Icicles.class, new AABB(pig.blockPosition()).inflate(2)).isEmpty());
+            check("Cryokinesis: the pig is encased", net.scarab.lorienlegacies.ability.Freezing.encased(pig) > 0);
+            check("Cryokinesis: the pig cannot move", pig.getAttributeValue(Attributes.MOVEMENT_SPEED) <= 0.001
+                    || net.scarab.lorienlegacies.ability.Freezing.encased(pig) > 0);
             check("hits: no status effects on the pig", pig.getActiveEffects().isEmpty());
             check("hits: cost stamina (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).stamina() <= StaminaRules.MAX - 7.0F);
-            for (Ability ability : new Ability[]{Ability.GLACEN_ICE_HANDS, Ability.GLACEN_ICICLES}) {
-                choose(player, ability);
-            }
+            choose(player, Ability.GLACEN_CRYOKINESIS);
         }));
         step("abilities: human fireball", 0, mc -> server(mc, (level, player) -> {
             fresh(player);

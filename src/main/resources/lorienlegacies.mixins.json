@@ -8,6 +8,7 @@
     "EnderManMixin",
     "EntityMixin",
     "LivingEntityMixin",
+    "MobMixin",
     "PlayerMixin",
     "ProjectileMixin",
     "SlimeMixin",

@@ -13,7 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.scarab.lorienlegacies.ability.FireballCast;
+import net.scarab.lorienlegacies.ability.HandCast;
 import net.scarab.lorienlegacies.client.hand.HandEffects;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.content.ModContent;
@@ -42,8 +42,10 @@ public final class LumenClient {
         ClientPlayNetworking.registerGlobalReceiver(Packets.Cast.TYPE, (packet, player, sender) -> {
             Entity entity = player.level().getEntity(packet.player());
             if (entity instanceof Player caster) {
-                Legacies.data(caster).fireball.set(FireballCast.Phase.of(packet.phase()), packet.age(), packet.throwQueued(), packet.conjureQueued(),
-                        packet.charge(), packet.stalled());
+                // a fireball's, or Glacen's icicles' (client.ice.GlacenClient)
+                HandCast cast = packet.which() == Packets.Cast.ICICLES ? Legacies.data(caster).icicles : Legacies.data(caster).fireball;
+                cast.set(HandCast.Phase.of(packet.phase()), packet.age(), packet.throwQueued(), packet.conjureQueued(), packet.charge(),
+                        packet.stalled());
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(Packets.Incinerate.TYPE, (packet, player, sender) -> {

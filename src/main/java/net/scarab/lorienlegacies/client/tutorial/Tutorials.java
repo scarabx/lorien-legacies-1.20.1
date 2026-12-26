@@ -46,9 +46,7 @@ public final class Tutorials {
             case NOXEN_SIGHT -> UseScenes::noxenSight;
             case REGENERAS_HEALING -> UseScenes::regenerasHealing;
             case SUBMARI_BREATHING -> UseScenes::submariBreathing;
-            case GLACEN_ICEBALL -> UseScenes::glacenIceball;
-            case GLACEN_ICICLES -> UseScenes::glacenIcicles;
-            case GLACEN_ICE_HANDS -> UseScenes::glacenIceHands;
+            case GLACEN_CRYOKINESIS -> GlacenScenes::cryokinesis;
             case GLACEN_FREEZE_WATER -> UseScenes::glacenFreezeWater;
             case KINETIC_CHARGE -> UseScenes::kineticCharge;
             case NOVIS_INVISIBILITY -> UseScenes::novisInvisibility;

@@ -47,12 +47,14 @@ public final class ClientInput {
         sinceLeft++;
         sinceRight++;
 
-        // Pyrokinesis: left and right click together (within BOTH_CLICK_TICKS, either first) is Human Fireball
-        // (piece 20). A left click goes at once (a fireball it began is taken back by the server); a right click for
-        // the chosen right-click ability waits those few ticks, so a both-click never fires it.
-        boolean pyrokinesis = Legacies.data(player).isOn(Ability.LUMEN_PYROKINESIS);
-        if (pyrokinesis && ((pressedLeft && sinceRight <= Lumen.BOTH_CLICK_TICKS) || (pressedRight && sinceLeft <= Lumen.BOTH_CLICK_TICKS))) {
-            ClientPlayNetworking.send(new Packets.Ignite());
+        // Pyrokinesis and Cryokinesis: left and right click together (within BOTH_CLICK_TICKS, either first) is Human
+        // Fireball (piece 20) or the impale (piece 22). A left click goes at once (a fireball or icicle it began is taken
+        // back by the server); a right click for the chosen right-click ability waits those few ticks, so a both-click
+        // never fires it.
+        LegacyData data = Legacies.data(player);
+        boolean bothClicks = data.isOn(Ability.LUMEN_PYROKINESIS) || data.isOn(Ability.GLACEN_CRYOKINESIS);
+        if (bothClicks && ((pressedLeft && sinceRight <= Lumen.BOTH_CLICK_TICKS) || (pressedRight && sinceLeft <= Lumen.BOTH_CLICK_TICKS))) {
+            ClientPlayNetworking.send(new Packets.BothClick());
             sinceLeft = 1000;
             sinceRight = 1000;
             rightHeld = false;
@@ -68,8 +70,8 @@ public final class ClientInput {
         if (pressedRight) {
             sinceRight = 0;
             if (chosen(player, Ability.Kind.RIGHT_CLICK)) {
-                rightHeld = pyrokinesis;
-                if (!pyrokinesis) {
+                rightHeld = bothClicks;
+                if (!bothClicks) {
                     ClientPlayNetworking.send(new Packets.Click(true));
                 }
             }
@@ -92,10 +94,16 @@ public final class ClientInput {
      * The left click for the chosen left-click ability. Pyrokinesis with the hand burning and covered in flames (no
      * ball on it): with the crosshair on a mob in reach the click is the game's own hit, which burns (piece 13); on
      * a block in reach it sets that block burning (piece 20). Further off it is the fireball's, which carries on from
-     * the hand's fire. "In reach" is the game's own: what the crosshair picks is what the hand would hit.
+     * the hand's fire. Cryokinesis with the hand covered in frost (no icicle on it): on a mob in reach it is the game's
+     * own hit, which encases it in ice (piece 22); anywhere else it is the icicles'. "In reach" is the game's own: what
+     * the crosshair picks is what the hand would hit.
      */
     private static void leftClick(Minecraft mc, LocalPlayer player) {
         LegacyData data = Legacies.data(player);
+        boolean bareFrostHand = data.isOn(Ability.GLACEN_CRYOKINESIS) && data.frostHand && !data.icicles.active();
+        if (bareFrostHand && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) {
+            return;
+        }
         boolean bareBurningHand = data.isOn(Ability.LUMEN_PYROKINESIS) && data.burningHand && !data.fireball.active();
         if (bareBurningHand && mc.hitResult != null) {
             if (mc.hitResult.getType() == HitResult.Type.ENTITY) {

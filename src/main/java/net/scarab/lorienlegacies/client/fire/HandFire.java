@@ -20,6 +20,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.FireballCast;
+import net.scarab.lorienlegacies.ability.HandCast;
 import net.scarab.lorienlegacies.client.hand.HandEffect;
 import net.scarab.lorienlegacies.client.hand.VrHand;
 import net.scarab.lorienlegacies.client.body.OwnBody;
@@ -71,8 +72,11 @@ public final class HandFire implements HandEffect {
      * size (client/tutorial/Hologram), and the fire on the figure's hand is drawn to match.
      */
     public static float modelSize = 1.0F;
-    /** Set while this class draws the first-person arm, so the third-person arm pose stays out of it. */
-    private static boolean drawingFirstPerson;
+    /**
+     * Set while the first-person arm is drawn (here, and by Glacen's client.ice.HandFrost), so the third-person arm pose
+     * stays out of it.
+     */
+    public static boolean drawingFirstPerson;
 
     /**
      * In VR the hand is drawn at its real size, far smaller than the flat screen's: the ball (and how far from the
@@ -200,10 +204,25 @@ public final class HandFire implements HandEffect {
                          MultiBufferSource buffers, int light) {
         FireballCast cast = Legacies.data(player).fireball;
         Minecraft mc = Minecraft.getInstance();
-        HumanoidArm arm = player.getMainArm();
-        float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+        float side = player.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F;
         Hand hand = HANDS.get(player);
         float glow = cast.active() ? fireOnHand(cast, partial) : Mth.clamp(handsTime(hand, partial) / 3.0F, 0.0F, 1.0F);
+        Matrix4f armPose = drawArm(player, cast, partial, poseStack, buffers, light, glow);
+
+        Vector3f ball = draw(player, cast, hand, partial, Place.firstPerson(armPose, worldUpInView(mc.gameRenderer.getMainCamera())), buffers, side);
+        sawOwnBall(cast, ball == null ? null : toWorld(mc, ball));
+    }
+
+    /**
+     * Draws the first-person main arm as the game places it, moved by {@code cast}'s throw (or, with no cast, swung as
+     * the game's bare hand punches), lit up by {@code glow} (0 to 1). Returns the arm's pose: its pixels / 16 to the
+     * view. Also Glacen's frost hand (client.ice.HandFrost).
+     */
+    public static Matrix4f drawArm(AbstractClientPlayer player, HandCast cast, float partial, PoseStack poseStack, MultiBufferSource buffers,
+                                   int light, float glow) {
+        Minecraft mc = Minecraft.getInstance();
+        HumanoidArm arm = player.getMainArm();
+        float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
         // the burning hand (Pyrokinesis) punches as the game's bare hand does; a cast moves the arm itself
         float swing = !cast.active() && player.swingingArm == InteractionHand.MAIN_HAND ? player.getAttackAnim(partial) : 0.0F;
         float swingRoot = Mth.sqrt(swing);
@@ -237,9 +256,7 @@ public final class HandFire implements HandEffect {
         part.translateAndRotate(poseStack);
         Matrix4f armPose = new Matrix4f(poseStack.last().pose());
         poseStack.popPose();
-
-        Vector3f ball = draw(player, cast, hand, partial, Place.firstPerson(armPose, worldUpInView(mc.gameRenderer.getMainCamera())), buffers, side);
-        sawOwnBall(cast, ball == null ? null : toWorld(mc, ball));
+        return armPose;
     }
 
     /** The real hand keeps still for no animation: the ball rides on it, and is gone when it is thrown. */
@@ -268,7 +285,7 @@ public final class HandFire implements HandEffect {
      * A point drawn with the first-person hand, as a place in the world that shows at the same spot on screen.
      * The hand is drawn with its own fixed 70 degree view; the world with the player's field of view.
      */
-    private static Vec3 toWorld(Minecraft mc, Vector3f view) {
+    public static Vec3 toWorld(Minecraft mc, Vector3f view) {
         Camera camera = mc.gameRenderer.getMainCamera();
         float k = (float) (Math.tan(Math.toRadians(mc.options.fov().get() / 2.0)) / Math.tan(Math.toRadians(35.0)));
         float x = view.x * k, y = view.y * k, z = view.z;
@@ -302,7 +319,7 @@ public final class HandFire implements HandEffect {
     }
 
     /** The throw moves the whole arm: up and back towards you, then forward and away. */
-    private static void throwMove(PoseStack poseStack, FireballCast cast, float partial) {
+    private static void throwMove(PoseStack poseStack, HandCast cast, float partial) {
         if (cast.phase() != FireballCast.Phase.THROW) {
             return;
         }
@@ -311,7 +328,7 @@ public final class HandFire implements HandEffect {
     }
 
     /** ...and turns it about its lower end: tipped back for the wind-up, then forward until almost flat. */
-    private static void throwTurn(PoseStack poseStack, FireballCast cast, float partial) {
+    private static void throwTurn(PoseStack poseStack, HandCast cast, float partial) {
         if (cast.phase() != FireballCast.Phase.THROW) {
             return;
         }
@@ -323,7 +340,7 @@ public final class HandFire implements HandEffect {
      * The throw at {@code t} ticks into it: {up, towards you (+) or away (-), tilt in degrees (+ back)}.
      * Wind-up for WINDUP_TICKS, the drive until RELEASE_TICK, then the arm settles.
      */
-    static float[] throwPose(float t) {
+    public static float[] throwPose(float t) {
         float[] rest = {0.0F, 0.0F, 0.0F};
         float[] windup = {0.12F, 0.16F, 32.0F};
         float[] thrust = {0.04F, -0.42F, -30.0F};
@@ -356,11 +373,15 @@ public final class HandFire implements HandEffect {
 
     /** The arm raised for the cast and swung for the throw, on every humanoid player model. */
     public static void poseArm(Player player, HumanoidModel<?> model, float ageInTicks) {
-        if (drawingFirstPerson) {
-            return;
-        }
-        FireballCast cast = Legacies.data(player).fireball;
-        if (!cast.active()) {
+        poseArm(player, model, ageInTicks, Legacies.data(player).fireball);
+    }
+
+    /**
+     * The arm raised for {@code cast} (a fireball, or Glacen's icicles: client.ice.HandFrost) and swung for its throw.
+     * Not while the first-person arm is drawn from the same model.
+     */
+    public static void poseArm(Player player, HumanoidModel<?> model, float ageInTicks, HandCast cast) {
+        if (drawingFirstPerson || !cast.active()) {
             return;
         }
         float partial = ageInTicks - player.tickCount;
@@ -429,7 +450,7 @@ public final class HandFire implements HandEffect {
     // ================================================================== the fire
 
     /** The world's up as seen in the view (the camera looks along -z). */
-    static Vector3f worldUpInView(Camera camera) {
+    public static Vector3f worldUpInView(Camera camera) {
         return new Vector3f(-camera.getLeftVector().y(), camera.getUpVector().y(), -camera.getLookVector().y()).normalize();
     }
 
@@ -604,7 +625,7 @@ public final class HandFire implements HandEffect {
         return 1.0F + (c + 1.0F) * k * k * k + c * k * k;
     }
 
-    static float smooth(float edge0, float edge1, float x) {
+    public static float smooth(float edge0, float edge1, float x) {
         float t = Mth.clamp((x - edge0) / (edge1 - edge0), 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
     }

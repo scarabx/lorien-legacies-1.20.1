@@ -150,6 +150,34 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   Fences, panes, walls, stairs, grass (`snowy`), redstone and double chests change state as their
   neighbours burn away or the snow above melts; comparing states left them standing forever.
 
+## Glacen's Cryokinesis (piece 22) - `ability/Glacen`, `ability/Freezing`, `client/ice`
+
+- **The frost hit must cancel the game's own hit.** `AttackEntityCallback` runs before vanilla's `hurt`, so a hit
+  that encases would at once be followed by the game's damage, which breaks the ice (`Freezing.onHurt`: any hurt
+  shatters an encased mob). `Glacen.onAttack` returns true and the callback returns FAIL on the server.
+- **Freezing's deaths share Incineration's death byte** (SHATTERED 3, IMPALED 4, FALLEN 5 beside ASH and MOLTEN), so
+  everything already keyed to "kind != NONE" works for them too: a slime does not split (SlimeMixin), no red flash
+  (`BodyRender.noOverlay`), the death timeline is ours (`LivingEntityMixin.tickDeath`). An impaled body is let go as
+  FALLEN with `deathTime` set to 0 on both sides, so the game's own tip-over and poof run, without a split; the
+  client must zero `deathTime` too or the body snaps flat (it counted up while hanging).
+- **The shatter and impale kills use their own damage type (`glacen_ice`), which `onHurt` ignores**: otherwise the
+  killing `hurt(MAX)` on an encased mob would shatter it again inside its own shatter.
+- **Only something that strikes breaks the ice (a source with an entity, or an explosion).** Burning, lava, falls and
+  drowning are `hurt` calls too: a zombie frozen in the sun shattered by itself a second later. The encased tick also
+  clears fire, since a zombie in the sun sets itself alight every tick in `aiStep` (which still runs while encased;
+  only `serverAiStep` is stopped).
+- **Icicles hit with the vanilla `thrown` type**, not `glacen_ice`, so they do break encased ice. Three icicles on
+  one mob do one icicle's damage (the invulnerable ticks): the fan is a wider cone, not more damage (the user).
+- **The ice is drawn after the world with Lumen's fx type (no depth write), depth-tested against the world**: the
+  mob inside the block and the body on the spike hide the ice behind them, so the spike reads as going through.
+  Blood on a spike is drawn after the ice, and is the same jagged spear 5% fatter (`Frost.spearShape`'s `inflate`,
+  the same seeds): a smooth coat over a jagged spear would let the spear's corners poke through it.
+- **The tutorial's stage is turned any way to the camera**: the ice block is built in the stage's own space and each
+  corner taken to the camera's (`Frost.block` with a `Space`); building it from camera-space corners sorted into a
+  box breaks at any turn but a right angle.
+- **`IceFx.lightAt` is full light for a player not in the world** (the tutorial's figure stands at scene
+  coordinates, which can be underground in the real world).
+
 ## Stamina settings and overexertion (piece 8) - `stamina/Stamina`, `stamina/StaminaSettings`
 
 - Overexertion pays with `setHealth`, never `hurt()`: a hurt would give the player half a second of

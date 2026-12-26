@@ -29,8 +29,8 @@ public final class ServerNetwork {
         });
         ServerPlayNetworking.registerGlobalReceiver(Packets.Click.TYPE, (packet, player, sender) ->
                 player.server.execute(() -> Abilities.click(player, packet.right())));
-        ServerPlayNetworking.registerGlobalReceiver(Packets.Ignite.TYPE, (packet, player, sender) ->
-                player.server.execute(() -> Lumen.ignite(player)));
+        ServerPlayNetworking.registerGlobalReceiver(Packets.BothClick.TYPE, (packet, player, sender) ->
+                player.server.execute(() -> Abilities.bothClick(player)));
         ServerPlayNetworking.registerGlobalReceiver(Packets.BurnBlock.TYPE, (packet, player, sender) ->
                 player.server.execute(() -> Lumen.burnBlock(player, packet.pos(), Direction.from3DDataValue(packet.face()),
                         new Vec3(packet.x(), packet.y(), packet.z()))));

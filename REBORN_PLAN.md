@@ -1880,6 +1880,120 @@ off turnable with keybind". Then: "make human fireball persist across entering a
   hands show it), no parrots on the shoulders.
 - Human Fireball goes out on death (it was never saved before, so this is the first rule for it).
 
+### Piece 22 (the user, 26 Dec 2026): Glacen's Iceball, Icicles and Ice Hands become one ability, Cryokinesis
+
+**Built 26 Dec 2026, for the user to playtest.** The user's words: "Just like with lumen pyrokinesis, make Glacen ability a unified
+ability called cryokinesis. Make it so that the current freezing hands work in the following new way. When hitting
+a mob, it is encased in a block of ice. and can't move, and gets damaged over time. And you can then break the block
+of ice with a mob inside, and then it shatters apart, destroying the mob inside. And then make left click from
+range, not launch ice balls anymore, but high quality, from scratch, visually impressive, realistic, same style as
+the rest of the mod, icicles that shoot from your hands. And when pressing left and right click while looking at
+the mob, visually impressive, high quality, from scratch, made by you, realistic, same style as the rest of the
+mod, icicles should grow out of the ground and impale mob with blood visuals and the visual of it impaling the mob,
+and it should die instantly, and make it impale in different ways depending on where the mob is, and yeah, make it
+sometimes it goes through the head, sometimes through the body, sometimes through the leg, different ways. Specific
+details follows now. When activating cryokinesis, just like with flaming hands, it extends from your wrist upwards,
+but different than flaming hands, a icy bluish, icy colored cloud of cold air, of icy air, grows from your wrist
+until your entire hand is covered. And when you then hit a mob, the icy cloud extends and freezes the mob, extends
+from your hand. And then, just like fireball throwing, just different, when you then left click at range, inside
+the cloud of ice, hovering above your hand, should appear an icicle. It should grow progressively. And just like
+with fireball, pressing left click and waiting, it increases, but not becomes bigger. The icicles become more
+spread out and more, for a maximum of 3. And when you then left click, you launch them all. The effect of it should
+be just wider attack cone, basically attacking in a bigger area, hitting in a bigger area. And regarding icicles,
+all the necessary information is already given. Everything should have custom, made by you from scratch,
+realistic, visually impressive, visual sounds, assets, etc."
+
+**How it is built** (as Pyrokinesis is built, piece 13 and 20):
+- **One ability, Cryokinesis** (`glacen.cryokinesis`), chosen for the left click where Iceball was; Iceball,
+  Icicles and Ice Hands are gone from the menu. Choosing it puts Pyrokinesis or Lightning away (one left-click
+  ability at a time). A saved player who had Iceball chosen comes back with Cryokinesis chosen; Icicles and Ice
+  Hands in a save are dropped. **Freeze Water stays its own switch and the passive (you never freeze) stays**: the
+  user did not mention them, so they are kept as they were.
+- **The frost hand:** while Cryokinesis is chosen (and legacies can be used) a cloud of icy, bluish cold air grows
+  from the wrist until the whole hand is covered, over the burning hand's 6 ticks, and stays; put away, it draws back
+  to the wrist the same way. Cold air sinks: wisps of it slide off the hand and fall, fading, with glints of frost
+  in it. First person, third person (other players too), your own first-person body and VR. Nothing is paid while
+  it is on; the stamina emptied puts it away, as Pyrokinesis.
+- **A hit on a mob in reach** (the crosshair on it, the hand covered, no icicle over it): the cloud reaches out from
+  the hand to the mob and freezes it: ice grows over it from where the hand touched until it is encased in a block
+  of ice. **Encased, it cannot move or act, and takes 1 damage a second (the cold); after 10 seconds the ice cracks
+  and falls away and it is free.** 12 stamina, a burning hit's price.
+- **Breaking the ice:** any hit on an encased mob (yours, anyone's, a hand, a weapon, an icicle, an arrow) breaks
+  the ice: it shatters apart and the mob with it, in shards of ice and frozen pieces in the mob's own colours. It
+  dies; its loot drops (not cooked). What strikes nothing (fire, lava, a fall, drowning) hurts it without breaking the ice, and
+  the ice puts out a burning mob: a zombie frozen in the sun stays frozen (found in testing: the sun's fire broke the
+  ice a second after the hit).
+- **The Warden, the Wither and the Ender Dragon** are not encased (as fire does not burn them to ash): the hit does
+  18 damage with a burst of frost. **Players** are encased and held as mobs are, 1 damage a second; breaking the ice
+  on a player does 18 damage and frees them (it never kills outright, as fire never burns a player to ash).
+- **A left click further off:** an icicle forms in the cloud, hovering above the hand, growing from a sliver to its
+  full length (8 ticks, as a fireball's conjure), 6 stamina (Iceball's price). **Waiting, it does not grow bigger:
+  more icicles form beside it, spreading out into a fan, up to 3:** the second 1.25 seconds after the first hovers,
+  the third 1.25 seconds after that, 6 each, paid as each forms (with nothing left to pay, no more form). **The next
+  left click launches them all**, the hand driving forward as it throws a fireball: one flies at the crosshair, two
+  5 degrees either side of it, three 10 degrees apart: a wider cone. **Each icicle does what an iceball did:** 10
+  damage and the mob held frozen 5 seconds; it shatters on blocks. It breaks an encased mob's ice.
+- **Left and right click together while looking at a mob** (up to 48 blocks, with ground under it within 10
+  blocks): spikes of ice burst out of the ground and impale it; it dies at once, held up on the spike, blood running
+  down the ice and dripping; after 3 seconds the spikes shatter and the body falls. 18 stamina. Not looking at a
+  mob, nothing happens and nothing is paid (an icicle the left click of the pair began is taken back, its stamina
+  given back, as Pyrokinesis's both-click does). **How it impales depends on where the mob is:** in the air, a spike
+  shoots straight up from the ground below through its body; a small mob (under 0.9 blocks high) is skewered from
+  below and lifted high; a big one (2.2 blocks high or 1.4 wide) takes two or three spikes, through a leg, the body
+  and often the head; any other at random through the head (1 in 4), the body (nearly half) or a leg, the spike
+  coming up on the far side of it and leaning towards you, so its bloody tip bursts out of the side you see (first
+  built leaning away from you: in testing the tip came out behind the body, out of sight). The Warden, the Wither and the Dragon take 18 damage and
+  are not held; a player takes 18.
+- **Everything new is made from scratch** (no vanilla textures or sounds): the textures by `tools/gen_frost.py`, the
+  sounds by `tools/gen_sounds.py` (glacen/*), the icon by `tools/gen_icons.py`.
+
+**My choices for the user to judge in playtesting** (the user gave no numbers): 10 seconds in the ice, 1 damage a
+second; 12 a frost hit, 6 an icicle, 18 an impale; the second and third icicles 1.25 seconds apart; the fan 5 and 10
+degrees; the impale's reach 48 blocks; the spikes stand 3 seconds; players encased too.
+
+**What it looks and sounds like** (all drawn and made from scratch):
+- **The frost hand:** a bluish cloud of cold air wrapping the hand from below the wrist to well past the
+  fingertips: a steady heart of slowly turning puffs, so the hand is always covered, and puffs churning round it,
+  each living about a second and a half and reborn elsewhere, sinking a little as it lives; soft puffs of cold air
+  sinking off the hand. No glints, stars or streaks in it. The icicle that forms points where you look (in VR where the
+  controller points), hovering above the hand in the cloud: a faceted, clear icicle with streaks and bubbles in its
+  ice, bright at its edges; the icicles slide apart into the fan as the next one forms. The throw is the
+  fireball's. In flight each icicle trails cold air.
+- **A frost hit:** cold air streams from the hand to the mob; the ice grows over it from where the hand touched,
+  over 6 ticks, a lumpy, faceted block of clear ice (not a cube) with the mob inside, held in the pose it was in and
+  pale blue with cold, the block reaching further out on the side it faces (a pig's snout, a zombie's arms); nothing
+  moves over it; its last two seconds it cracks, then breaks up into chunks that fall and melt away.
+- **Shattering:** the block bursts into chunks of ice and frozen pieces of the mob in its own colours (read from its
+  skin), which tumble, bounce, settle and melt, and a puff of powder snow.
+- **Impaling:** the ground cracks and frosts over and many jagged spears of ice burst up out of it with clods of
+  earth and ice: the spike that kills, two or three more through the body coming out of it at angles, and nine to
+  thirteen round it leaning out, long and short, thick and thin (drawn only: the damage is the one spike's). The
+  body is carried a little up the spike and tips; blood sprays out where the spikes come through, drips from the
+  wound and splashes on the ground; the tips that came through the body are bloodied, streaks of blood thinning to
+  the point, the rest of the ice clear. After 3 seconds the spears shatter and the body falls.
+- **Sounds** (`tools/gen_sounds.py`, glacen/*): the frost gathering, an icicle forming, the icicles flying, an icicle
+  shattering (2), piercing, the ice encasing, thawing, shattering with the mob (2), spikes erupting, impaling.
+- **The menu picture:** a hand in a cloud of cold air with three icicles fanned over it. **The tutorial** (the use
+  button on the menu) shows all of it on a figure: the frost hand, a pig frozen and shattered, three icicles formed
+  and launched at a zombie, the zombie impaled.
+
+**The user's feedback on the first build (26 Dec 2026), done:** "remove the flashing, glittering stars in the ice
+cloud and make the ice cloud bigger, covering the hand more, and the icicle going through a mob shouldn't go red
+too ... It should cause blood but not self be red. And also remove glittering, glinting lines going in and out,
+flowing over the ice block when turning a mob into ice." Then: "change the icicle coming out of the ground to be
+more than one icicle. To be many, of different sizes and shapes and jagged. But still sharp ice spear thingies, but
+just many. Even though it doesn't do more damage." And: "The ice spikes coming from the ground can still have a
+bloodied tip, but not be entirely red and bloodied." And, pointing at the white streaks sliding down a frozen
+mob's block in a screenshot: "this lines remove it". No glints, snowflakes or streaks anywhere in Cryokinesis now
+(the hand, the block, the cold reaching out, icicles in flight, ice breaking); the cold air sinking off the hand is
+soft puffs.
+
+**Differences from before, for the user to check:** Iceball, Icicles and Ice Hands are gone (one ability now). Ice
+Hands froze a mob for over a minute with no damage; a frost hit now holds it 10 seconds, hurting it, and any hit
+shatters it. Icicles from the ground on every hit are gone (they are the both-click impale now). An icicle does what
+an iceball did (10 damage, 5 seconds frozen). A both-click on a mob in reach first encases it (the left click) and
+then impales it; the frost hit's 12 stamina is given back.
+
 ## New features
 
 Things the old mod never had.

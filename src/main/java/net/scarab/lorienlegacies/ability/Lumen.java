@@ -215,7 +215,7 @@ public final class Lumen {
 
     /** Tells the player and everyone who can see them where the cast stands. */
     private static void sendCast(ServerPlayer player, FireballCast cast) {
-        sendAround(player, new Packets.Cast(player.getId(), (byte) cast.phase().ordinal(), (byte) cast.age(),
+        sendAround(player, new Packets.Cast(player.getId(), Packets.Cast.FIREBALL, (byte) cast.phase().ordinal(), (byte) cast.age(),
                 cast.throwQueued(), cast.conjureQueued(), (byte) cast.charge(), cast.stalled()));
     }
 

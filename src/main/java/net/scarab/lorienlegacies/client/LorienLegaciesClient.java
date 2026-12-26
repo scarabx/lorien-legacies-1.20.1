@@ -16,6 +16,7 @@ import net.minecraft.server.packs.PackType;
 import net.scarab.lorienlegacies.client.bestowal.Stirring;
 import net.scarab.lorienlegacies.client.tutorial.Hologram;
 import net.scarab.lorienlegacies.client.fire.LumenClient;
+import net.scarab.lorienlegacies.client.ice.GlacenClient;
 import net.scarab.lorienlegacies.client.hand.HandEffects;
 import net.scarab.lorienlegacies.client.body.OwnBody;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
@@ -57,6 +58,7 @@ public class LorienLegaciesClient implements ClientModInitializer {
             ClientInput.tick(mc);
             StaminaHud.tick(mc);
             LumenClient.tick(mc);
+            GlacenClient.tick(mc);
             Hologram.tick(mc);
             Stirring.tick(mc);
         });
@@ -66,10 +68,9 @@ public class LorienLegaciesClient implements ClientModInitializer {
             Stirring.render(graphics, tickDelta);
         });
 
-        EntityRendererRegistry.register(ModContent.ICEBALL_PROJECTILE, ThrownItemRenderer::new);
         EntityRendererRegistry.register(ModContent.THROWN_KINETIC_PROJECTILE, ThrownItemRenderer::new);
-        EntityRendererRegistry.register(ModContent.ICICLES, IciclesRenderer::new);
         LumenClient.init();
+        GlacenClient.init();
         // the tutorial's hologram over the world (piece 15); then, in VR, what is on the hands and the menu in front of you
         Hologram.init();
         WorldRenderEvents.LAST.register(Hologram::render);

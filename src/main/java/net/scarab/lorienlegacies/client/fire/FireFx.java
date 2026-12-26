@@ -21,6 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Incineration;
+import net.scarab.lorienlegacies.client.body.HeldPose;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -147,10 +148,9 @@ public final class FireFx {
     }
 
     /** A burned mob's body as the client sees it: its pose frozen at the moment it burned, and its surface. */
-    public static final class Body {
+    public static final class Body extends HeldPose {
         public final LivingEntity entity;
         public final byte kind;
-        public final float walkPosition, walkSpeed, age, headYaw, pitch;
         /** Points on the drawn body, relative to the entity's position (world axes), from the last frame. */
         final List<Vector3f> surface = new ArrayList<>();
         /** The ash burst (or the golem has run into its puddle): the body is no longer drawn. */
@@ -166,6 +166,7 @@ public final class FireFx {
         private final float reach;
 
         Body(LivingEntity entity, byte kind, @Nullable Vector3f touched) {
+            super(entity);
             this.entity = entity;
             this.kind = kind;
             this.touched = touched;
@@ -180,11 +181,6 @@ public final class FireFx {
                 }
             }
             this.reach = far;
-            walkPosition = entity.walkAnimation.position();
-            walkSpeed = Math.min(entity.walkAnimation.speed(), 1.0F);
-            age = entity.tickCount;
-            headYaw = Mth.wrapDegrees(entity.getYHeadRot() - entity.yBodyRot);
-            pitch = entity.getXRot();
         }
 
         /** Ticks since it burned, smooth between ticks. */

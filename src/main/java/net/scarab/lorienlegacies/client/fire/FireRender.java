@@ -168,8 +168,8 @@ public final class FireRender extends RenderType {
         vertex(out, pose, c.x - side.x + up.x, c.y - side.y + up.y, c.z - side.z + up.z, u0, v0, r, g, b, a);
     }
 
-    /** One corner: {@code pose} takes it to the camera's space; colour premultiplied. */
-    static void vertex(VertexConsumer out, Matrix4f pose, float x, float y, float z, float u, float v,
+    /** One corner: {@code pose} takes it to the camera's space; colour premultiplied (also Glacen's ice, client.ice). */
+    public static void vertex(VertexConsumer out, Matrix4f pose, float x, float y, float z, float u, float v,
                                float r, float g, float b, float a) {
         out.vertex(pose, x, y, z).color(clamp(r), clamp(g), clamp(b), clamp(a)).uv(u, v).endVertex();
     }

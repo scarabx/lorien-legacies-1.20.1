@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the mod's sounds from scratch (no recordings): the radial menu's hum and Lumen's fire.
+"""Makes the mod's sounds from scratch (no recordings): the radial menu's hum, Lumen's fire and Glacen's ice.
 
 Run from the project folder:  python3 tools/gen_sounds.py [menu] [lumen] [name ...]
 With no names every sound is made; otherwise only the groups or sounds named (e.g. "lumen/explode1").
@@ -490,6 +490,192 @@ def block_crumble(seed):
     return fade(norm(x), 0.002, 0.2)
 
 
+# ============================================================================== Glacen's ice (Cryokinesis, piece 22)
+
+def pings(n, rate, rnd, lo=2500.0, hi=8000.0, tau=(0.008, 0.05), start=0.0, size=1.0):
+    """Ice ringing: short glassy tones at random moments (rate per second, may change with time), each a few
+    inharmonic partials (as a struck shard rings) dying away fast."""
+    out = [0.0] * n
+    t = start
+    while True:
+        r = rate(t) if callable(rate) else rate
+        if r <= 0.01:
+            t += 0.01
+            if t * RATE >= n:
+                break
+            continue
+        t += rnd.expovariate(r)
+        i0 = int(t * RATE)
+        if i0 >= n:
+            break
+        f = math.exp(rnd.uniform(math.log(lo), math.log(hi)))
+        d = rnd.uniform(*tau)
+        amp = min(1.0, 0.25 * rnd.paretovariate(2.2)) * size
+        length = min(n - i0, int(d * 6 * RATE))
+        partials = ((1.0, 1.0), (2.76, 0.5), (5.40, 0.25), (8.93, 0.12))
+        phase = [rnd.uniform(0, 2 * math.pi) for _ in partials]
+        for k in range(length):
+            tt = k / RATE
+            v = 0.0
+            for (m, g), ph in zip(partials, phase):
+                v += g * math.sin(2 * math.pi * f * m * tt + ph) * math.exp(-tt / (d / m ** 0.5))
+            out[i0 + k] += v * amp
+    return out
+
+
+def thud(seconds, f0, f1, tau):
+    """A low knock, its pitch falling from f0 to f1."""
+    return [math.sin(2 * math.pi * (f1 + (f0 - f1) * math.exp(-t / 0.03)) * t) * math.exp(-t / tau)
+            for t in (i / RATE for i in range(samples(seconds)))]
+
+
+def frost():
+    """Cold air gathering over the hand: a breath drawn in and turning to ice, a rising airy hiss, frost crackling as it
+    forms and a few crystals tinkling."""
+    rnd = random.Random(201)
+    n = samples(0.8)
+    breath = mul(band(noise(n, rnd), lambda t: 900 + 3200 * min(1, t / 0.45), 0.7),
+                 env(n, lambda t: min(1, t / 0.3) ** 1.5 * math.exp(-max(0, t - 0.4) / 0.14)))
+    air = mul(high(noise(n, rnd), 5500), wobble(n, 9, rnd, 0.5), env(n, attack_decay(0.25, 0.25, 0.1)))
+    crack = crackles(n, lambda t: 70 * min(1, t / 0.25) * math.exp(-max(0, t - 0.35) / 0.2), rnd, bright=6500, size=0.6)
+    ring = pings(n, lambda t: 0 if t < 0.15 else 18 * math.exp(-(t - 0.15) / 0.3), rnd, 3500, 9000, (0.01, 0.04), size=0.35)
+    x = mix(n, (breath, 1.0, 0), (air, 0.35, 0), (crack, 0.8, 0), (ring, 0.5, 0))
+    return fade(reverb(norm(x), 0.35, 0.18), 0.004, 0.1)
+
+
+def form():
+    """An icicle growing in the cold: a creaking crystalline rise, tiny cracks as it lengthens, and its ring as it is whole."""
+    rnd = random.Random(202)
+    n = samples(0.5)
+    creak = mul(band(noise(n, rnd), lambda t: 1400 + 4200 * min(1, t / 0.32) ** 1.4, 6.0), env(n, attack_decay(0.2, 0.12, 0.08)))
+    crack = crackles(n, lambda t: 110 if t < 0.32 else 0, rnd, bright=5200, size=0.7)
+    tone = [0.0] * n
+    f = 2350.0
+    for i in range(samples(0.32), n):
+        t = (i - samples(0.32)) / RATE
+        tone[i] = (math.sin(2 * math.pi * f * t) + 0.5 * math.sin(2 * math.pi * f * 2.76 * t) * math.exp(-t / 0.05)) * math.exp(-t / 0.12)
+    x = mix(n, (creak, 1.0, 0), (crack, 0.7, 0), (tone, 0.28, 0))
+    return fade(reverb(norm(x), 0.3, 0.2), 0.002, 0.06)
+
+
+def launch():
+    """Icicles leaving the hand: a sharp cold whoosh, a glassy shimmer trailing it."""
+    rnd = random.Random(203)
+    n = samples(0.45)
+    whoosh = mul(band(noise(n, rnd), lambda t: 3800 - 2600 * min(1, t / 0.3), 1.4), env(n, attack_decay(0.03, 0.12, 0.03)))
+    air = mul(high(noise(n, rnd), 6000), env(n, attack_decay(0.01, 0.06)))
+    shimmer = pings(n, lambda t: 60 * math.exp(-t / 0.12), rnd, 4000, 10000, (0.006, 0.025), size=0.35)
+    x = mix(n, (whoosh, 1.0, 0), (air, 0.4, 0), (shimmer, 0.4, 0.02))
+    return fade(norm(x), 0.001, 0.08)
+
+
+def icicle_break(seed):
+    """An icicle shattering on stone: a hard glassy crack and its shards tinkling down."""
+    rnd = random.Random(seed)
+    n = samples(0.6)
+    snap = mul(high(noise(n, rnd), 2500), env(n, attack_decay(0.0008, 0.012)))
+    body = mul(band(noise(n, rnd), 1800, 1.2), env(n, attack_decay(0.001, 0.03)))
+    shards = pings(n, lambda t: 140 * math.exp(-t / 0.12), rnd, 2200, 9000, (0.008, 0.05), size=0.8)
+    knock = thud(0.12, 420, 180, 0.025)
+    x = mix(n, (snap, 1.0, 0), (body, 0.8, 0), (shards, 0.7, 0.004), (knock, 0.35, 0))
+    return fade(reverb(norm(x), 0.25, 0.12), 0.0005, 0.08)
+
+
+def pierce():
+    """An icicle driving into flesh: a wet, heavy thunk, a tear, and the ice cracking in it."""
+    rnd = random.Random(204)
+    n = samples(0.45)
+    knock = thud(0.2, 160, 70, 0.05)
+    wet = mul(band(noise(n, rnd), lambda t: 900 - 500 * min(1, t / 0.12), 2.2), env(n, attack_decay(0.003, 0.06)))
+    squelch = mul(low(noise(n, rnd), 700), wobble(n, 40, rnd, 0.9), env(n, attack_decay(0.01, 0.08)))
+    crack = crackles(n, lambda t: 90 * math.exp(-t / 0.08), rnd, bright=5000, size=0.8)
+    x = mix(n, (knock, 1.0, 0), (wet, 1.1, 0), (squelch, 0.7, 0.01), (crack, 0.5, 0))
+    return fade(norm(x), 0.0005, 0.06)
+
+
+def encase():
+    """Ice spreading over a mob and locking hard: a rush of crackling as it races over, a deep creak, the final crunch."""
+    rnd = random.Random(205)
+    n = samples(1.0)
+    rush = crackles(n, lambda t: 380 * min(1, t / 0.05) * math.exp(-max(0, t - 0.25) / 0.12), rnd, bright=4200, size=1.0)
+    hiss = mul(band(noise(n, rnd), lambda t: 2200 + 2500 * min(1, t / 0.3), 1.0), env(n, attack_decay(0.04, 0.18, 0.12)))
+    creak = mul(band(noise(n, rnd), lambda t: 260 + 90 * math.sin(t * 9), 9.0), wobble(n, 14, rnd, 0.8),
+                env(n, lambda t: 0 if t < 0.15 else min(1, (t - 0.15) / 0.1) * math.exp(-max(0, t - 0.25) / 0.2)))
+    crunch = mul(low(noise(n, rnd), 1400), env(n, lambda t: 0 if t < 0.32 else attack_decay(0.004, 0.05)(t - 0.32)))
+    knock = thud(0.25, 140, 60, 0.07)
+    ring = pings(n, lambda t: 0 if t < 0.3 else 10 * math.exp(-(t - 0.3) / 0.3), rnd, 3000, 8000, (0.015, 0.06), size=0.3)
+    x = mix(n, (rush, 1.0, 0), (hiss, 0.45, 0), (creak, 1.3, 0), (crunch, 0.9, 0), (knock, 0.6, 0.32), (ring, 0.4, 0))
+    return fade(reverb(norm(x), 0.45, 0.2), 0.002, 0.15)
+
+
+def thaw():
+    """The ice giving up: cracks running through it, then it breaking off in wet chunks and slush."""
+    rnd = random.Random(206)
+    n = samples(1.1)
+    cracks = crackles(n, lambda t: 120 * min(1, t / 0.1) * math.exp(-t / 0.5), rnd, bright=3600, size=1.0)
+    groan = mul(band(noise(n, rnd), lambda t: 340 - 120 * min(1, t / 0.5), 8.0), env(n, attack_decay(0.1, 0.25)))
+    slush = mul(band(noise(n, rnd), 1500, 0.8), wobble(n, 25, rnd, 0.9), env(n, lambda t: 0 if t < 0.35 else attack_decay(0.03, 0.3)(t - 0.35)))
+    chunks = [0.0] * n
+    for k in range(5):
+        at = 0.35 + rnd.uniform(0, 0.5)
+        part = thud(0.12, rnd.uniform(300, 520), 150, 0.02)
+        chunks = mix(n, (chunks, 1.0, 0), (part, rnd.uniform(0.4, 0.8), at))
+    ring = pings(n, lambda t: 0 if t < 0.35 else 30 * math.exp(-(t - 0.35) / 0.25), rnd, 2500, 7500, (0.01, 0.04), size=0.4)
+    x = mix(n, (cracks, 0.9, 0), (groan, 0.7, 0), (slush, 0.5, 0), (chunks, 0.8, 0), (ring, 0.5, 0))
+    return fade(reverb(norm(x), 0.4, 0.15), 0.002, 0.15)
+
+
+def shatter(seed):
+    """A frozen body bursting with its ice: a hard crash, a deep crunch through it, and a rain of shards and chunks."""
+    rnd = random.Random(seed)
+    n = samples(1.4)
+    snap = mul(high(noise(n, rnd), 1800), env(n, attack_decay(0.0008, 0.02)))
+    crash = mul(band(noise(n, rnd), lambda t: 2400 - 1400 * min(1, t / 0.2), 0.9), env(n, attack_decay(0.002, 0.09)))
+    boom = thud(0.4, 110, 45, 0.11)
+    crunch = mul(low(noise(n, rnd), 900), wobble(n, 60, rnd, 0.9), env(n, attack_decay(0.003, 0.12)))
+    shards = pings(n, lambda t: 260 * math.exp(-t / 0.22), rnd, 1800, 9500, (0.01, 0.07), size=0.9)
+    falls = [0.0] * n
+    for k in range(9):
+        at = 0.12 + rnd.uniform(0, 0.7)
+        part = thud(0.1, rnd.uniform(260, 600), 140, 0.018)
+        falls = mix(n, (falls, 1.0, 0), (part, rnd.uniform(0.2, 0.6), at))
+    x = mix(n, (snap, 1.0, 0), (crash, 1.2, 0), (boom, 1.0, 0), (crunch, 0.8, 0.005), (shards, 0.8, 0.01), (falls, 0.6, 0))
+    return fade(reverb(soft_clip(norm(x), 1.4), 0.6, 0.22), 0.0005, 0.2)
+
+
+def erupt():
+    """Spikes of ice bursting up out of the ground: the earth cracking open with a rumble, and the ice screeching up."""
+    rnd = random.Random(207)
+    n = samples(0.9)
+    rumble = mul(low(noise(n, rnd), 160), env(n, attack_decay(0.02, 0.3)))
+    boom = thud(0.35, 90, 38, 0.12)
+    earth = crackles(n, lambda t: 260 * math.exp(-t / 0.15), rnd, bright=1600, size=1.0)
+    screech = mul(band(noise(n, rnd), lambda t: 900 + 5200 * min(1, t / 0.13) ** 0.8, 7.0), env(n, attack_decay(0.03, 0.09, 0.06)))
+    ice = crackles(n, lambda t: 200 * math.exp(-t / 0.2), rnd, bright=5200, size=0.8)
+    ring = pings(n, lambda t: 0 if t < 0.1 else 25 * math.exp(-(t - 0.1) / 0.3), rnd, 2000, 7000, (0.02, 0.08), size=0.4)
+    x = mix(n, (rumble, 1.1, 0), (boom, 1.0, 0), (earth, 0.8, 0), (screech, 0.9, 0.02), (ice, 0.7, 0.03), (ring, 0.5, 0))
+    return fade(reverb(soft_clip(norm(x), 1.3), 0.5, 0.2), 0.001, 0.15)
+
+
+def impale():
+    """The spike driving through a body: a heavy wet stab, flesh tearing, a gush."""
+    rnd = random.Random(208)
+    n = samples(0.75)
+    knock = thud(0.25, 130, 55, 0.06)
+    stab = mul(band(noise(n, rnd), lambda t: 1500 - 1100 * min(1, t / 0.1), 2.6), env(n, attack_decay(0.002, 0.05)))
+    tear = mul(band(noise(n, rnd), lambda t: 600 + 500 * math.sin(t * 30) ** 2, 3.0), wobble(n, 70, rnd, 0.95),
+               env(n, lambda t: 0 if t < 0.03 else attack_decay(0.01, 0.14)(t - 0.03)))
+    gush = mul(low(noise(n, rnd), 900), wobble(n, 18, rnd, 0.8), env(n, lambda t: 0 if t < 0.12 else attack_decay(0.05, 0.22)(t - 0.12)))
+    drips = [0.0] * n
+    for k in range(4):
+        at = 0.25 + rnd.uniform(0, 0.4)
+        f = rnd.uniform(700, 1200)
+        drop = [math.sin(2 * math.pi * (f + 900 * math.exp(-t / 0.01)) * t) * math.exp(-t / 0.02) for t in (i / RATE for i in range(samples(0.08)))]
+        drips = mix(n, (drips, 1.0, 0), (drop, 0.25, at))
+    x = mix(n, (knock, 1.0, 0), (stab, 1.0, 0), (tear, 0.8, 0), (gush, 0.6, 0), (drips, 0.5, 0))
+    return fade(reverb(norm(x), 0.3, 0.1), 0.0005, 0.1)
+
+
 SOUNDS = {
     "menu/choose": hum,
     "lumen/ignite": ignite,
@@ -509,6 +695,18 @@ SOUNDS = {
     "lumen/block_burn": block_burn_loop,
     "lumen/block_crumble1": lambda: block_crumble(141),
     "lumen/block_crumble2": lambda: block_crumble(142),
+    "glacen/frost": frost,
+    "glacen/form": form,
+    "glacen/launch": launch,
+    "glacen/icicle_break1": lambda: icicle_break(211),
+    "glacen/icicle_break2": lambda: icicle_break(212),
+    "glacen/pierce": pierce,
+    "glacen/encase": encase,
+    "glacen/thaw": thaw,
+    "glacen/shatter1": lambda: shatter(221),
+    "glacen/shatter2": lambda: shatter(222),
+    "glacen/erupt": erupt,
+    "glacen/impale": impale,
 }
 
 

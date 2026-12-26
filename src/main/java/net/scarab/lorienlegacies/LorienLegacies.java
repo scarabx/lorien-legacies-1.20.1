@@ -56,8 +56,9 @@ public class LorienLegacies implements ModInitializer {
             ServerNetwork.flush(server);
         });
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (player instanceof ServerPlayer serverPlayer && entity instanceof LivingEntity target) {
-                Abilities.onAttack(serverPlayer, target);
+            // a hit an ability replaced (Cryokinesis's frost hit) does none of the game's own damage
+            if (player instanceof ServerPlayer serverPlayer && entity instanceof LivingEntity target && Abilities.onAttack(serverPlayer, target)) {
+                return InteractionResult.FAIL;
             }
             return InteractionResult.PASS;
         });

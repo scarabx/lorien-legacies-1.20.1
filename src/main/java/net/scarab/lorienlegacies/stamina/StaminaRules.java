@@ -58,14 +58,17 @@ public final class StaminaRules {
     public static final float FIREBALL = 12.0F;
     /** Growing it on the hand to full size costs this much more, paid as it grows: 36 in all full grown. */
     public static final float FIREBALL_FULL_GROWTH = 24.0F;
-    public static final float ICEBALL = 6.0F;
+    /** Cryokinesis (piece 22): each icicle formed over the hand, Iceball's price. */
+    public static final float ICICLE = 6.0F;
     /**
      * Pyrokinesis: a hit with the burning hand (piece 13; Flaming Hands was 2 a hit, then 2.4/s while lit). A
      * fireball's price, as it does what a fireball does; nothing while the hand simply burns.
      */
     public static final float BURNING_HIT = 12.0F;
-    public static final float ICE_HANDS_PER_HIT = 3.0F;
-    public static final float ICICLES_PER_HIT = 5.0F;
+    /** Cryokinesis: a hit with the frost hand encases the mob in ice (piece 22), a burning hit's price. */
+    public static final float FROST_HIT = 12.0F;
+    /** Cryokinesis: left and right click together impales the mob looked at on spikes of ice (piece 22). */
+    public static final float IMPALE = 18.0F;
     /** Human Fireball, per tick (about 40 s of burning). */
     public static final float HUMAN_FIREBALL_PER_TICK = 0.12F;
     /** Freeze Water: a little while on, plus per block frozen. */

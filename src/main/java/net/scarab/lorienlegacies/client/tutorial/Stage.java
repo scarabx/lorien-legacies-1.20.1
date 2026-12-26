@@ -5,8 +5,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EvokerFangsModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -37,6 +35,7 @@ import net.scarab.lorienlegacies.client.fire.FireRender;
 import net.scarab.lorienlegacies.client.fire.Flames;
 import net.scarab.lorienlegacies.client.fire.BodyFire;
 import net.scarab.lorienlegacies.client.fire.HandFire;
+import net.scarab.lorienlegacies.client.ice.HandFrost;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.legacy.Legacy;
@@ -66,7 +65,6 @@ public final class Stage {
     /** A block burning to ash first darkens and burns this long before it crumbles (ticks). */
     private static final int ASH_DARKEN = 14;
 
-    private static final ResourceLocation ICICLES = new ResourceLocation(LorienLegacies.MOD_ID, "textures/entity/icicles.png");
     final Legacy legacy;
     final ClientLevel level;
     private final List<Prop> props = new ArrayList<>();
@@ -74,9 +72,8 @@ public final class Stage {
     private final List<float[]> water = new ArrayList<>();
     private final List<float[]> ice = new ArrayList<>();
     private final List<Thing> things = new ArrayList<>();
-    private final List<int[]> icicles = new ArrayList<>();
-    @Nullable
-    private EvokerFangsModel<Entity> iciclesModel;
+    /** Glacen's ice on the stage: icicles, the ice over a figure, its shattering, spikes (Cryokinesis). */
+    final StageIce glacen = new StageIce(this);
     private final List<Actor> actors = new ArrayList<>();
     private final List<Bit> bits = new ArrayList<>();
     private final List<Ball> balls = new ArrayList<>();
@@ -172,12 +169,6 @@ public final class Stage {
         Thing thing = new Thing(entity, x, y, z);
         things.add(thing);
         return thing;
-    }
-
-    /** Glacen's icicles rising under (x, z) and going down again, as the game draws them. */
-    void icicles(float x, float z) {
-        icicles.add(new int[]{time, Float.floatToIntBits(x), Float.floatToIntBits(z)});
-        snow(x, 0.3F, z, 1.0F, 6);
     }
 
     /** The figure: a player in your own skin. */
@@ -517,7 +508,7 @@ public final class Stage {
         }
         bolts.removeIf(bolt -> time - bolt.at > Bolt.TICKS);
         thrown.removeIf(stone -> time - stone.start > stone.ticks);
-        icicles.removeIf(icicle -> time - icicle[0] > 22);
+        glacen.tick();
         for (Actor actor : actors) {
             actor.tick();
         }
@@ -627,7 +618,7 @@ public final class Stage {
                 float burnt = 1.0F - 0.85F * actor.dark(partial);
                 float frost = actor.frost(partial);
                 MultiBufferSource into = tinted(buffers, lr * burnt * (1.0F - 0.45F * frost), lg * burnt * (1.0F - 0.2F * frost), lb * burnt);
-                dispatcher.render(actor.entity, Mth.lerp(partial, actor.xo, actor.x), Mth.lerp(partial, actor.yo, actor.y),
+                dispatcher.render(actor.entity, Mth.lerp(partial, actor.xo, actor.x), Mth.lerp(partial, actor.yo, actor.y) + glacen.lift(actor, partial),
                         Mth.lerp(partial, actor.zo, actor.z), actor.yaw, partial, stage, into, light);
             }
         } finally {
@@ -641,10 +632,6 @@ public final class Stage {
             }
         }
         buffers.endBatch();
-        if (!icicles.isEmpty()) {
-            drawIcicles(stage, buffers, partial, light);
-            buffers.endBatch();
-        }
         // water and ice last of the solid things: they are see-through, over what is in them
         if (!water.isEmpty() || !ice.isEmpty()) {
             VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
@@ -652,6 +639,8 @@ public final class Stage {
             drawCells(stage, out, ice, "block/ice", 255, 255, 255, 185, false, light, lr, lg, lb);
             buffers.endBatch();
         }
+
+        glacen.draw(world.last().pose(), place, buffers, partial);
 
         // then the light: the disc under it all
         float r = ((legacy.color >> 16) & 255) / 255.0F, g = ((legacy.color >> 8) & 255) / 255.0F, b = (legacy.color & 255) / 255.0F;
@@ -893,26 +882,6 @@ public final class Stage {
                 wv(out, m, n, x + 1, top, z, u1, v0, r, g, b, a, light, 1, 0, 0);
                 wv(out, m, n, x + 1, top, z + 1, u0, v0, r, g, b, a, light, 1, 0, 0);
             }
-        }
-    }
-
-    /** Glacen's icicles: the evoker fangs' model with the icicles texture, as IciclesRenderer draws them. */
-    private void drawIcicles(PoseStack stage, MultiBufferSource buffers, float partial, int light) {
-        if (iciclesModel == null) {
-            iciclesModel = new EvokerFangsModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.EVOKER_FANGS));
-        }
-        VertexConsumer out = buffers.getBuffer(iciclesModel.renderType(ICICLES));
-        for (int[] icicle : icicles) {
-            float progress = Math.min(1.0F, (time - icicle[0] + partial) / 20.0F);
-            float size = progress > 0.9F ? 2.0F * (1.0F - progress) / 0.1F : 2.0F;
-            stage.pushPose();
-            stage.translate(Float.intBitsToFloat(icicle[1]), 0.0F, Float.intBitsToFloat(icicle[2]));
-            stage.scale(-size, -size, size);
-            stage.translate(0.0F, -0.626F, 0.0F);
-            stage.scale(0.5F, 0.5F, 0.5F);
-            iciclesModel.setupAnim(figure != null ? figure.entity : null, progress, 0.0F, 0.0F, 0.0F, 0.0F);
-            iciclesModel.renderToBuffer(stage, out, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-            stage.popPose();
         }
     }
 
@@ -1287,6 +1256,7 @@ public final class Stage {
             }
             if (entity instanceof Player player) {
                 HandFire.tick(player);
+                HandFrost.tick(player);
                 BodyFire.tick(player);
             }
             darkO = dark;

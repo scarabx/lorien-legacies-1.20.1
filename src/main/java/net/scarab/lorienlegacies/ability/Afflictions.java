@@ -38,6 +38,15 @@ public final class Afflictions {
         FROZEN_UNTIL.merge(entity, until, Math::max);
     }
 
+    /** Thaws it now (Cryokinesis's ice broken or melted on a player, piece 22). */
+    public static void thaw(LivingEntity entity) {
+        AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.removeModifier(FROZEN);
+        }
+        FROZEN_UNTIL.remove(entity);
+    }
+
     /** Once a server tick: thaws whatever has run out. */
     public static void tick(MinecraftServer server) {
         Iterator<Map.Entry<LivingEntity, Long>> it = FROZEN_UNTIL.entrySet().iterator();
