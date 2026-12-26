@@ -80,6 +80,7 @@ public class LorienAutotest implements ClientModInitializer {
             Map.entry("freezewater", FreezeWaterScenario::build),
             Map.entry("telekinesis", TelekinesisScenario::build),
             Map.entry("telekinesisvr", TelekinesisScenario::buildVr),
+            Map.entry("telekinesistree", TelekinesisScenario::buildTree),
             Map.entry("vrhands", VrScenario::buildHands),
             Map.entry("vr", VrScenario::build),
             Map.entry("vrold", VrScenario::buildOld));

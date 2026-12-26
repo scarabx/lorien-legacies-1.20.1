@@ -160,6 +160,11 @@
       {"name": "lorienlegacies:telekinesis/hum", "volume": 0.6}
     ]
   },
+  "telekinesis.hum_swell": {
+    "sounds": [
+      {"name": "lorienlegacies:telekinesis/hum_swell", "volume": 0.6}
+    ]
+  },
   "telekinesis.grab": {
     "subtitle": "subtitles.lorienlegacies.telekinesis.grab",
     "sounds": [

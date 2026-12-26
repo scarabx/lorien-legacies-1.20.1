@@ -72,9 +72,8 @@ public final class Telekinesis {
     /** The most one tick's push from the client may move where it is wanted (a sanity limit). */
     private static final double MAX_PUSH = 6.0;
     private static final double MAX_LIFT_NOTCHES = 12.0;
-    /** Pushed into a block faster than this (blocks a tick, sideways), it is hurt; set down, the limit is higher. */
+    /** Pushed sideways into a block faster than this (blocks a tick), it is hurt. Lifted or lowered into one, never. */
     private static final double IMPACT_SIDEWAYS = 0.2;
-    private static final double IMPACT_DOWN = 0.5;
     /** Damage for each block a tick over the limit: a hard push (2.5) does 30, a slow one (0.4) about 2.6. */
     private static final double IMPACT_DAMAGE = 13.0;
     /** A way it moved counts as stopped by a block when the block took more than this off its step (blocks). */
@@ -113,6 +112,8 @@ public final class Telekinesis {
         /** A held player: where they were, and the speed they were sent. */
         Vec3 lastPos;
         Vec3 lastStep = Vec3.ZERO;
+        /** How far it really moved last tick: how fast it was going when it hits something. */
+        Vec3 lastMoved = Vec3.ZERO;
         /** From the client since the last tick: blocks pushed away (negative: pulled in), notches lifted. */
         double push;
         double lift;
@@ -165,6 +166,11 @@ public final class Telekinesis {
     @Nullable
     public static ServerPlayer holder(Entity entity) {
         return HOLDERS.get(entity);
+    }
+
+    /** Degrees off the way {@code player} faces, of {@code to} (from their feet). */
+    private static float bearing(Entity player, Vec3 to) {
+        return Mth.wrapDegrees((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F - player.getYRot());
     }
 
     private static double minDistance(Entity player, Entity entity) {
@@ -222,7 +228,7 @@ public final class Telekinesis {
         Hold hold = new Hold(target);
         Vec3 to = target.position().subtract(player.position());
         hold.distance = Mth.clamp(to.horizontalDistance(), minDistance(player, target), MAX_DISTANCE);
-        hold.bearing = Mth.wrapDegrees((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F - player.getYRot());
+        hold.bearing = bearing(player, to);
         // standing on something: the game's own flag, or ground right under it (a thing that never moved, NoAI, has no flag)
         boolean standing = target.onGround() || !target.level().noCollision(target, target.getBoundingBox().move(0.0, -0.1, 0.0));
         hold.height = Mth.clamp(target.getY() - player.getY() + (standing ? LIFT_ON_GRAB : 0.0), MIN_HEIGHT, MAX_HEIGHT);
@@ -320,9 +326,17 @@ public final class Telekinesis {
     private static void carry(ServerPlayer player, Hold hold, Entity entity, Vec3 goal) {
         entity.setPos(hold.placed);
         Vec3 step = towards(hold.placed, goal);
+        boolean clear = clear(entity);
         entity.move(MoverType.SELF, step);
+        if (clear && !clear(entity)) {
+            // never into a block (the user, 26 Dec 2026: no mob pushed into a tree to suffocate). move() collides, so
+            // this is only a guarantee: a thing already overlapping a block is not stopped by it, and could be pushed
+            // on through
+            entity.setPos(hold.placed);
+        }
         Vec3 moved = entity.position().subtract(hold.placed);
-        impact(player, hold, entity, step, moved);
+        impact(player, hold, entity, step, moved, hold.lastMoved);
+        hold.lastMoved = moved;
         entity.setDeltaMovement(moved); // what it flies on with when let go, and what a client predicts with
         entity.hasImpulse = true;       // sent to the clients every tick
         entity.resetFallDistance();
@@ -332,7 +346,9 @@ public final class Telekinesis {
     /** A held player moves on their own client: they are sent the speed to go at; what they did last tick is checked. */
     private static void carryPlayer(ServerPlayer player, Hold hold, ServerPlayer held, Vec3 goal) {
         Vec3 here = held.position();
-        impact(player, hold, held, hold.lastStep, here.subtract(hold.lastPos));
+        Vec3 moved = here.subtract(hold.lastPos);
+        impact(player, hold, held, hold.lastStep, moved, hold.lastMoved);
+        hold.lastMoved = moved;
         Vec3 step = towards(here, goal);
         held.setDeltaMovement(step);
         held.hurtMarked = true;
@@ -341,20 +357,28 @@ public final class Telekinesis {
         hold.lastPos = here;
     }
 
+    /** No block (nor boat or shulker) overlaps it. */
+    private static boolean clear(Entity entity) {
+        return entity.level().noCollision(entity, entity.getBoundingBox().deflate(1.0E-5));
+    }
+
     /**
-     * It hit a block: hurt by how much speed the block took off it (a hard push kills, a slow one only hurts), then it
-     * rests where it is, so it is not hurt again until pushed again.
+     * It hit a block: pushed into it sideways, it is hurt by how fast it was going ({@code before}, last tick's real
+     * move: a hard push kills, a slow one only hurts, and a thing pressed still against a block is never hurt, however
+     * hard it is pushed); lifted or lowered into one it is never hurt (the user, 26 Dec 2026: lifted up under a tree "it
+     * should stop and push against the tree and just stop there"). Either way it stops where it is: what is wanted is
+     * set to where it is, so pushing, lifting or turning on does not store up a fling for when it comes free.
      */
-    private static void impact(ServerPlayer player, Hold hold, Entity entity, Vec3 step, Vec3 moved) {
+    private static void impact(ServerPlayer player, Hold hold, Entity entity, Vec3 step, Vec3 moved, Vec3 before) {
         if (!entity.horizontalCollision && !entity.verticalCollision) {
             return;
         }
         // how fast it was going into the block: its speed along each way the block stopped it (sliding along a wall is no
-        // hit), not how much of this last step the block took (that depends on how close the step before ended)
+        // hit), not how hard it is pushed (pressed still against a tree, pushed on, it would be hurt for nothing) nor how
+        // much of this last step the block took (that depends on how close the step before ended)
         Vec3 lost = step.subtract(moved);
-        double sideways = Math.sqrt((Math.abs(lost.x) > STOPPED ? step.x * step.x : 0.0) + (Math.abs(lost.z) > STOPPED ? step.z * step.z : 0.0));
-        double vertical = Math.abs(lost.y) > STOPPED ? Math.abs(step.y) : 0.0;
-        double over = Math.max(sideways - IMPACT_SIDEWAYS, vertical - (step.y < 0 ? IMPACT_DOWN : IMPACT_SIDEWAYS));
+        double sideways = Math.sqrt((Math.abs(lost.x) > STOPPED ? before.x * before.x : 0.0) + (Math.abs(lost.z) > STOPPED ? before.z * before.z : 0.0));
+        double over = sideways - IMPACT_SIDEWAYS;
         if (over > 0.0) {
             if (entity instanceof LivingEntity living) {
                 living.hurt(slam(player), (float) (over * IMPACT_DAMAGE));
@@ -362,7 +386,9 @@ public final class Telekinesis {
             sound(entity, ModContent.TELEKINESIS_SLAM, (float) Math.min(1.2, 0.4 + over * 0.4), 1.0F);
         }
         if (entity.horizontalCollision) {
-            hold.distance = Mth.clamp(entity.position().subtract(player.position()).horizontalDistance(), minDistance(player, entity), MAX_DISTANCE);
+            Vec3 to = entity.position().subtract(player.position());
+            hold.distance = Mth.clamp(to.horizontalDistance(), minDistance(player, entity), MAX_DISTANCE);
+            hold.bearing = bearing(player, to);
         }
         if (entity.verticalCollision) {
             hold.height = Mth.clamp(entity.getY() - player.getY(), MIN_HEIGHT, MAX_HEIGHT);

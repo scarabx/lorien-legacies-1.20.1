@@ -165,7 +165,8 @@ public final class HandFire implements HandEffect {
         return side > 0.0F ? new float[]{1.0F - width, 1.0F} : new float[]{-1.0F, width - 1.0F};
     }
 
-    private static float centreX(boolean slim, float side) {
+    /** The middle of the arm box across, in the arm model's pixels. */
+    public static float centreX(boolean slim, float side) {
         float[] box = box(slim, side);
         return (box[0] + box[1]) / 2.0F;
     }
@@ -220,19 +221,31 @@ public final class HandFire implements HandEffect {
      */
     public static Matrix4f drawArm(AbstractClientPlayer player, HandCast cast, float partial, PoseStack poseStack, MultiBufferSource buffers,
                                    int light, float glow) {
+        // the burning hand (Pyrokinesis) punches as the game's bare hand does; a cast moves the arm itself
+        float[] pose = cast.phase() == FireballCast.Phase.THROW ? throwPose(cast.time(partial)) : new float[]{0.0F, 0.0F, 0.0F};
+        return drawArm(player, 0.0F, pose[0], pose[1], pose[2], !cast.active(), partial, poseStack, buffers, light, glow);
+    }
+
+    /**
+     * Draws the first-person main arm as the game places it, moved {@code aside} (to the right +), {@code up} and
+     * {@code towards} you (+) or away (-), and turned about its lower end by {@code tilt} degrees (+ tipped back, -
+     * forward towards flat); when {@code swings}, swung as the game's bare hand punches. Lit up by {@code glow} (0 to 1).
+     * Returns the arm's pose: its pixels / 16 to the view. Also Telekinesis's outstretched hand (client.telekinesis.HoldHand).
+     */
+    public static Matrix4f drawArm(AbstractClientPlayer player, float aside, float up, float towards, float tilt, boolean swings, float partial,
+                                   PoseStack poseStack, MultiBufferSource buffers, int light, float glow) {
         Minecraft mc = Minecraft.getInstance();
         HumanoidArm arm = player.getMainArm();
         float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
-        // the burning hand (Pyrokinesis) punches as the game's bare hand does; a cast moves the arm itself
-        float swing = !cast.active() && player.swingingArm == InteractionHand.MAIN_HAND ? player.getAttackAnim(partial) : 0.0F;
+        float swing = swings && player.swingingArm == InteractionHand.MAIN_HAND ? player.getAttackAnim(partial) : 0.0F;
         float swingRoot = Mth.sqrt(swing);
 
         poseStack.pushPose();
-        throwMove(poseStack, cast, partial);
+        poseStack.translate(aside, up, towards);
         // the game's own first-person arm place (ItemInHandRenderer.renderPlayerArm, with its swing, without equip)
         poseStack.translate(side * (0.64F - 0.3F * Mth.sin(swingRoot * Mth.PI)), -0.6F + 0.4F * Mth.sin(swingRoot * Mth.TWO_PI),
                 -0.72F - 0.4F * Mth.sin(swing * Mth.PI));
-        throwTurn(poseStack, cast, partial);
+        poseStack.mulPose(Axis.XP.rotationDegrees(tilt));
         poseStack.mulPose(Axis.YP.rotationDegrees(side * 45.0F));
         poseStack.mulPose(Axis.YP.rotationDegrees(side * Mth.sin(swingRoot * Mth.PI) * 70.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(side * Mth.sin(swing * swing * Mth.PI) * -20.0F));
@@ -318,32 +331,26 @@ public final class HandFire implements HandEffect {
         }
     }
 
-    /** The throw moves the whole arm: up and back towards you, then forward and away. */
-    private static void throwMove(PoseStack poseStack, HandCast cast, float partial) {
-        if (cast.phase() != FireballCast.Phase.THROW) {
-            return;
-        }
-        float[] pose = throwPose(cast.time(partial));
-        poseStack.translate(0.0F, pose[0], pose[1]);
-    }
+    /**
+     * The end of the throw's drive: the whole arm moved up a little and out, turned forward until the hand is almost
+     * flat, pointing away. {up, towards you (+) or away (-), tilt in degrees (+ back)}. Telekinesis's hold too.
+     */
+    private static final float[] THRUST = {0.04F, -0.42F, -30.0F};
 
-    /** ...and turns it about its lower end: tipped back for the wind-up, then forward until almost flat. */
-    private static void throwTurn(PoseStack poseStack, HandCast cast, float partial) {
-        if (cast.phase() != FireballCast.Phase.THROW) {
-            return;
-        }
-        float[] pose = throwPose(cast.time(partial));
-        poseStack.mulPose(Axis.XP.rotationDegrees(pose[2]));
+    /** {@link #THRUST}, for the arm out at the end of the throw (a copy). */
+    public static float[] thrustPose() {
+        return THRUST.clone();
     }
 
     /**
-     * The throw at {@code t} ticks into it: {up, towards you (+) or away (-), tilt in degrees (+ back)}.
-     * Wind-up for WINDUP_TICKS, the drive until RELEASE_TICK, then the arm settles.
+     * The throw at {@code t} ticks into it, which moves the whole arm and turns it about its lower end: {up, towards you
+     * (+) or away (-), tilt in degrees (+ back)}. Wind-up for WINDUP_TICKS (up and back towards you, tipped back), the
+     * drive until RELEASE_TICK (forward and away, until almost flat), then the arm settles.
      */
     public static float[] throwPose(float t) {
         float[] rest = {0.0F, 0.0F, 0.0F};
         float[] windup = {0.12F, 0.16F, 32.0F};
-        float[] thrust = {0.04F, -0.42F, -30.0F};
+        float[] thrust = THRUST;
         if (t < FireballCast.WINDUP_TICKS) {
             return lerp(rest, windup, smooth(0.0F, 1.0F, t / FireballCast.WINDUP_TICKS));
         }

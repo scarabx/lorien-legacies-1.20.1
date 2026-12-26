@@ -53,9 +53,9 @@ void main() {
     } else {
         float across = abs(uv.y * 2.0 - 1.0);
         mask = (1.0 - smoothstep(0.2, 1.0, across)) * smoothstep(0.0, 0.18, uv.x) * (1.0 - smoothstep(0.9, 1.0, uv.x));
-        // four ripples a block along it, three across, the air streaming from the hand towards the held thing
+        // four ripples a block along it, five across, the air streaming from the hand towards the held thing
         float blocks = max(vertexColor.b * 32.0, 0.5);
-        flow = wander(vec2(uv.x * blocks * 4.0 - t * 6.0, uv.y * 3.0), t * 1.3);
+        flow = wander(vec2(uv.x * blocks * 4.0 - t * 6.0, uv.y * 5.0), t * 1.3);
     }
     mask *= vertexColor.a;
     if (mask < 0.004) {

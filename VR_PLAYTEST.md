@@ -120,6 +120,11 @@ legs but not my arms".
 45. **Deflect**: hold the **sneak button** and pull the use button just before a skeleton's arrow or a zombie's blow
     reaches you: it is stopped, with a ripple in the air; the arrow is knocked off to one side and falls a few blocks
     away. Nothing on your arm moves.
+46. (Added 26 Dec 2026.) Hold a mob: the **haze is wider** now, about a hand's width at your controller, widening to a
+    little more than the mob. Your **hand is not moved** and keeps what it holds (on a flat screen the arm goes out
+    flat; in VR it is your own arm). The **hum is quiet but there**, even with the mob far off; push it fast with the
+    stick: the hum **hums harder and fuller, never higher** (no engine revving). Lift it fast into a tree's leaves or a
+    ceiling with the grips: it **stops there, unhurt**, never inside the block.
 
 ## Never tested anywhere yet
 

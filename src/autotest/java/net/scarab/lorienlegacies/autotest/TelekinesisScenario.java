@@ -24,10 +24,15 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Telekinesis;
 import net.scarab.lorienlegacies.client.telekinesis.ClientTelekinesis;
 import net.scarab.lorienlegacies.client.telekinesis.Haze;
+import net.scarab.lorienlegacies.client.telekinesis.HoldHand;
+import net.scarab.lorienlegacies.client.hand.HandEffects;
+import java.util.function.BiConsumer;
 import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.client.vr.VrPose;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -63,6 +68,11 @@ final class TelekinesisScenario {
     private static double height;
     private static NativeImage withHaze;
     private static NativeImage withoutHaze;
+    private static float most;
+    private static float least;
+    /** The loudest the hum's fuller layer got, and whether the hum's pitch ever left 1. */
+    private static float swellMost;
+    private static boolean pitchMoved;
 
     private TelekinesisScenario() {
     }
@@ -88,14 +98,40 @@ final class TelekinesisScenario {
         return -blocks / (s * s * s * 8.0 * 0.15 * 0.08);
     }
 
-    /** {@code blocks} a tick for {@code ticks} ticks, as a hand on the mouse would. */
+    /** {@code blocks} a tick for {@code ticks} ticks, as a hand on the mouse would (a step's delay of 0 is the next tick). */
     private static void mouse(String name, double blocks, int ticks) {
         for (int k = 0; k < ticks; k++) {
-            step(name + " " + k, 1, mc -> ClientTelekinesis.mouse(dy(mc, blocks)));
+            step(name + " " + k, k == 0 ? 1 : 0, mc -> ClientTelekinesis.mouse(dy(mc, blocks)));
         }
     }
 
     /** Pixels that differ between two frames, between the middle of the view and the hand at the bottom right (above the bars). */
+    /**
+     * {@code ticks} ticks, each noting the most and least the outstretched hand is off its hold place along {@code axis}
+     * (0 aside, to the right +; 1 up; 2 out, away +), after doing {@code each} with the tick's count.
+     */
+    private static void handWatch(String name, int ticks, int axis, BiConsumer<Minecraft, Integer> each) {
+        for (int k = 0; k < ticks; k++) {
+            int tick = k;
+            step(name + " " + k, 0, mc -> {
+                each.accept(mc, tick);
+                hear();
+                float now = HoldHand.offset(1.0F).get(axis);
+                most = tick == 0 ? now : Math.max(most, now);
+                least = tick == 0 ? now : Math.min(least, now);
+            });
+        }
+    }
+
+    /** Notes how the hum sounds this tick. */
+    private static void hear() {
+        float[] hum = ClientTelekinesis.hum();
+        if (hum != null) {
+            swellMost = Math.max(swellMost, hum[1]);
+            pitchMoved |= hum[2] != 1.0F || hum[3] != 1.0F;
+        }
+    }
+
     private static int differing(NativeImage a, NativeImage b) {
         int w = Math.min(a.getWidth(), b.getWidth());
         int h = Math.min(a.getHeight(), b.getHeight());
@@ -131,6 +167,16 @@ final class TelekinesisScenario {
         return mob;
     }
 
+    /** Waits until the client has the pig (a busy machine can hold the server up for seconds: 26 Dec 2026, 2.7 s). */
+    private static void pigSeen(String who) {
+        waitUntil(who + ": the pig on the client", 200, mc -> pig != null && mc.level.getEntity(pig.getId()) != null);
+    }
+
+    /** Waits until the client knows you hold something. */
+    private static void heldSeen(String who) {
+        waitUntil(who + ": held, on the client", 200, mc -> ClientTelekinesis.holding() != null);
+    }
+
     private static void lookAtPig(Minecraft mc, double ahead) {
         mc.player.setYRot(0.0F);
         mc.player.setXRot((float) Math.toDegrees(Math.atan2(1.62 - 0.45, ahead)));
@@ -154,17 +200,18 @@ final class TelekinesisScenario {
                 }
                 level.getServer().setDifficulty(Difficulty.NORMAL, true); // a zombie's blow hurts
                 Legacies.data(player).add(Legacy.TELEKINESIS);
+                // a fresh start whatever ran before: Grab not chosen (choosing toggles it), a full bar
+                Legacies.data(player).setOn(Ability.TELEKINESIS_GRAB, false);
+                Legacies.data(player).setStamina(StaminaRules.MAX);
+                Legacies.data(player).setExhausted(false);
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 15.0F);
             });
         });
-        waitUntil(who + ": Telekinesis on the client", 200, mc -> Legacies.data(mc.player).has(Legacy.TELEKINESIS));
-        step(who + ": choose Grab", 0, mc -> {
-            if (!Legacies.data(mc.player).isOn(Ability.TELEKINESIS_GRAB)) {
-                ClientPlayNetworking.send(new Packets.Choose(Ability.TELEKINESIS_GRAB.id));
-            }
-        });
-        waitUntil(who + ": Grab chosen", 40, mc -> Legacies.data(mc.player).isOn(Ability.TELEKINESIS_GRAB));
+        waitUntil(who + ": Telekinesis on the client, Grab not chosen", 200,
+                mc -> Legacies.data(mc.player).has(Legacy.TELEKINESIS) && !Legacies.data(mc.player).isOn(Ability.TELEKINESIS_GRAB));
+        step(who + ": choose Grab", 0, mc -> ClientPlayNetworking.send(new Packets.Choose(Ability.TELEKINESIS_GRAB.id)));
+        waitUntil(who + ": Grab chosen", 200, mc -> Legacies.data(mc.player).isOn(Ability.TELEKINESIS_GRAB));
     }
 
     static void build() {
@@ -203,7 +250,11 @@ final class TelekinesisScenario {
         });
 
         // --- the grab: at once where it is, a little off the ground
-        step(who + ": a pig", 3, mc -> server(mc, (level, player) -> pig = spawnPig(level, 4.0)));
+        step(who + ": a pig", 3, mc -> {
+            pig = null;
+            server(mc, (level, player) -> pig = spawnPig(level, 4.0));
+        });
+        pigSeen(who);
         step(who + ": aim at it", 3, mc -> {
             lookAtPig(mc, 4.0);
             check("nothing held yet: the mouse is the view's", !ClientTelekinesis.takesMouse());
@@ -211,6 +262,7 @@ final class TelekinesisScenario {
         step(who + ": aimed", 1, mc -> check("the pig is what a grab would take", ClientTelekinesis.aimed(mc) != null
                 && ClientTelekinesis.aimed(mc).getUUID().equals(pig.getUUID())));
         click(who + ": right click");
+        heldSeen(who);
         step(who + ": grabbed", 12, mc -> {
             server(mc, (level, player) -> {
                 Telekinesis.Hold hold = hold(player);
@@ -227,6 +279,11 @@ final class TelekinesisScenario {
             check("on the client it floats between the server's moves", seen != null && seen.isNoGravity());
             check("the mouse's up and down is taken now", ClientTelekinesis.takesMouse());
             check("the haze is drawn (" + Haze.count() + ")", Haze.count() >= 1 && Haze.loaded());
+            check("your hand is out, flat, as at the end of Lumen's throw (" + fmt(HoldHand.reach()) + ")", HoldHand.reach() == 1.0F);
+            check("the haze starts at its palm", HoldHand.palm() != null);
+            float[] hum = ClientTelekinesis.hum();
+            check("it hums", hum != null);
+            check("your own hum is heard however far off it is", hum != null && hum[4] == 1.0F);
             screenshot(mc, "telekinesis_1_grabbed");
         });
         step(who + ": held a second", 20, mc -> server(mc, (level, player) -> {
@@ -234,6 +291,11 @@ final class TelekinesisScenario {
             check("a second's hold cost about " + fmt(StaminaRules.GRAB_PER_TICK * 20) + " (" + fmt(spent) + ")",
                     spent > StaminaRules.GRAB_PER_TICK * 10 && spent < StaminaRules.GRAB_PER_TICK * 40);
             check("still held, still up (" + fmt(pig.getY() - origin.getY()) + ")", hold(player) != null && pig.getY() > origin.getY() + 0.4);
+            float[] hum = ClientTelekinesis.hum();
+            check("held still it hums quietly, one steady note (" + (hum == null ? "none" : fmt(hum[0]) + ", the fuller layer " + fmt(hum[1])) + ")",
+                    hum != null && hum[0] > 0.4F && hum[0] < 0.7F && hum[1] < 0.05F && hum[2] == 1.0F);
+            swellMost = 0.0F;
+            pitchMoved = false;
         }));
         // the haze really bends the picture: frames with it and without it, compared where it runs (hand to pig), once the view has settled on it
         step(who + ": the haze in the picture", 0, mc -> {
@@ -264,14 +326,36 @@ final class TelekinesisScenario {
 
         // --- mouse forward pushes it away, back pulls it in
         mouse(who + ": push", 0.4, 10);
-        step(who + ": pushed", 10, mc -> {
+        handWatch(who + ": pushing", 10, 2, (mc, k) -> {
+            if (k == 0) {
+                screenshot(mc, "telekinesis_3_pushed");
+            }
+        });
+        step(who + ": pushed", 0, mc -> {
             server(mc, (level, player) -> check("the mouse forward pushed it away (" + fmt(distance(player, pig)) + ")",
                     Math.abs(distance(player, pig) - 8.0) < 0.5));
-            screenshot(mc, "telekinesis_3_pushed");
+            check("pushing it away, your hand went out after it (" + fmt(most) + ")", most > 0.03F);
+            check("moving it faster, it hummed harder: the fuller layer swelled in (" + fmt(swellMost) + ")", swellMost > 0.05F);
+            check("and its pitch never rose (no revving)", !pitchMoved);
         });
         mouse(who + ": pull", -0.4, 5);
-        step(who + ": pulled", 10, mc -> server(mc, (level, player) -> check("the mouse back pulled it in (" + fmt(distance(player, pig)) + ")",
-                Math.abs(distance(player, pig) - 6.0) < 0.5)));
+        handWatch(who + ": pulling", 10, 2, (mc, k) -> {
+        });
+        step(who + ": pulled", 0, mc -> {
+            server(mc, (level, player) -> check("the mouse back pulled it in (" + fmt(distance(player, pig)) + ")",
+                    Math.abs(distance(player, pig) - 6.0) < 0.5));
+            check("pulling it in, your hand came back (" + fmt(least) + ")", least < -0.02F);
+        });
+
+        // --- turned left it swings round to the left, and the hand leads it there; then back
+        handWatch(who + ": turn left", 10, 0, (mc, k) -> mc.player.setYRot(-5.0F * Math.min(k + 1, 6)));
+        step(who + ": turned left", 0, mc -> check("swinging it left, your hand went left (" + fmt(least) + ")", least < -0.02F));
+        for (int k = 1; k <= 6; k++) {
+            float yaw = -30.0F + 5.0F * k;
+            step(who + ": turn back " + k, 0, mc -> mc.player.setYRot(yaw));
+        }
+        step(who + ": turned back", 15, mc -> {
+        });
 
         // --- the scroll wheel lifts it, and the hotbar stays
         step(who + ": scroll up", 0, mc -> {
@@ -281,9 +365,12 @@ final class TelekinesisScenario {
             mc.player.getInventory().swapPaint(1.0);
             check("the scroll wheel did not change the hotbar slot", mc.player.getInventory().selected == slot);
         });
-        step(who + ": lifted", 12, mc -> {
+        handWatch(who + ": lifting", 12, 1, (mc, k) -> {
+        });
+        step(who + ": lifted", 0, mc -> {
             server(mc, (level, player) -> check("two notches lifted it a block (" + fmt(pig.getY() - height) + ")",
                     Math.abs(pig.getY() - height - 2 * Telekinesis.LIFT_STEP) < 0.15));
+            check("lifting it, your hand rose (" + fmt(most) + ")", most > 0.01F);
             screenshot(mc, "telekinesis_4_lifted");
         });
         step(who + ": scroll down", 0, mc -> {
@@ -314,15 +401,21 @@ final class TelekinesisScenario {
             check("the mouse is the view's again", !ClientTelekinesis.takesMouse());
         });
         step(who + ": fallen", 20, mc -> server(mc, (level, player) -> {
+            check("your hand is back in its place (" + fmt(HoldHand.reach()) + ")", HoldHand.reach() == 0.0F && HoldHand.palm() == null);
             check("it fell to the ground (" + fmt(pig.getY() - origin.getY()) + ")", pig.onGround() && pig.getY() < origin.getY() + 0.1);
             check("and has its gravity (never taken)", !pig.isNoGravity());
             pig.discard();
         }));
 
         // --- a hard push into the wall: dead at once
-        step(who + ": another pig", 3, mc -> server(mc, (level, player) -> pig = spawnPig(level, 4.0)));
+        step(who + ": another pig", 3, mc -> {
+            pig = null;
+            server(mc, (level, player) -> pig = spawnPig(level, 4.0));
+        });
+        pigSeen(who);
         step(who + ": aim at it", 3, mc -> lookAtPig(mc, 4.0));
         click(who + ": grab it");
+        heldSeen(who);
         step(who + ": held", 10, mc -> server(mc, (level, player) -> check("the second pig is held", hold(player) != null && hold(player).entity() == pig)));
         mouse(who + ": hard push", 6.0, 4);
         step(who + ": slammed", 6, mc -> {
@@ -428,6 +521,91 @@ final class TelekinesisScenario {
         });
     }
 
+    /** Never in a block, never hurt for being lifted: the pig against the tree's canopy and trunk, unhurt, not inside. */
+    private static void notInTheTree(ServerLevel level, String when) {
+        check(when + ": not inside any block", level.noCollision(pig, pig.getBoundingBox().deflate(1.0E-4)));
+        check(when + ": not suffocating", !pig.isInWall());
+        check(when + ": unhurt (" + fmt(pig.getHealth()) + ")", pig.getHealth() == pig.getMaxHealth());
+    }
+
+    /**
+     * "telekinesistree" (the user, 26 Dec 2026: a mob lifted up under a tree "should stop and push against the tree and
+     * just stop there ... It shouldn't go into the tree and suffocate and die"): a pig held under a canopy of a log and
+     * leaves, lifted hard into it, kept pressing, then swung round into the trunk.
+     */
+    static void buildTree() {
+        String who = "telekinesistree";
+        setUp(who);
+        step(who + ": a tree and a pig", 3, mc -> {
+            pig = null;
+            server(mc, (level, player) -> {
+            BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = 3; dz <= 5; dz++) {
+                    level.setBlock(origin.offset(dx, 3, dz), leaves, 2);
+                }
+            }
+            level.setBlock(origin.offset(0, 3, 4), Blocks.OAK_LOG.defaultBlockState(), 2); // right above the pig
+            for (int dy = 0; dy <= 3; dy++) {
+                level.setBlock(origin.offset(2, dy, 4), Blocks.OAK_LOG.defaultBlockState(), 2); // the trunk, off to the left
+            }
+            pig = spawnPig(level, 4.0);
+            });
+        });
+        pigSeen(who);
+        step(who + ": aim at it", 3, mc -> lookAtPig(mc, 4.0));
+        click(who + ": grab it");
+        heldSeen(who);
+        step(who + ": held", 10, mc -> server(mc, (level, player) -> check("the pig is held", hold(player) != null && hold(player).entity() == pig)));
+        step(who + ": scroll hard up", 0, mc -> {
+            for (int k = 0; k < 12; k++) {
+                mc.player.getInventory().swapPaint(1.0);
+            }
+        });
+        step(who + ": against the canopy", 15, mc -> {
+            server(mc, (level, player) -> {
+                check("it stopped against the log above (its top " + fmt(pig.getBoundingBox().maxY - origin.getY()) + ", the log at 3)",
+                        Math.abs(pig.getBoundingBox().maxY - origin.getY() - 3.0) < 0.05);
+                notInTheTree(level, "lifted hard into the tree");
+                check("still held", hold(player) != null);
+            });
+            screenshot(mc, "telekinesis_tree_1_against");
+        });
+        step(who + ": keep scrolling up", 0, mc -> {
+            for (int k = 0; k < 12; k++) {
+                mc.player.getInventory().swapPaint(1.0);
+            }
+        });
+        step(who + ": pressing a while", 40, mc -> server(mc, (level, player) -> {
+            check("it goes no higher (its top " + fmt(pig.getBoundingBox().maxY - origin.getY()) + ")",
+                    Math.abs(pig.getBoundingBox().maxY - origin.getY() - 3.0) < 0.05);
+            notInTheTree(level, "pressed up into it for two seconds");
+        }));
+        // turn left slowly: it swings round into the trunk and stops there
+        for (int k = 1; k <= 20; k++) {
+            float yaw = -2.0F * k;
+            step(who + ": turn " + k, 1, mc -> mc.player.setYRot(yaw));
+        }
+        step(who + ": against the trunk", 10, mc -> {
+            server(mc, (level, player) -> {
+                check("it stopped against the trunk (its side " + fmt(pig.getBoundingBox().maxX - origin.getX()) + ", the trunk at 2)",
+                        pig.getBoundingBox().maxX <= origin.getX() + 2.0 + 1.0E-3 && pig.getBoundingBox().maxX > origin.getX() + 1.9);
+                notInTheTree(level, "swung into the trunk");
+                pig.setNoAi(false); // free to fall
+            });
+            screenshot(mc, "telekinesis_tree_2_trunk");
+        });
+        click(who + ": let go");
+        step(who + ": fallen", 25, mc -> {
+            mc.player.setYRot(0.0F);
+            server(mc, (level, player) -> {
+                check("let go, it fell (" + fmt(pig.getY() - origin.getY()) + " up)", hold(player) == null && pig.getY() < origin.getY() + 0.1);
+                notInTheTree(level, "fallen");
+                pig.discard();
+            });
+        });
+    }
+
     static void buildVr() {
         String who = "telekinesisvr";
         setUp(who);
@@ -441,6 +619,7 @@ final class TelekinesisScenario {
             VrPose hand = Vr.hand(InteractionHand.MAIN_HAND);
             check("the controller is known", hand != null);
             Vec3 at = hand.position().add(new Vec3(hand.forward()).scale(4.0));
+            pig = null;
             server(mc, (level, player) -> {
                 pig = EntityType.PIG.create(level);
                 pig.setNoAi(true);
@@ -448,12 +627,15 @@ final class TelekinesisScenario {
                 level.addFreshEntity(pig);
             });
         });
+        pigSeen(who);
         step(who + ": aimed", 3, mc -> check("the pig along the controller is what a grab would take",
                 ClientTelekinesis.aimed(mc) != null && ClientTelekinesis.aimed(mc).getUUID().equals(pig.getUUID())));
         click(who + ": the trigger");
+        heldSeen(who);
         step(who + ": grabbed", 12, mc -> {
             server(mc, (level, player) -> check("the pig is held", hold(player) != null && hold(player).entity() == pig));
             check("in VR the mouse is never taken (the hand turns you)", !ClientTelekinesis.takesMouse());
+            check("in VR your hand is your own: nothing moves it or hides what it holds", !HandEffects.bareInVr(mc.player, InteractionHand.MAIN_HAND));
             check("the haze is drawn (" + Haze.count() + ")", Haze.count() >= 1 && Haze.loaded());
             VrScenario.eyeShot(mc, "telekinesis_vr_1_grabbed");
         });

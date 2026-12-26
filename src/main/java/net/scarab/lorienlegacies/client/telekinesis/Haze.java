@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Telekinesis's heat haze (piece 23): between the holder's hand and what they hold the air shimmers as over hot ground,
+ * Telekinesis's heat haze (piece 23): between the holder's palm and what they hold the air shimmers as over hot ground,
  * flowing from the hand to it, with a faint shimmer round the held thing; Deflect's stopped hit is a ripple. Real
  * refraction, not a picture: after the world is drawn (WorldRenderEvents.LAST, in VR once per eye) the finished view is
  * copied, and the haze reads that copy a little off its own place (shaders/core/haze). Subtle: a few pixels at most,
@@ -174,10 +174,12 @@ public final class Haze {
         float fast = Mth.clamp((float) moved.length() / 1.5F, 0.0F, 1.0F);
         float alpha = strength * (0.55F + 0.45F * fast);
         Vec3 hand = ClientTelekinesis.hand(holder, partial);
-        Vec3 centre = held.getPosition(partial).add(0.0, held.getBbHeight() / 2.0, 0.0);
+        Vec3 centre = ClientTelekinesis.centre(held, partial);
         float size = Math.min(Math.max(held.getBbWidth(), held.getBbHeight()), 6.0F);
-        beam(out, pose, cam, hand, centre, 0.07F, 0.22F + 0.3F * Math.min(held.getBbWidth(), 2.5F), alpha);
-        disk(out, pose, cam, centre, 0.45F + 0.65F * size, alpha * 0.8F, false, 0.0F);
+        // wide (the user, 26 Dec 2026: "Make the heat haze area bigger"): from the size of a hand at the palm to a little
+        // more than the held thing, and round it a shimmer half as big again as it
+        beam(out, pose, cam, hand, centre, 0.16F, 0.45F + 0.5F * Math.min(held.getBbWidth(), 2.5F), alpha);
+        disk(out, pose, cam, centre, 0.8F + 0.9F * size, alpha * 0.8F, false, 0.0F);
     }
 
     /**

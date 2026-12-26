@@ -2074,18 +2074,39 @@ Deflect is a guard of its own in Telekinesis, with no Skin and no Strength.)
 - **Impact:** it moves with collisions (it never goes through blocks). When it is pushed into a block faster than
   0.2 blocks a tick, it takes damage by how fast: (speed - 0.2) x 13, so a hard push (2.5) does 30 and kills a zombie
   at once, a slow one (0.4) about 2.6. Credited to you ("experienced kinetic energy whilst trying to escape you").
-  It then rests against the block and is not hurt again until pushed again.
-- **Stamina, made to last:** 0.02 a tick for anything but three, about 4 minutes on a full bar. The Wither, the
-  Warden and the Ender Dragon cost more, by their size: (2 + 1.5 x the square root of width x height) times as much,
-  so the Warden 4.4x (about 57 s), the Wither 4.7x (about 53 s), the Ender Dragon 19x (about 13 s). Out of stamina,
-  it drops.
+  It then rests against the block and is not hurt again until pushed again. The speed counted is how fast it was
+  really going into the block, along the way the block stopped it (sliding along a wall is no hit; pressed still
+  against a block and pushed on, it is not hurt). Blocked, it stops there: pushing, lifting or turning on does not
+  drag it round the block or store up a fling for when it comes free; turn or pull back to bring it away. Lifted or lowered into a block (the
+  scroll wheel, the grips) it is never hurt: it stops and presses there (the user, 26 Dec 2026, after the first build
+  killed a mob lifted up into a tree: "it should stop and push against the tree and just stop there and don't go up
+  more. It shouldn't go into the tree and suffocate and die"). And it is never left inside a block: a move that would
+  end inside one is not made.
+- **Stamina:** 0.04 a tick for anything but three, about 2 minutes on a full bar (the user, 26 Dec 2026: "make the
+  stamina use more expensive ... you said it's 4 minutes, and I mean make it 2 minutes"; it was 0.02, 4 minutes). The
+  Wither, the Warden and the Ender Dragon cost more, by their size: (2 + 1.5 x the square root of width x height)
+  times as much, so the Warden 4.4x (about 28 s), the Wither 4.7x (about 27 s), the Ender Dragon 19x (about 7 s).
+  Out of stamina, it drops.
+- **Your hand** (the user, 26 Dec 2026: "you extend your hand and you make your hand flat, straight, forward way. Like
+  when you throw a Lumen fireball ... and actually make it so that your hand moves in the direction you move it"):
+  while you hold something your main arm is out, the hand almost flat, as at the end of Lumen's throw, reaching out in
+  a few ticks as you grab and coming back as you let go. It leads the way the held thing goes: further out as you push
+  it away, back as you pull it in, up and down as you lift and lower it (tipping with it), aside as you swing it
+  round; by how fast it goes, never more than a hand's width or so. The haze starts at its palm. In third person, and
+  for other players, the arm points at what is held, following it. In VR the hand is your own: nothing moves it or
+  hides what it holds, and the haze starts at your controller.
 - **The heat haze:** between your hand and what you hold the air shimmers as over hot ground, the view behind it
   bent a little (a real refraction of what is behind, not a drawn picture), flowing from your hand to it, with a
-  faint shimmer round the held thing itself. Subtle; a little stronger while it moves fast. Everyone sees anyone's. No
+  faint shimmer round the held thing itself. Subtle; a little stronger while it moves fast. Wide (the user, 26 Dec
+  2026: "Make the heat haze area bigger"): about a hand's width at your palm, widening to a little more than the held
+  thing, and the shimmer round it half as big again as the held thing (it was about half as wide). Everyone sees anyone's. No
   particles (the user, 26 Dec 2026: "the area between you and the target should distort your vision, what you see
   behind it ... Maybe then no particles is even needed"). The tutorial's hologram, which has no haze, shows the force
   with a few faint sparkles ("If sparkles are needed for visibility during tutorial, it is fine").
-- **The hum:** a low, living hum while you hold something, rising in pitch and loudness as it moves faster; a hum
+- **The hum:** a low, living hum while you hold something, subtle but hearable (the user, 26 Dec 2026), and your own
+  is heard however far off the held thing is (still from where it is). Moved faster it never rises in pitch (the
+  user, 26 Dec 2026: rising, it sounded "like a motorbike revving"; it should sound "like humming when you move
+  something faster"): the same note hums harder, a fuller layer of it swelling in under it, a little louder; a hum
   swelling up as you grab, falling away as you let go, a pulse as you raise Deflect and a deep thump with a ring when
   it stops a hit; a heavy thud when a held thing slams into a block. All made from scratch (tools/gen_sounds.py).
 - **Nothing is left behind:** nothing about a hold is saved on the held thing (no gravity flag is changed: the held

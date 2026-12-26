@@ -81,10 +81,10 @@ public final class StaminaRules {
 
     // ---------------------------------------------------------------- telekinesis
     /**
-     * Telekinesis's Grab (piece 23), held: made to last, about 4 minutes on a full bar. The Wither, the Warden and the
-     * Ender Dragon cost more by their size (Telekinesis.cost).
+     * Telekinesis's Grab (piece 23), held: about 2 minutes on a full bar (the user, 26 Dec 2026; it was 4). The Wither,
+     * the Warden and the Ender Dragon cost more by their size (Telekinesis.cost).
      */
-    public static final float GRAB_PER_TICK = 0.02F;
+    public static final float GRAB_PER_TICK = 0.04F;
     /** Raising Deflect's guard (piece 23); what it stops costs nothing. */
     public static final float DEFLECT = 4.0F;
 }

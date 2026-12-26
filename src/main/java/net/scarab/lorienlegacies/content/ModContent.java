@@ -109,6 +109,8 @@ public final class ModContent {
     public static final SoundEvent GLACEN_IMPALE = sound("glacen.impale");
     /** Telekinesis (piece 23) holding something: a low, living hum, looped on the client (ClientTelekinesis). */
     public static final SoundEvent TELEKINESIS_HUM = sound("telekinesis.hum");
+    /** The same note hummed harder, fuller, looped under the hum and louder the faster the held thing moves. */
+    public static final SoundEvent TELEKINESIS_HUM_SWELL = sound("telekinesis.hum_swell");
     /** The hum swelling up as something is grabbed. */
     public static final SoundEvent TELEKINESIS_GRAB = sound("telekinesis.grab");
     /** The hum falling away as it is let go. */

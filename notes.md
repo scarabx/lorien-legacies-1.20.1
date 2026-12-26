@@ -210,6 +210,17 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **A Telekinesis right click cancels the game's own** (`MinecraftMixin` on `startUseItem`): vanilla's use runs in
   `handleKeybinds`, before `ClientInput`'s end-of-tick, so without it a grabbed villager would also open its trades.
   Only when Telekinesis takes the click: at nothing grabbable the right click stays the game's (eating, placing).
+- **A slam is hurt by last tick's real speed, not by this tick's push** (`Hold.lastMoved`): a thing pressed still
+  against a block and pushed on (or turned on) has a big step every tick and no real speed; hurting by the step hurt
+  it every tick for nothing. And a blocked thing's wanted place is reset to where it is (distance, height and
+  bearing), or the push stored up flings it when it comes free. `move()` never ends inside a block, but a thing
+  already overlapping one can be moved on through, so `carry` undoes any move that ends inside a block.
+- **The hum keeps its pitch at 1**: a pitch rising with speed sounded like a motorbike revving (the user, 26 Dec
+  2026). Speed is a second loop of the same note, fuller (`telekinesis.hum_swell`), faded in under it; the two loops
+  are the same note at pitch 1, so they never beat against each other. Your own hold's hum has no distance fade
+  (`Attenuation.NONE`, still placed at the held thing): at 16+ blocks a faded hum was silent.
+- **Test steps with a delay of 1 run every second tick** (the delay is the ticks skipped): the test's "0.4 a tick"
+  mouse push was really 0.2, too slow to hurt. A step a tick is a delay of 0.
 
 ## Stamina settings and overexertion (piece 8) - `stamina/Stamina`, `stamina/StaminaSettings`
 

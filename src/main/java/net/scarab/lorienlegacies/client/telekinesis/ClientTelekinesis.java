@@ -23,6 +23,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Targeting;
 import net.scarab.lorienlegacies.ability.Telekinesis;
+import net.scarab.lorienlegacies.client.fire.HandFire;
+import net.scarab.lorienlegacies.client.hand.HandEffects;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.client.vr.VrPose;
@@ -33,13 +35,15 @@ import net.scarab.lorienlegacies.network.Packets;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Telekinesis on the client (piece 23): who holds what (Packets.Hold, for every player in view), your own right click,
  * the mouse's push and pull and the scroll wheel's lift (Packets.Steer), your view following what you hold, and the
- * hum. The haze is {@link Haze}.
+ * hum. The haze is {@link Haze}, the outstretched hand {@link HoldHand}.
  * <p>
  * Flat: mouse forward pushes it away, back pulls it in (MouseHandlerMixin takes the mouse's up and down while you hold
  * something; left and right still turn you); the scroll wheel lifts and lowers it (InventoryMixin: the wheel changes no
@@ -61,7 +65,9 @@ public final class ClientTelekinesis {
     private static final Int2IntOpenHashMap HOLDING = new Int2IntOpenHashMap();
     /** When each held thing was grabbed (client ticks), for the haze to fade in. */
     private static final Int2LongOpenHashMap SINCE = new Int2LongOpenHashMap();
-    private static final Map<Integer, Hum> HUMS = new HashMap<>();
+    /** Each held thing's hum, by its id; and every hum still sounding, those fading out after a let-go too. */
+    private static final Map<Integer, Hums> HUMS = new HashMap<>();
+    private static final List<Hums> SOUNDING = new ArrayList<>();
 
     private static double push;
     private static double lift;
@@ -78,6 +84,7 @@ public final class ClientTelekinesis {
         ClientPlayNetworking.registerGlobalReceiver(Packets.Deflected.TYPE, (packet, player, sender) ->
                 Haze.ripple(new Vec3(packet.x(), packet.y(), packet.z())));
         CoreShaderRegistrationCallback.EVENT.register(Haze::registerShader);
+        HandEffects.register(new HoldHand());
         ClientTickEvents.END_CLIENT_TICK.register(ClientTelekinesis::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
     }
@@ -86,9 +93,11 @@ public final class ClientTelekinesis {
         HELD.clear();
         HOLDING.clear();
         SINCE.clear();
-        HUMS.values().forEach(Hum::end);
+        SOUNDING.forEach(Hums::silence);
+        SOUNDING.clear();
         HUMS.clear();
         Haze.clear();
+        HoldHand.clear();
         push = 0.0;
         lift = 0.0;
     }
@@ -109,9 +118,12 @@ public final class ClientTelekinesis {
         SINCE.put(entity, ticks);
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getEntity(entity) != null) {
-            Hum hum = new Hum(entity);
-            HUMS.put(entity, hum);
-            mc.getSoundManager().play(hum);
+            boolean own = mc.player != null && holder == mc.player.getId();
+            Hums hums = new Hums(entity, own);
+            HUMS.put(entity, hums);
+            SOUNDING.add(hums);
+            mc.getSoundManager().play(hums.note);
+            mc.getSoundManager().play(hums.swell);
         }
     }
 
@@ -119,9 +131,9 @@ public final class ClientTelekinesis {
     private static void let(int entity) {
         HELD.remove(entity);
         SINCE.remove(entity);
-        Hum hum = HUMS.remove(entity);
-        if (hum != null) {
-            hum.end();
+        Hums hums = HUMS.remove(entity);
+        if (hums != null) {
+            hums.end();
         }
         Minecraft mc = Minecraft.getInstance();
         Entity gone = mc.level == null ? null : mc.level.getEntity(entity);
@@ -151,15 +163,35 @@ public final class ClientTelekinesis {
     @Nullable
     public static Entity holding() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || !HOLDING.containsKey(mc.player.getId())) {
+        return mc.player == null ? null : heldBy(mc.player);
+    }
+
+    /** What {@code holder} holds, if anything. */
+    @Nullable
+    static Entity heldBy(Entity holder) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !HOLDING.containsKey(holder.getId())) {
             return null;
         }
-        return mc.level.getEntity(HOLDING.get(mc.player.getId()));
+        return mc.level.getEntity(HOLDING.get(holder.getId()));
+    }
+
+    /** The middle of {@code entity}, where the haze and the arm go to. */
+    static Vec3 centre(Entity entity, float partial) {
+        return entity.getPosition(partial).add(0.0, entity.getBbHeight() / 2.0, 0.0);
+    }
+
+    /** The shoulder of the arm {@code holder} uses, on their model. */
+    static Vec3 shoulder(Entity holder, float partial) {
+        boolean right = !(holder instanceof Player player) || player.getMainArm() == HumanoidArm.RIGHT;
+        float yaw = (holder instanceof Player player ? Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot) : holder.getViewYRot(partial)) * Mth.DEG_TO_RAD;
+        double side = right ? 0.3 : -0.3;
+        return holder.getPosition(partial).add(-Mth.cos(yaw) * side, holder.getBbHeight() * 0.72, -Mth.sin(yaw) * side);
     }
 
     /**
-     * Where the holder's power comes from: in VR your controller; flat in first person your hand at the bottom of the
-     * view; anyone else (and you in third person) the hand of the arm they use, in front of the shoulder.
+     * Where the holder's power comes from: in VR your controller; flat in first person the palm of your outstretched
+     * hand (HoldHand); anyone else (and you in third person) the hand of the arm they point at what they hold.
      */
     static Vec3 hand(Entity holder, float partial) {
         Minecraft mc = Minecraft.getInstance();
@@ -170,6 +202,10 @@ public final class ClientTelekinesis {
                 return pose.position();
             }
             if (mc.options.getCameraType().isFirstPerson()) {
+                Vector3f palm = HoldHand.palm();
+                if (palm != null) {
+                    return HandFire.toWorld(mc, palm);
+                }
                 Camera camera = mc.gameRenderer.getMainCamera();
                 Vector3f look = camera.getLookVector();
                 Vector3f up = camera.getUpVector();
@@ -179,11 +215,11 @@ public final class ClientTelekinesis {
                         look.z * 0.55F - up.z * 0.28F + left.z * side);
             }
         }
+        Vec3 shoulder = shoulder(holder, partial);
+        Entity held = heldBy(holder);
         float yaw = (holder instanceof Player player ? Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot) : holder.getViewYRot(partial)) * Mth.DEG_TO_RAD;
-        double side = right ? 0.35 : -0.35;
-        Vec3 base = holder.getPosition(partial);
-        double forward = 0.45;
-        return base.add(-Mth.sin(yaw) * forward - Mth.cos(yaw) * side, holder.getBbHeight() * 0.7, Mth.cos(yaw) * forward - Mth.sin(yaw) * side);
+        Vec3 to = held != null ? centre(held, partial).subtract(shoulder) : new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
+        return to.lengthSqr() < 1.0E-6 ? shoulder : shoulder.add(to.normalize().scale(HoldHand.ARM));
     }
 
     // ================================================================== your right click
@@ -252,6 +288,20 @@ public final class ClientTelekinesis {
 
     // ================================================================== steering
 
+    /**
+     * For the autotest: how what you hold hums, {the steady note's loudness, the fuller layer's, the note's pitch, the
+     * layer's, 1 if heard however far off}; null when you hold nothing.
+     */
+    @Nullable
+    public static float[] hum() {
+        Entity held = holding();
+        Hums hums = held == null ? null : HUMS.get(held.getId());
+        if (hums == null) {
+            return null;
+        }
+        return new float[]{hums.loudness(false), hums.loudness(true), Hums.PITCH, Hums.PITCH, hums.own ? 1.0F : 0.0F};
+    }
+
     /** You hold something and play flat: the mouse's up and down is the push and pull, not your view. */
     public static boolean takesMouse() {
         Minecraft mc = Minecraft.getInstance();
@@ -288,8 +338,7 @@ public final class ClientTelekinesis {
         }
         float partial = mc.getFrameTime();
         Vec3 eye = mc.player.getEyePosition(partial);
-        Vec3 centre = held.getPosition(partial).add(0.0, held.getBbHeight() / 2.0, 0.0);
-        Vec3 to = centre.subtract(eye);
+        Vec3 to = centre(held, partial).subtract(eye);
         float pitch = (float) (-Mth.atan2(to.y, Math.max(0.5, to.horizontalDistance())) * Mth.RAD_TO_DEG);
         float k = (float) (1.0 - Math.exp(-FOLLOW_RATE * seconds));
         float turn = (pitch - mc.player.getXRot()) * k;
@@ -302,6 +351,8 @@ public final class ClientTelekinesis {
             level = mc.level;
             clear();
         }
+        HoldHand.tick(mc);
+        SOUNDING.removeIf(Hums::tick);
         if (holding() == null) {
             push = 0.0;
             lift = 0.0;
@@ -323,24 +374,87 @@ public final class ClientTelekinesis {
 
     // ================================================================== the hum
 
-    /** The hum while something is held, at it: higher and louder the faster it moves. */
-    private static final class Hum extends AbstractTickableSoundInstance {
-        private final int entity;
-        private float fade = 0.2F;
-        private boolean ending;
-        private float speed;
+    /**
+     * The hum of one hold, at the held thing: one steady note, quiet but there (the user, 26 Dec 2026: "subtle but
+     * hearable"). Moved faster it never rises in pitch (that sounded like "a motorbike revving"): it hums harder, a fuller
+     * layer of the same note (telekinesis.hum_swell) swelling in under it, and a little louder, rising and settling
+     * gently. Your own hold is heard however far off the held thing is (it does not fade with distance, though it still
+     * comes from where the thing is); anyone else's fades as sounds do.
+     * <p>
+     * Kept here, ticked with the client, and only read by its two loops: the sound engine ticks a sound only while it
+     * plays it.
+     */
+    private static final class Hums {
+        /** The steady note's loudness, and how much louder it is at full speed; the fuller layer's at full speed. */
+        private static final float NOTE = 0.5F;
+        private static final float NOTE_FAST = 0.15F;
+        private static final float SWELL = 0.85F;
+        /** Both loops, always: the same note. */
+        static final float PITCH = 1.0F;
+        /** Blocks a tick at which it hums hardest. */
+        private static final float FULL_SPEED = 1.2F;
+        /** Each tick the hum takes up this share of how fast the held thing moves now: gentle, no throttle blips. */
+        private static final float FOLLOW = 0.2F;
 
-        Hum(int entity) {
-            super(ModContent.TELEKINESIS_HUM, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+        final int entity;
+        final boolean own;
+        final Hum note;
+        final Hum swell;
+        /** How far it has faded in (to 1), or out (to 0) once let go. */
+        float fade = 0.2F;
+        boolean ending;
+        float speed;
+
+        Hums(int entity, boolean own) {
             this.entity = entity;
-            this.looping = true;
-            this.delay = 0;
-            this.volume = 0.0F;
-            place();
+            this.own = own;
+            this.note = new Hum(this, false);
+            this.swell = new Hum(this, true);
         }
 
         void end() {
             ending = true;
+        }
+
+        /** Gone at once (the level changed). */
+        void silence() {
+            fade = 0.0F;
+        }
+
+        /** Every client tick: fades in or out and follows the held thing's speed. True once it has faded out. */
+        boolean tick() {
+            Minecraft mc = Minecraft.getInstance();
+            Entity held = mc.level == null ? null : mc.level.getEntity(entity);
+            fade = ending || held == null ? fade - 0.2F : Math.min(1.0F, fade + 0.25F);
+            if (held != null) {
+                Vec3 moved = held.position().subtract(held.xo, held.yo, held.zo);
+                speed += ((float) moved.length() - speed) * FOLLOW;
+            }
+            return fade <= 0.0F;
+        }
+
+        /** How loud the steady note is now, or with {@code swell} the fuller layer. */
+        float loudness(boolean swell) {
+            float fast = Mth.clamp(speed / FULL_SPEED, 0.0F, 1.0F);
+            float loud = swell ? SWELL * fast * fast * (3.0F - 2.0F * fast) : NOTE + NOTE_FAST * fast;
+            return loud * Math.max(fade, 0.0F);
+        }
+    }
+
+    /** One loop of a hum: it sounds where the held thing is, as loud as its {@link Hums} says. */
+    private static final class Hum extends AbstractTickableSoundInstance {
+        private final Hums hums;
+        private final boolean swell;
+
+        Hum(Hums hums, boolean swell) {
+            super(swell ? ModContent.TELEKINESIS_HUM_SWELL : ModContent.TELEKINESIS_HUM, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+            this.hums = hums;
+            this.swell = swell;
+            this.looping = true;
+            this.delay = 0;
+            this.attenuation = hums.own ? SoundInstance.Attenuation.NONE : SoundInstance.Attenuation.LINEAR;
+            this.pitch = Hums.PITCH;
+            place();
         }
 
         @Override
@@ -350,31 +464,22 @@ public final class ClientTelekinesis {
 
         @Override
         public void tick() {
-            Minecraft mc = Minecraft.getInstance();
-            Entity held = mc.level == null ? null : mc.level.getEntity(entity);
-            fade = ending || held == null ? fade - 0.2F : Math.min(1.0F, fade + 0.25F);
-            if (fade <= 0.0F) {
+            if (hums.fade <= 0.0F) {
                 stop();
                 return;
-            }
-            if (held != null) {
-                Vec3 moved = held.position().subtract(held.xo, held.yo, held.zo);
-                speed += ((float) moved.length() - speed) * 0.4F;
             }
             place();
         }
 
         private void place() {
             Minecraft mc = Minecraft.getInstance();
-            Entity held = mc.level == null ? null : mc.level.getEntity(entity);
+            Entity held = mc.level == null ? null : mc.level.getEntity(hums.entity);
             if (held != null) {
                 x = held.getX();
                 y = held.getY() + held.getBbHeight() / 2.0;
                 z = held.getZ();
             }
-            float fast = Mth.clamp(speed / 1.5F, 0.0F, 1.0F);
-            volume = (0.75F + 0.5F * fast) * Math.max(fade, 0.0F);
-            pitch = 0.9F + 0.45F * fast;
+            volume = hums.loudness(swell);
         }
     }
 }

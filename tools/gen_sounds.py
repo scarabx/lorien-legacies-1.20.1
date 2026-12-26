@@ -716,6 +716,27 @@ def tk_hum():
     return norm(mix(n, (norm(hum), 1.0, 0), (norm(rush), 0.22, 0)))
 
 
+def tk_hum_swell():
+    """Telekinesis moving something fast: the same note hummed harder, fuller (its overtones stronger), with more air in
+    it. Looped under the hum, louder the faster the held thing moves, never higher (rising in pitch it sounded like a
+    motorbike revving: the user, 26 Dec 2026). Every tone fits the 3 s loop a whole number of times, as the hum's do."""
+    rnd = random.Random(307)
+    seconds = 3.0
+    n = samples(seconds)
+    full = [(1, 0.55), (2, 1.0), (3, 0.7), (4, 0.42), (5, 0.25), (6, 0.15), (8, 0.06)]
+    note = tone(n, lambda t: 1.0, 82.0, full, 0.7)
+    twin = tone(n, lambda t: 1.0, 82.0 + 2 / 3, full, 2.1)
+    breath = env(n, lambda t: 0.9 + 0.1 * math.sin(2 * math.pi * t / seconds))
+
+    def air(sec):
+        m = samples(sec)
+        return mul(band(noise(m, rnd), 900, 0.6), wobble(m, 2, rnd, 0.4))
+
+    rush = loop(air, seconds, 0.5)
+    hum = [(a + 0.5 * b) * e for a, b, e in zip(note, twin, breath)]
+    return norm(mix(n, (norm(hum), 1.0, 0), (norm(rush), 0.3, 0)))
+
+
 def tk_grab():
     """Something is grabbed: the hum swells up into being, rising to its note, with a soft rush of air."""
     rnd = random.Random(302)
@@ -800,6 +821,7 @@ SOUNDS = {
     "glacen/erupt": erupt,
     "glacen/impale": impale,
     "telekinesis/hum": tk_hum,
+    "telekinesis/hum_swell": tk_hum_swell,
     "telekinesis/grab": tk_grab,
     "telekinesis/release": tk_release,
     "telekinesis/guard": tk_guard,
