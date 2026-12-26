@@ -328,11 +328,17 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_26_09_56 - changes in 6af276d..4811dbc
+26_12_26_10_13 - changes in 4811dbc..5c2244a
 
-- The "You felt a surge of power... but nothing happened." chat message is gone (the user, 26 Dec 2026). It was left only for a plain close call: one that fits no danger, or at the cap no danger for Ximic, and could give nothing. Now such a close call says nothing. A close call that tries for a legacy still shows that legacy stirring in front of your eyes, and a new legacy still says "You have been bestowed upon the X legacy."
-- The test "bestowal" checks that nothing reaches the chat for a close call that gave nothing. Its hurts now switch off the game's 3 seconds of protection after joining: run on its own, the test began inside them and its first close calls did no damage.
-- REBORN_PLAN.md: pieces 12 and 16 record the removal.
+- Cryokinesis's ice (the user, 26 Dec 2026): a mob in ice stays in it until it is broken or dies; it never thaws on its own. The cold hurts it 1 a second until it dies; dead, it stays as it is while the ice cracks for about a second, then the ice breaks off into falling chunks and the body falls over and goes, its loot dropping then (raw). Dead of anything else in the ice, the ice breaks off at once. Players are unchanged (10 seconds, then they thaw free).
+- The frost hand's hit on a mob in ice cracks the ice and shatters it with the mob 6 ticks later. In those ticks the right click of a left and right click together impales it instead: before, the left click of the pair shattered the mob at once and the spikes found nothing. Other hits (a sword, an arrow, an icicle) shatter at once, as before.
+- An impale on a mob in ice: it dies on the spikes as any impaled mob; the ice breaks off it and falls; no shatter.
+- Freeze Water stays its own ability and icon under Glacen. It now makes the game's frosted ice, as Frost Walker does, which cracks and melts back into water after a few seconds (slower in the dark). Only still water freezes now, as with Frost Walker.
+- Tutorial: Cryokinesis line 2 ends "until it dies", its hit on the pig cracks the ice and then shatters it; Freeze Water line 2 adds that the ice melts again.
+- Tests: "cryokinesis" checks the struck ice cracking first, ice holding past 10 seconds, a mob frozen to death and its ice breaking off, and an impale on a mob in ice; the new focused test "freezewater" checks frosted ice that melts back. The icicle check waits for the server's own count.
+- Ximic is very rare now (the user, 26 Dec 2026): one 1% roll in a player's life, on the first close call that fits a danger once you are at the cap (Telekinesis plus 5 earned). Hit or miss, there is never another roll; it is saved with the player. A miss shows nothing. Before, the same growing chance as the other legacies made Ximic certain by the 5th try.
+- A save from before has not rolled yet: its next fitting close call at the cap is the roll. The op command /legacy list shows whether the roll is used.
+- The test "bestowal" checks the miss, that no second roll comes even with the luckiest dice, the lucky roll, and that the roll is saved.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
