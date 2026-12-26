@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Abilities;
 import net.scarab.lorienlegacies.ability.Pondus;
+import net.scarab.lorienlegacies.ability.Telekinesis;
 import net.scarab.lorienlegacies.bestowal.Bestowal;
 import net.scarab.lorienlegacies.bestowal.Watching;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -87,12 +88,12 @@ public abstract class PlayerMixin extends LivingEntity implements LegacyHolder {
         return onGround || LegacyFlight.minesAsOnGround(lorienlegacies$self());
     }
 
-    /** Ximic sees the attack (even one Skin stops), then Pondus may stop it. */
+    /** Ximic sees the attack (even one Skin stops), then Telekinesis's Deflect or Pondus may stop it. */
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void lorienlegacies$hurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (lorienlegacies$self() instanceof ServerPlayer player) {
             Watching.attacked(player, source);
-            if (Pondus.blocksDamage(player, source, amount)) {
+            if (Telekinesis.deflects(player, source) || Pondus.blocksDamage(player, source, amount)) {
                 cir.setReturnValue(false);
             }
         }

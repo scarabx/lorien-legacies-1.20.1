@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Lumen;
 import net.scarab.lorienlegacies.ability.Pondus;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
+import net.scarab.lorienlegacies.client.telekinesis.ClientTelekinesis;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.flight.LegacyFlight;
@@ -53,6 +54,12 @@ public final class ClientInput {
         // never fires it.
         LegacyData data = Legacies.data(player);
         boolean bothClicks = data.isOn(Ability.LUMEN_PYROKINESIS) || data.isOn(Ability.GLACEN_CRYOKINESIS);
+        // Telekinesis's Deflect (sneak and right click, piece 23) goes at once: a guard has to be on time, and it is
+        // never part of a both-click
+        if (pressedRight && ClientTelekinesis.deflectPress(mc)) {
+            ClientTelekinesis.rightPress(mc);
+            pressedRight = false;
+        }
         if (bothClicks && ((pressedLeft && sinceRight <= Lumen.BOTH_CLICK_TICKS) || (pressedRight && sinceLeft <= Lumen.BOTH_CLICK_TICKS))) {
             ClientPlayNetworking.send(new Packets.BothClick());
             sinceLeft = 1000;
@@ -72,13 +79,13 @@ public final class ClientInput {
             if (chosen(player, Ability.Kind.RIGHT_CLICK)) {
                 rightHeld = bothClicks;
                 if (!bothClicks) {
-                    ClientPlayNetworking.send(new Packets.Click(true));
+                    rightClick(mc);
                 }
             }
         }
         if (rightHeld && sinceRight > Lumen.BOTH_CLICK_TICKS) {
             rightHeld = false;
-            ClientPlayNetworking.send(new Packets.Click(true));
+            rightClick(mc);
         }
 
         if (Pondus.intangible(player) && !LegacyFlight.canAvex(player) && mc.options.keyUp.isDown()) {
@@ -117,6 +124,15 @@ public final class ClientInput {
             }
         }
         ClientPlayNetworking.send(new Packets.Click(false));
+    }
+
+    /** The right click for the chosen right-click ability: Telekinesis's Grab has its own packet (what you aim at). */
+    private static void rightClick(Minecraft mc) {
+        if (mc.player != null && Legacies.data(mc.player).isOn(Ability.TELEKINESIS_GRAB)) {
+            ClientTelekinesis.rightPress(mc);
+        } else {
+            ClientPlayNetworking.send(new Packets.Click(true));
+        }
     }
 
     private static boolean chosen(LocalPlayer player, Ability.Kind button) {

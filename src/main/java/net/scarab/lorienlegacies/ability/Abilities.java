@@ -81,7 +81,7 @@ public final class Abilities {
         return held && data.isOn(ability) && player.isAlive() && !player.isSpectator();
     }
 
-    /** A left or right click: fires the ability chosen for that button. */
+    /** A left or right click: fires the ability chosen for that button (Telekinesis's Grab has its own packet). */
     public static void click(ServerPlayer player, boolean right) {
         Ability.Kind button = right ? Ability.Kind.RIGHT_CLICK : Ability.Kind.LEFT_CLICK;
         for (Ability ability : Ability.values()) {
@@ -90,9 +90,6 @@ public final class Abilities {
                     case LUMEN_PYROKINESIS -> Lumen.click(player, Legacies.data(player));
                     case GLACEN_CRYOKINESIS -> Glacen.click(player, Legacies.data(player));
                     case STURMA_LIGHTNING -> Sturma.lightning(player);
-                    case TELEKINESIS_PUSH -> Telekinesis.push(player);
-                    case TELEKINESIS_PULL -> Telekinesis.pull(player);
-                    case TELEKINESIS_DEFLECT -> Telekinesis.deflect(player);
                     case TELETRAS_TELEPORT -> Teletras.teleport(player);
                     default -> {
                     }

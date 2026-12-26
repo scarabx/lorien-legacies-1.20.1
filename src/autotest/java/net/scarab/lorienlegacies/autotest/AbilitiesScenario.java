@@ -102,53 +102,6 @@ final class AbilitiesScenario {
             mc.player.setYRot(0.0F);
             mc.player.setXRot(0.0F);
         });
-        step("abilities: push", 3, mc -> server(mc, (level, player) -> {
-            fresh(player);
-            spawnPig(level, 3.0);
-        }));
-        step("abilities: push the pig", 0, mc -> server(mc, (level, player) -> {
-            choose(player, Ability.TELEKINESIS_PUSH);
-            Abilities.click(player, true);
-            check("Push: cost stamina", spent(player));
-        }));
-        step("abilities: pushed", 10, mc -> server(mc, (level, player) ->
-                check("Push: the pig flew away (" + fmt(pig(level).getZ() - NUM.get("pigZ")) + ")", pig(level).getZ() > NUM.get("pigZ") + 1.0)));
-        step("abilities: pull", 3, mc -> server(mc, (level, player) -> {
-            fresh(player);
-            spawnPig(level, 5.0);
-        }));
-        step("abilities: pull the pig", 0, mc -> server(mc, (level, player) -> {
-            choose(player, Ability.TELEKINESIS_PULL);
-            check("Pull: choosing Pull put Push away", !Legacies.data(player).isOn(Ability.TELEKINESIS_PUSH));
-            Abilities.click(player, true);
-        }));
-        step("abilities: pulled", 8, mc -> server(mc, (level, player) ->
-                check("Pull: the pig came closer (" + fmt(pig(level).getZ() - NUM.get("pigZ")) + ")", pig(level).getZ() < NUM.get("pigZ") - 1.0)));
-        step("abilities: move", 0, mc -> server(mc, (level, player) -> {
-            fresh(player);
-            spawnPig(level, 3.0);
-            choose(player, Ability.TELEKINESIS_MOVE);
-        }));
-        step("abilities: moving", 15, mc -> server(mc, (level, player) -> {
-            check("Move: the pig floats (gravity off)", pig(level).isNoGravity());
-            check("Move: the pig is held up in front (" + fmt(pig(level).getY() - origin.getY()) + " up)", pig(level).getY() > origin.getY() + 0.4);
-            check("Move: costs stamina", spent(player));
-            choose(player, Ability.TELEKINESIS_MOVE);
-        }));
-        step("abilities: let go", 3, mc -> server(mc, (level, player) ->
-                check("Move: letting go gives the pig its gravity back", !pig(level).isNoGravity())));
-        step("abilities: deflect", 0, mc -> server(mc, (level, player) -> {
-            fresh(player);
-            choose(player, Ability.TELEKINESIS_DEFLECT);
-            Abilities.click(player, true);
-            check("Deflect: a hit right after is stopped", !player.hurt(player.damageSources().generic(), 2.0F));
-            check("Deflect: cost stamina", spent(player));
-        }));
-        step("abilities: deflect ends", 25, mc -> server(mc, (level, player) -> {
-            check("Deflect: over after a second", player.hurt(player.damageSources().generic(), 1.0F));
-            player.setHealth(player.getMaxHealth());
-        }));
-
         // --- Sturma
         step("abilities: aim at the pig's height", 3, mc -> mc.player.setXRot(13.0F));
         step("abilities: lightning", 2, mc -> server(mc, (level, player) -> {
@@ -215,7 +168,8 @@ final class AbilitiesScenario {
             choose(player, Ability.GLACEN_FREEZE_WATER);
         }));
         step("abilities: frozen", 3, mc -> server(mc, (level, player) -> {
-            check("Freeze Water: the water under you is ice", level.getBlockState(player.blockPosition().below()).is(Blocks.ICE));
+            check("Freeze Water: the water under you is frosted ice (it melts, as Frost Walker's)",
+                    level.getBlockState(player.blockPosition().below()).is(Blocks.FROSTED_ICE));
             check("Freeze Water: costs stamina", spent(player));
             check("Glacen: you never freeze", !player.canFreeze());
             choose(player, Ability.GLACEN_FREEZE_WATER);

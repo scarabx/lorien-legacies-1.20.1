@@ -13,8 +13,8 @@ import java.util.List;
 
 /**
  * The mod's packets. To the client: the data, Lumen's fire (a player's cast, a burning hand, a burned mob, the fire
- * where a fireball ends) and Glacen's ice (the frost hand, an encased, shattered or impaled mob, where an icicle
- * ends). From the client: choices and clicks.
+ * where a fireball ends), Glacen's ice (the frost hand, an encased, shattered or impaled mob, where an icicle
+ * ends) and Telekinesis (who holds what, a stopped hit). From the client: choices, clicks and Telekinesis's steering.
  */
 public final class Packets {
     private Packets() {
@@ -96,6 +96,80 @@ public final class Packets {
         @Override
         public void write(FriendlyByteBuf buf) {
             buf.writeBoolean(right);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Client to server: Telekinesis's right click (piece 23). {@link #GRAB} what the client aimed at (its id: in VR the
+     * controller aims, which only the client knows), {@link #RELEASE} what is held, or {@link #DEFLECT}: raise the guard.
+     */
+    public record TelekinesisUse(byte action, int entity) implements FabricPacket {
+        public static final byte GRAB = 0;
+        public static final byte RELEASE = 1;
+        public static final byte DEFLECT = 2;
+        public static final PacketType<TelekinesisUse> TYPE = PacketType.create(id("telekinesis_use"), buf ->
+                new TelekinesisUse(buf.readByte(), buf.readVarInt()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeByte(action);
+            buf.writeVarInt(entity);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Client to server, each tick something is held and moved: blocks pushed away (negative: pulled in), notches lifted. */
+    public record Steer(float push, float lift) implements FabricPacket {
+        public static final PacketType<Steer> TYPE = PacketType.create(id("steer"), buf -> new Steer(buf.readFloat(), buf.readFloat()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeFloat(push);
+            buf.writeFloat(lift);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: {@code holder} now holds {@code entity} by Telekinesis (-1: let go). For the haze and the hum. */
+    public record Hold(int holder, int entity) implements FabricPacket {
+        public static final PacketType<Hold> TYPE = PacketType.create(id("hold"), buf -> new Hold(buf.readVarInt(), buf.readVarInt()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(holder);
+            buf.writeVarInt(entity);
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: Deflect stopped a hit on {@code player}; the air ripples at (x, y, z), between them and it. */
+    public record Deflected(int player, float x, float y, float z) implements FabricPacket {
+        public static final PacketType<Deflected> TYPE = PacketType.create(id("deflected"), buf ->
+                new Deflected(buf.readVarInt(), buf.readFloat(), buf.readFloat(), buf.readFloat()));
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(player);
+            buf.writeFloat(x);
+            buf.writeFloat(y);
+            buf.writeFloat(z);
         }
 
         @Override

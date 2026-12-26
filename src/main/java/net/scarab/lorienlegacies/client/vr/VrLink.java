@@ -1,11 +1,14 @@
 package net.scarab.lorienlegacies.client.vr;
 
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.LorienLegacies;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
+import org.joml.Vector2fc;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +49,59 @@ interface VrLink {
      */
     default boolean showBody(boolean on) {
         return Self.swap(on);
+    }
+
+    /**
+     * The up and down of the stick Vivecraft turns you with (the right stick by default; it turns with left and right
+     * only): -1 (pulled back) to 1 (pushed up). 0 when it cannot be read. Telekinesis's push and pull (piece 23).
+     */
+    default float turnStickY() {
+        return Stick.y();
+    }
+
+    /** Vivecraft's turning stick, read through MCVR.getInputAction (the same in every version from 1.0). */
+    final class Stick {
+        private static final Logger LOGGER = LoggerFactory.getLogger(LorienLegacies.MOD_ID);
+        @Nullable
+        private static Method get, action, axis;
+        @Nullable
+        private static KeyMapping key;
+        private static boolean sought, broken;
+
+        private Stick() {
+        }
+
+        static float y() {
+            if (broken) {
+                return 0.0F;
+            }
+            try {
+                if (!sought) {
+                    sought = true;
+                    Class<?> mcvr = Class.forName("org.vivecraft.client_vr.provider.MCVR");
+                    get = mcvr.getMethod("get");
+                    action = mcvr.getMethod("getInputAction", KeyMapping.class);
+                    key = Arrays.stream(Minecraft.getInstance().options.keyMappings)
+                            .filter(k -> k.getName().equals("vivecraft.key.rotateAxis")).findFirst().orElse(null);
+                    if (key == null) {
+                        throw new NoSuchFieldException("vivecraft.key.rotateAxis");
+                    }
+                }
+                Object vr = get.invoke(null);
+                Object input = vr == null ? null : action.invoke(vr, key);
+                if (input == null) {
+                    return 0.0F;
+                }
+                if (axis == null) {
+                    axis = input.getClass().getMethod("getAxis2DUseTracked");
+                }
+                return axis.invoke(input) instanceof Vector2fc stick ? stick.y() : 0.0F;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                broken = true;
+                LOGGER.warn("Vivecraft's turning stick cannot be read: Telekinesis's push and pull in VR is off", e);
+                return 0.0F;
+            }
+        }
     }
 
     /** Vivecraft's "show body" setting, VRSettings.shouldRenderSelf (the same in every version from 1.0). */

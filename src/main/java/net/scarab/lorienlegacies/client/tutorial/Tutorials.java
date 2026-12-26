@@ -54,10 +54,7 @@ public final class Tutorials {
             case PONDUS_INTANGIBILITY -> UseScenes::pondusIntangibility;
             case STURMA_LIGHTNING -> UseScenes::sturmaLightning;
             case STURMA_WEATHER -> UseScenes::sturmaWeather;
-            case TELEKINESIS_PUSH -> UseScenes::telekinesisPush;
-            case TELEKINESIS_PULL -> UseScenes::telekinesisPull;
-            case TELEKINESIS_MOVE -> UseScenes::telekinesisMove;
-            case TELEKINESIS_DEFLECT -> UseScenes::telekinesisDeflect;
+            case TELEKINESIS_GRAB -> UseScenes::telekinesisGrab;
             case TELETRAS_TELEPORT -> UseScenes::teletrasTeleport;
         };
     }

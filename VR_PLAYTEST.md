@@ -106,6 +106,20 @@ legs but not my arms".
     bloodied; it hangs on them with blood dripping, then falls.
     Nothing needs your arm moved to a spot: just point.
 
+## Telekinesis (piece 23, added 26 Dec 2026)
+
+40. Choose **Grab** (Telekinesis's one icon). Point the controller at a mob and pull the **use button** (A on
+    Oculus Touch): it is **held where it is**, a little up off the ground, with a **faint shimmer of heat haze in the
+    air from your hand to it** and a low **hum**. Turn and walk: it stays at its distance, the haze following your hand.
+41. Push the **turning stick up**: it goes away from you, faster the further you tilt; **down** brings it in. Turning
+    with the stick's left and right still works as before.
+42. The **grips** (the hotbar buttons) lift it and lower it, half a block a press; the hotbar does not change while
+    you hold something.
+43. Push it hard into a wall with the stick at full tilt: it dies at once. Gently: it is only hurt a little.
+44. Pull the **use button** again: it is let go and falls. The haze fades and the hum dies away.
+45. **Deflect**: hold the **sneak button** and pull the use button just before a skeleton's arrow or a zombie's blow
+    reaches you: it is stopped (the arrow bounces off), with a ripple in the air. Nothing on your arm moves.
+
 ## Never tested anywhere yet
 
 - Vivecraft's **seated** mode.

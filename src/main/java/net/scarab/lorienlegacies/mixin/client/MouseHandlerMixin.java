@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.scarab.lorienlegacies.client.fire.BodyFire;
 import net.scarab.lorienlegacies.client.radial.RadialMenu;
+import net.scarab.lorienlegacies.client.telekinesis.ClientTelekinesis;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -11,7 +12,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** While the radial menu is open the mouse steers its pointer, and its buttons choose, instead of turning and attacking. */
+/**
+ * While the radial menu is open the mouse steers its pointer, and its buttons choose, instead of turning and attacking.
+ * While Telekinesis holds something its up and down pushes and pulls it.
+ */
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
     @Shadow
@@ -31,7 +35,17 @@ public abstract class MouseHandlerMixin {
             accumulatedDX = 0.0;
             accumulatedDY = 0.0;
             ci.cancel();
+        } else if (ClientTelekinesis.takesMouse()) {
+            // holding something by Telekinesis: the mouse's up and down pushes it away and pulls it in; left and right still turn
+            ClientTelekinesis.mouse(accumulatedDY);
+            accumulatedDY = 0.0;
         }
+    }
+
+    /** Holding something by Telekinesis: your view turns up and down to keep it in sight. */
+    @Inject(method = "turnPlayer", at = @At("TAIL"))
+    private void lorienlegacies$followHeld(CallbackInfo ci) {
+        ClientTelekinesis.followPitch(Minecraft.getInstance());
     }
 
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)

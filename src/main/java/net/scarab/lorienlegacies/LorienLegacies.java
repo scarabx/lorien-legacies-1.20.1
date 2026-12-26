@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.scarab.lorienlegacies.ability.Abilities;
 import net.scarab.lorienlegacies.ability.Afflictions;
 import net.scarab.lorienlegacies.ability.BlockFire;
+import net.scarab.lorienlegacies.ability.Telekinesis;
 import net.scarab.lorienlegacies.bestowal.Bestowal;
 import net.scarab.lorienlegacies.bestowal.Watching;
 import net.scarab.lorienlegacies.command.LegacyCommand;
@@ -38,14 +40,19 @@ public class LorienLegacies implements ModInitializer {
         LegacyCommand.register();
 
         // vanilla makes a new player object on respawn and on the way back from the End
-        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
-                Legacies.data(newPlayer).copyFrom(Legacies.data(oldPlayer), alive));
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+            Telekinesis.release(oldPlayer); // the old player object is done with: what it held falls
+            Legacies.data(newPlayer).copyFrom(Legacies.data(oldPlayer), alive);
+        });
         // the client makes a new player object on joining, respawning and changing dimension;
         // every player has Telekinesis from joining on (bestowal, as in the old mod)
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             Bestowal.giveTelekinesis(handler.player);
             ServerNetwork.sendData(handler.player);
         });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Telekinesis.release(handler.player));
+        // a player coming into view: who holds what by Telekinesis, for the haze and the hum
+        EntityTrackingEvents.START_TRACKING.register(Telekinesis::startedSeeing);
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> ServerNetwork.sendData(newPlayer));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> ServerNetwork.sendData(player));
 

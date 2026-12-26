@@ -69,6 +69,11 @@ public final class Vr {
         return active() && ask(link -> link.showBody(on), false);
     }
 
+    /** The turning stick's up and down, -1 to 1 (0 when not in VR, or when Vivecraft will not say). */
+    public static float turnStickY() {
+        return active() ? ask(VrLink::turnStickY, 0.0F) : 0.0F;
+    }
+
     /** Shakes a hand's controller a little ({@code strength} 0 to 1). */
     public static void buzz(InteractionHand hand, float seconds, float strength) {
         if (active()) {

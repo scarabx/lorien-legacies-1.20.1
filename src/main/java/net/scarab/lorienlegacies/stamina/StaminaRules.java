@@ -80,12 +80,11 @@ public final class StaminaRules {
     public static final float KINETIC_CHARGE = 8.0F;
 
     // ---------------------------------------------------------------- telekinesis
-    /** Push and Pull: a base per use plus more per "mass" moved (an entity's volume in blocks). */
-    public static final float PUSH_PULL_BASE = 3.0F;
-    public static final float PUSH_PULL_PER_MASS = 0.8F;
-    public static final float PUSH_PULL_MAX_MASS = 20.0F;
-    /** Move, per tick: a base plus more for heavier things (a zombie: about 85 s). */
-    public static final float MOVE_BASE_PER_TICK = 0.03F;
-    public static final float MOVE_PER_MASS_PER_TICK = 0.04F;
+    /**
+     * Telekinesis's Grab (piece 23), held: made to last, about 4 minutes on a full bar. The Wither, the Warden and the
+     * Ender Dragon cost more by their size (Telekinesis.cost).
+     */
+    public static final float GRAB_PER_TICK = 0.02F;
+    /** Raising Deflect's guard (piece 23); what it stops costs nothing. */
     public static final float DEFLECT = 4.0F;
 }

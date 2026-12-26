@@ -107,6 +107,18 @@ public final class ModContent {
     public static final SoundEvent GLACEN_ERUPT = sound("glacen.erupt");
     /** A spike going through a body. */
     public static final SoundEvent GLACEN_IMPALE = sound("glacen.impale");
+    /** Telekinesis (piece 23) holding something: a low, living hum, looped on the client (ClientTelekinesis). */
+    public static final SoundEvent TELEKINESIS_HUM = sound("telekinesis.hum");
+    /** The hum swelling up as something is grabbed. */
+    public static final SoundEvent TELEKINESIS_GRAB = sound("telekinesis.grab");
+    /** The hum falling away as it is let go. */
+    public static final SoundEvent TELEKINESIS_RELEASE = sound("telekinesis.release");
+    /** Deflect's guard going up. */
+    public static final SoundEvent TELEKINESIS_GUARD = sound("telekinesis.guard");
+    /** Deflect stopping a hit. */
+    public static final SoundEvent TELEKINESIS_DEFLECTED = sound("telekinesis.deflected");
+    /** A held thing slamming into a block. */
+    public static final SoundEvent TELEKINESIS_SLAM = sound("telekinesis.slam");
 
     private ModContent() {
     }

@@ -41,10 +41,12 @@ public enum Ability {
     STURMA_LIGHTNING("sturma.lightning", Legacy.STURMA, Kind.LEFT_CLICK),
     STURMA_WEATHER("sturma.weather", Legacy.STURMA, Kind.ONE_SHOT),
 
-    TELEKINESIS_PUSH("telekinesis.push", Legacy.TELEKINESIS, Kind.RIGHT_CLICK),
-    TELEKINESIS_PULL("telekinesis.pull", Legacy.TELEKINESIS, Kind.RIGHT_CLICK),
-    TELEKINESIS_MOVE("telekinesis.move", Legacy.TELEKINESIS, Kind.SWITCH),
-    TELEKINESIS_DEFLECT("telekinesis.deflect", Legacy.TELEKINESIS, Kind.RIGHT_CLICK),
+    /**
+     * Push, Pull, Move and Deflect as one (piece 23): a right click on a thing grabs it where it is; the mouse pushes
+     * and pulls it, the scroll wheel lifts it; a right click again lets go. Sneak and right click raises Deflect's
+     * guard.
+     */
+    TELEKINESIS_GRAB("telekinesis.grab", Legacy.TELEKINESIS, Kind.RIGHT_CLICK),
 
     TELETRAS_TELEPORT("teletras.teleport", Legacy.TELETRAS, Kind.RIGHT_CLICK);
 

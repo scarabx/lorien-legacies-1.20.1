@@ -2034,6 +2034,87 @@ shatters it. Icicles from the ground on every hit are gone (they are the both-cl
 an iceball did (10 damage, 5 seconds frozen). A both-click on a mob in reach first encases it (the left click) and
 then impales it; the frost hit's 12 stamina is given back.
 
+### Piece 23 (the user, 26 Dec 2026): Telekinesis rebuilt as one ability, Grab; Deflect a timed guard inside it
+
+The user's words: "Rebuild telekinesis ... make it a unified ability. Make push, pull, move 1. Make it so that when you
+move your mouse forward, you move the grabbed mob forward, and when you move your mouse back, you move it toward you
+... using our scroll wheel, you move a mob up or down, change its altitude. And it should be visible but subtle. Just
+like in real life, like how heat haze works ... between you and the mob, there is a heat haze subtle effect in the
+air, showing the power of you holding it ... keep it so that telekinesis is activated by the opposite mouse click of
+glacen/lumen and make it so that when you activate telekinesis in the radial menu, it doesn't do anything until you
+look at the mob and click. Then you grab it, and you don't bring it to you yet. It just stays there where you grabbed
+it ... when you do the grab ... it should already float a little bit above the ground. It should also make a humming
+sound when used. In all its modes. And when you click again, for example, when it's high in the air, the grab is
+lifted and it falls ... the faster you move your mouse forward or backward, the more intense the push or pull gets.
+And when you move the mob forward very fast and it hits a block, it should get damaged, equal to how hard you pushed
+it. Meaning a harder push can instantly kill it, a slower push just damages it a bit. and make its stamina use in
+such a way that it can be used for long." Then: "make everything grabbable, including players, even when PvP isn't
+on ... you can grab a [Wither] or a Warden or a Ender Dragon, but make each stamina use scale ... Anything smaller
+than that uses the amount of stamina that means you can use it for long, but these use more and scale depending on
+size." On Deflect: "the current deflect doesn't work well. You almost always hit ... revamp deflect to not give you
+too much time, but also not too little, and to block the moment you are attacked from any hits", then "make deflect
+activated by left and right click at the same time, which is actually an issue. It is going to conflict with the
+rest. How are we going to combine it with the rest of telekinesis without making it conflict with other abilities?" And
+while it was being built: "the deflect should be redesigned. It shouldn't use impenetrable skin anymore." (It does not:
+Deflect is a guard of its own in Telekinesis, with no Skin and no Strength.)
+
+**Built (one ability, "Telekinesis: Grab", on the right click; Push, Pull, Move and Deflect are gone from the menu):**
+- **Grab:** chosen, it does nothing until you look at something and right-click. That thing is held where it is
+  (not brought to you) and lifts 0.6 of a block if it stood on the ground. Everything can be grabbed: mobs, players
+  (PvP or not), animals, items, boats, minecarts, arrows in flight, falling sand, lit TNT, the Wither, the Warden, the
+  Ender Dragon (its body, by any part). Not: paintings and item frames (they would drop off their wall), and you
+  cannot grab whoever is holding you, or the thing you ride. Up to 20 blocks away; something already held by someone
+  else is taken from them.
+- **Holding:** mouse forward pushes it away from you, mouse back pulls it in, from 1 block beyond your reach of it out
+  to 24 blocks; the faster the mouse, the faster it goes (up to 2.5 blocks a tick, 50 m/s). The scroll wheel lifts it
+  and lowers it (half a block a notch). Turning and walking carry it round with you at its distance and height, as
+  Move followed your look before. While you hold something your view turns up and down to keep it in sight (the
+  mouse's up and down is the push and pull now; Claude's choice, to check). Right click again: you let go and it
+  falls, keeping its speed (let go while swinging it and it flies on). Fall damage counts from where you let go.
+- **Impact:** it moves with collisions (it never goes through blocks). When it is pushed into a block faster than
+  0.2 blocks a tick, it takes damage by how fast: (speed - 0.2) x 13, so a hard push (2.5) does 30 and kills a zombie
+  at once, a slow one (0.4) about 2.6. Credited to you ("experienced kinetic energy whilst trying to escape you").
+  It then rests against the block and is not hurt again until pushed again.
+- **Stamina, made to last:** 0.02 a tick for anything but three, about 4 minutes on a full bar. The Wither, the
+  Warden and the Ender Dragon cost more, by their size: (2 + 1.5 x the square root of width x height) times as much,
+  so the Warden 4.4x (about 57 s), the Wither 4.7x (about 53 s), the Ender Dragon 19x (about 13 s). Out of stamina,
+  it drops.
+- **The heat haze:** between your hand and what you hold the air shimmers as over hot ground, the view behind it
+  bent a little (a real refraction of what is behind, not a drawn picture), flowing from your hand to it, with a
+  faint shimmer round the held thing itself. Subtle; a little stronger while it moves fast. Everyone sees anyone's. No
+  particles (the user, 26 Dec 2026: "the area between you and the target should distort your vision, what you see
+  behind it ... Maybe then no particles is even needed"). The tutorial's hologram, which has no haze, shows the force
+  with a few faint sparkles ("If sparkles are needed for visibility during tutorial, it is fine").
+- **The hum:** a low, living hum while you hold something, rising in pitch and loudness as it moves faster; a hum
+  swelling up as you grab, falling away as you let go, a pulse as you raise Deflect and a deep thump with a ring when
+  it stops a hit; a heavy thud when a held thing slams into a block. All made from scratch (tools/gen_sounds.py).
+- **Nothing is left behind:** nothing about a hold is saved on the held thing (no gravity flag is changed: the held
+  thing is moved each tick after its own move, and its own gravity is simply undone), so a crash, a logout, a chunk
+  unloading or a dimension change mid-hold leaves it a normal thing that falls. The old Move's floating-forever bug
+  cannot come back.
+- **Deflect, a timed guard, on sneak and right click (Claude's answer to the user's question, 26 Dec 2026):** left and
+  right click together is already Pyrokinesis's Human Fireball and Cryokinesis's impale, so it would clash whenever
+  either is chosen for the left click; sneak and right click is free with every ability, and sends at once (no wait to
+  see if a second click comes). Sneak and right click on a block within reach is still the game's own (placing
+  blocks while sneaking keeps working). Pressing it raises a guard for 0.5 s: the first hit in that time is
+  stopped, and every other hit in the 0.25 s after it (two attackers at once, a volley of arrows); arrows and other
+  projectiles fly back the way they came, and count as yours (as a ghast's fireball hit back does: a skeleton's
+  arrow sent back is your hit). "A hit" is any damage something dealt you: a blow, a projectile, an explosion, the Warden's
+  sonic boom, thorns, a thrown potion. Not falling, fire, drowning, starving, the void. If nothing hit you, the guard
+  cannot be raised again for 1 s, so pressing it over and over leaves you open two thirds of the time; after a hit it
+  stopped, you can raise it again at once. 4 stamina a guard, nothing for what it stops. In VR it is the sneak button
+  and the use button.
+- **VR:** point the controller at a thing and press use (A on Touch controllers) to grab and let go. The right stick's
+  up and down pushes and pulls (Vivecraft turns with its left and right only; the further you tilt it, the faster);
+  the grip buttons, which change the hotbar slot, lift and lower it while you hold something (one step a press). The
+  haze starts at the controller. No arm movement is needed for anything.
+
+**Differences from before, for the user to check:** Push and Pull (everything within 6 blocks thrown at once) and Move
+(the nearest thing floating in front of you) are gone; Grab does all three, one thing at a time. Deflect was a
+one-second Impenetrable Skin on its own icon (it also gave Strength V for that second, and each blocked hit cost
+stamina); it is now the 0.5 s guard above, with no Strength. A saved world with Push, Pull or Deflect chosen has Grab
+chosen instead.
+
 ## New features
 
 Things the old mod never had.

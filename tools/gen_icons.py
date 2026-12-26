@@ -635,52 +635,6 @@ def weather(i):
         i.line([(x + 0.03, 0.78), (x - 0.02, 0.9)], WATER, THIN, new=True)
 
 
-def push(i):
-    # Pull's picture with the arrow turned round, out towards the stone (the user, 4 Dec 2026)
-    force_arrow(i, towards_stone=True)
-
-
-def pull(i):
-    # force drawing a stone in: waves closing on a point, an arrow towards it
-    force_arrow(i, towards_stone=False)
-
-
-def force_arrow(i, towards_stone):
-    """A point of force, two waves, a stone, and an arrow between them: Push and Pull."""
-    i.circle(0.16, 0.5, 0.06, FORCE)
-    for r in (0.2, 0.3):
-        i.line(ring(0.42 + r, 0.5, r, a0=140, a1=220, n=16), FORCE)
-    rock(i, 0.82, 0.5, 0.11, STONE, seed=4, cracks=False, w=THIN)
-    if towards_stone:
-        i.line([(0.36, 0.5), (0.66, 0.5)], FORCE, THIN, new=True)
-        i.line([(0.58, 0.42), (0.67, 0.5), (0.58, 0.58)], FORCE, THIN)
-    else:
-        i.line([(0.66, 0.5), (0.36, 0.5)], FORCE, THIN, new=True)
-        i.line([(0.44, 0.42), (0.35, 0.5), (0.44, 0.58)], FORCE, THIN)
-
-
-def move(i):
-    # a stone held by force, free to go any way: an arrow out from each of its sides (the user, 4 Dec 2026)
-    rock(i, 0.5, 0.5, 0.16, STONE, seed=6, cracks=False)
-    for k, (dx, dy) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
-        tip = (0.5 + dx * 0.41, 0.5 + dy * 0.41)
-        back = (tip[0] - dx * 0.09, tip[1] - dy * 0.09)
-        i.line([(0.5 + dx * 0.26, 0.5 + dy * 0.26), tip], FORCE, new=k == 0)
-        i.line([(back[0] - dy * 0.08, back[1] + dx * 0.08), tip, (back[0] + dy * 0.08, back[1] - dx * 0.08)], FORCE)
-
-
-def deflect(i):
-    # an arrow glancing off a curved wall of force: its path in, the arrow flying back out
-    i.line(ring(0.06, 0.5, 0.76, 0.62, a0=-38, a1=38, n=24), FORCE)
-    dashed(i, [(0.12, 0.86), (0.7, 0.56)], STONE, THIN, 0.05, 0.07, closed=False)
-    i.line([(0.7, 0.56), (0.24, 0.22)], STONE, THIN, new=True)
-    i.line([(0.37, 0.24), (0.2, 0.19), (0.25, 0.36)], STONE, THIN)
-    i.line([(0.62, 0.46), (0.68, 0.38)], STONE, THIN * 0.8)
-    i.line([(0.66, 0.5), (0.74, 0.44)], STONE, THIN * 0.8)
-    i.line([(0.66, 0.58), (0.72, 0.68)], FORCE, THIN * 0.8)
-    i.line([(0.72, 0.52), (0.8, 0.52)], FORCE, THIN * 0.8)
-
-
 def teleport(i):
     # a player stepping out of a portal
     i.line(ring(0.3, 0.5, 0.15, 0.38), PORTAL)
@@ -696,16 +650,17 @@ ICONS = [
     ("lumen.pyrokinesis", pyrokinesis), ("lumen.human_fireball", human_fireball),
     ("novis.invisibility", invisibility), ("pondus.impenetrable_skin", impenetrable_skin),
     ("pondus.intangibility", intangibility), ("sturma.lightning", lightning), ("sturma.weather", weather),
-    ("telekinesis.push", push), ("telekinesis.pull", pull), ("telekinesis.move", move),
-    ("telekinesis.deflect", deflect), ("teletras.teleport", teleport),
+    ("teletras.teleport", teleport),
 ]
 
 # abilities that show their legacy's picture: the passives, and by the user's choice (4 Dec 2026)
-# Novis's and Kinetic Detonation's one ability. Their own drawings above stay in ICONS but are not
+# Novis's and Kinetic Detonation's one ability; Telekinesis's Grab. Their own drawings above stay in ICONS but are not
 # written while they are listed here, so taking one out brings its own picture back.
 SHARED = {"accelix.speed": "accelix", "avex.flight": "avex", "noxen.sight": "noxen",
           "regeneras.healing": "regeneras", "submari.breathing": "submari",
-          "novis.invisibility": "novis", "kinetic_detonation.charge": "kinetic_detonation"}
+          "novis.invisibility": "novis", "kinetic_detonation.charge": "kinetic_detonation",
+          # Telekinesis's one ability since piece 23 (26 Dec 2026): its stone held up in a ring of force is the grab
+          "telekinesis.grab": "telekinesis"}
 
 
 def shrink(big):

@@ -4,13 +4,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.scarab.lorienlegacies.content.ModContent;
+import net.scarab.lorienlegacies.client.vr.Vr;
 import net.scarab.lorienlegacies.legacy.Ability;
 import org.joml.Vector3f;
 
@@ -540,123 +540,81 @@ final class UseScenes {
 
     // ================================================================== Telekinesis
 
-    /** Right click: everything around you is thrown away; heavier costs more. */
-    static Script telekinesisPush(ClientLevel level) {
-        return pushOrPull(Ability.TELEKINESIS_PUSH, level, false);
-    }
-
-    /** Right click: everything around you is pulled in; heavier costs more. */
-    static Script telekinesisPull(ClientLevel level) {
-        return pushOrPull(Ability.TELEKINESIS_PULL, level, true);
-    }
-
-    private static Script pushOrPull(Ability ability, ClientLevel level, boolean in) {
+    /**
+     * Grab (piece 23): right click a zombie and it is held where it is, just off the ground; pushed away, pulled back,
+     * lifted; let go, it falls. Grabbed again and pushed hard into a wall, it dies. Then Deflect: sneak and right click
+     * just before a skeleton's arrow, and it bounces off.
+     */
+    static Script telekinesisGrab(ClientLevel level) {
+        Ability ability = Ability.TELEKINESIS_GRAB;
         Script script = scene(ability, level);
         Stage stage = script.stage;
         LumenScenes.floor(stage, Blocks.GRASS_BLOCK.defaultBlockState());
-        Stage.Actor me = stage.figure(-0.5F, 0.0F, 0.1F, RIGHT);
-        float near = 0.9F, far = 2.4F;
-        Stage.Actor right = zombie(stage, in ? -0.5F + far : -0.5F + near, 0.0F, LEFT);
-        Stage.Actor left = zombie(stage, in ? -0.5F - far : -0.5F - near, -0.4F, RIGHT);
-        Stage.Thing item = stage.thing(new ItemEntity(level, 0, 0, 0, new ItemStack(Items.IRON_INGOT)),
-                in ? 1.6F : 0.3F, 0.0F, 0.6F);
+        stage.block(Blocks.STONE_BRICKS.defaultBlockState(), 3, 0, 0);
+        stage.block(Blocks.STONE_BRICKS.defaultBlockState(), 3, 1, 0);
+        Stage.Actor me = stage.figure(-2.0F, 0.0F, 0.1F, RIGHT);
+        Stage.Actor zombie = zombie(stage, 0.9F, 0.1F, LEFT);
+        Stage.Actor skeleton = skeleton(stage, 2.0F, -1.4F, LEFT);
+        skeleton.shown = false;
         stage.stamina = 1.0F;
+        float[] at = {0.9F, 0.0F};
+        // grabbed: held where it is, a little off the ground
         script.line(40, key(ability, 2));
-        script.at(60, () -> {
+        script.at(60, me::swing);
+        script.during(60, 68, t -> {
+            at[1] = 0.6F * (t - 59) / 9.0F;
+            zombie.moveTo(at[0], at[1], 0.1F);
+        });
+        // pushed away, pulled back, lifted
+        script.line(100, Vr.active() ? "tutorial.lorienlegacies.use.telekinesis.grab.vr.3" : key(ability, 3));
+        glide(script, zombie, at, 110, 125, 2.0F, 0.6F);
+        glide(script, zombie, at, 132, 146, 0.9F, 0.6F);
+        glide(script, zombie, at, 152, 166, 0.9F, 1.7F);
+        // let go: it falls
+        script.line(180, key(ability, 4));
+        script.at(190, me::swing);
+        script.during(191, 198, t -> {
+            float k = (t - 190) / 8.0F;
+            zombie.moveTo(at[0], 1.7F * (1.0F - k * k), 0.1F);
+        });
+        script.at(199, zombie::hurt);
+        // grabbed again and pushed hard into the wall: dead at once
+        script.at(214, me::swing);
+        script.during(214, 220, t -> zombie.moveTo(0.9F, 0.6F * (t - 213) / 7.0F, 0.1F));
+        script.during(226, 229, t -> zombie.moveTo(Mth.lerp((t - 225) / 4.0F, 0.9F, 2.45F), 0.6F, 0.1F));
+        script.at(230, zombie::die);
+        drain(script, 60, 230, 0.06F);
+        // Deflect: just before the arrow
+        script.at(250, () -> skeleton.shown = true);
+        script.line(256, key(ability, 5));
+        script.at(282, () -> {
             me.swing();
-            stage.ring(me.x, 0.0F, me.z, 2.6F, 0x9FD8FF, in);
+            stage.sparkle(me.x + 0.4F, 1.1F, me.z, 0xC9A6F0, 6);
         });
-        cost(script, 60, 0.12F);
-        float[][] to = in
-                ? new float[][]{{-0.5F + near, 0.0F}, {-0.5F - near, -0.4F}, {0.3F, 0.6F}}
-                : new float[][]{{-0.5F + far, 0.0F}, {-0.5F - far, -0.4F}, {1.6F, 0.6F}};
-        float[][] from = new float[3][2];
-        script.at(61, () -> {
-            from[0] = new float[]{right.x, right.z};
-            from[1] = new float[]{left.x, left.z};
-            from[2] = new float[]{item.x, item.z};
-        });
-        script.during(62, 72, t -> {
-            float k = (t - 61) / 11.0F;
-            float up = 0.9F * 4.0F * k * (1.0F - k);
-            right.moveTo(Mth.lerp(k, from[0][0], to[0][0]), up, Mth.lerp(k, from[0][1], to[0][1]));
-            left.moveTo(Mth.lerp(k, from[1][0], to[1][0]), up, Mth.lerp(k, from[1][1], to[1][1]));
-            item.moveTo(Mth.lerp(k, from[2][0], to[2][0]), up * 0.6F, Mth.lerp(k, from[2][1], to[2][1]));
-        });
-        script.at(74, () -> {
-            right.hurt();
-            left.hurt();
-        });
-        script.line(110, key(ability, 3));
-        script.length(190);
+        cost(script, 282, 0.04F);
+        arrow(script, skeleton, me, 278, 8, true, false);
+        script.length(340);
         return script;
     }
 
-    /** Switched on: the nearest creature or item floats in front of you and follows your look; drains by weight. */
-    static Script telekinesisMove(ClientLevel level) {
-        Ability ability = Ability.TELEKINESIS_MOVE;
-        Script script = scene(ability, level);
-        Stage stage = script.stage;
-        LumenScenes.floor(stage, Blocks.GRASS_BLOCK.defaultBlockState());
-        Stage.Actor me = stage.figure(-1.6F, 0.0F, 0.0F, RIGHT);
-        Stage.Actor pig = stage.mob(EntityType.PIG, 0.9F, 0.0F, 0.0F, LEFT);
-        stage.stamina = 1.0F;
-        // it floats up in front of you
-        script.line(40, key(ability, 2));
-        script.during(46, 70, t -> {
-            float k = (t - 45) / 25.0F;
-            pig.moveTo(Mth.lerp(k, 0.9F, 0.1F), Mth.lerp(k, 0.0F, 1.0F), 0.0F);
-            if (t % 4 == 0) {
-                stage.sparkle(pig.x, pig.y + 0.4F, pig.z, 0x9FD8FF, 1);
+    /** The held {@code actor} goes from where it is to ({@code x}, {@code y}) over the ticks from {@code from} to {@code to}. */
+    private static void glide(Script script, Stage.Actor actor, float[] at, int from, int to, float x, float y) {
+        float[] start = new float[2];
+        script.at(from - 1, () -> {
+            start[0] = at[0];
+            start[1] = at[1];
+        });
+        script.during(from, to, t -> {
+            float k = (t - from + 1) / (float) (to - from + 1);
+            k = k * k * (3.0F - 2.0F * k);
+            at[0] = Mth.lerp(k, start[0], x);
+            at[1] = Mth.lerp(k, start[1], y);
+            actor.moveTo(at[0], at[1], 0.1F);
+            if (t % 5 == 0) {
+                // the hologram has no haze: a faint sparkle shows the force at work (the user: fine for visibility)
+                script.stage.sparkle(at[0], at[1] + 1.0F, 0.1F, 0xC9A6F0, 1);
             }
         });
-        drain(script, 46, 170, 0.2F);
-        // and follows your look round
-        script.during(80, 140, t -> {
-            float a = Mth.sin((t - 80) / 60.0F * Mth.TWO_PI) * 60.0F;
-            float yaw = RIGHT + a;
-            me.face(yaw);
-            float rad = yaw * Mth.DEG_TO_RAD;
-            pig.moveTo(me.x - Mth.sin(rad) * 1.7F, 1.0F + 0.05F * Mth.sin(t * 0.3F), me.z + Mth.cos(rad) * 1.7F);
-        });
-        // switched off, it drops
-        script.line(146, key(ability, 3));
-        script.at(166, () -> stage.picture(ability.icon()));
-        float[] at = new float[2];
-        script.at(170, () -> {
-            at[0] = pig.x;
-            at[1] = pig.z;
-        });
-        script.during(171, 178, t -> pig.moveTo(at[0], 1.0F * (1.0F - ((t - 170) / 8.0F) * ((t - 170) / 8.0F)), at[1]));
-        script.at(179, pig::hurt);
-        script.length(230);
-        return script;
-    }
-
-    /** Right click: one second of Impenetrable Skin; arrows bounce off; 4 a deflect. */
-    static Script telekinesisDeflect(ClientLevel level) {
-        Ability ability = Ability.TELEKINESIS_DEFLECT;
-        Script script = scene(ability, level);
-        Stage stage = script.stage;
-        LumenScenes.floor(stage, Blocks.GRASS_BLOCK.defaultBlockState());
-        Stage.Actor me = stage.figure(-2.0F, 0.0F, 0.1F, RIGHT);
-        Stage.Actor skeleton = skeleton(stage, 2.2F, 0.1F, LEFT);
-        stage.heartsOn = true;
-        stage.stamina = 1.0F;
-        script.line(40, key(ability, 2));
-        script.at(60, () -> {
-            me.swing();
-            stage.sparkle(me.x, 1.0F, me.z, 0x9FD8FF, 12);
-        });
-        cost(script, 60, 0.04F);
-        arrow(script, skeleton, me, 60, 8, true, false);
-        // a second too late: it hits
-        script.line(110, key(ability, 3));
-        arrow(script, skeleton, me, 120, 8, false, false);
-        script.at(128, () -> stage.health = 16.0F);
-        script.at(200, () -> stage.heartsOn = false);
-        script.length(220);
-        return script;
     }
 
     // ================================================================== Teletras

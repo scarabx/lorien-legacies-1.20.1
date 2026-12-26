@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Abilities;
 import net.scarab.lorienlegacies.ability.Lumen;
+import net.scarab.lorienlegacies.ability.Telekinesis;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.legacy.Ability;
@@ -29,6 +30,10 @@ public final class ServerNetwork {
         });
         ServerPlayNetworking.registerGlobalReceiver(Packets.Click.TYPE, (packet, player, sender) ->
                 player.server.execute(() -> Abilities.click(player, packet.right())));
+        ServerPlayNetworking.registerGlobalReceiver(Packets.TelekinesisUse.TYPE, (packet, player, sender) ->
+                player.server.execute(() -> Telekinesis.use(player, packet.action(), packet.entity())));
+        ServerPlayNetworking.registerGlobalReceiver(Packets.Steer.TYPE, (packet, player, sender) ->
+                player.server.execute(() -> Telekinesis.steer(player, packet.push(), packet.lift())));
         ServerPlayNetworking.registerGlobalReceiver(Packets.BothClick.TYPE, (packet, player, sender) ->
                 player.server.execute(() -> Abilities.bothClick(player)));
         ServerPlayNetworking.registerGlobalReceiver(Packets.BurnBlock.TYPE, (packet, player, sender) ->

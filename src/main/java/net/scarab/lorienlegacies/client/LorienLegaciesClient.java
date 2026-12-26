@@ -24,6 +24,8 @@ import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
 import net.scarab.lorienlegacies.network.Packets;
+import net.scarab.lorienlegacies.client.telekinesis.ClientTelekinesis;
+import net.scarab.lorienlegacies.client.telekinesis.Haze;
 import org.lwjgl.glfw.GLFW;
 
 /** Client start-up: the radial menu key, the HUD, the renderers, and the client's copy of the legacy data. */
@@ -71,6 +73,9 @@ public class LorienLegaciesClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.THROWN_KINETIC_PROJECTILE, ThrownItemRenderer::new);
         LumenClient.init();
         GlacenClient.init();
+        // Telekinesis's haze, after the fire and ice so it bends them too (piece 23)
+        ClientTelekinesis.init();
+        WorldRenderEvents.LAST.register(Haze::render);
         // the tutorial's hologram over the world (piece 15); then, in VR, what is on the hands and the menu in front of you
         Hologram.init();
         WorldRenderEvents.LAST.register(Hologram::render);

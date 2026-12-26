@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Makes the mod's sounds from scratch (no recordings): the radial menu's hum, Lumen's fire and Glacen's ice.
+"""Makes the mod's sounds from scratch (no recordings): the radial menu's hum, Lumen's fire, Glacen's ice and
+Telekinesis's hum.
 
 Run from the project folder:  python3 tools/gen_sounds.py [menu] [lumen] [name ...]
 With no names every sound is made; otherwise only the groups or sounds named (e.g. "lumen/explode1").
@@ -676,6 +677,97 @@ def impale():
     return fade(reverb(norm(x), 0.3, 0.1), 0.0005, 0.1)
 
 
+
+# ============================================================================== Telekinesis (piece 23)
+
+def tone(n, ratio, base, partials, phase0=0.0):
+    """A note whose pitch is base x ratio(t), with the given (multiple, gain) partials; the phase is integrated, so the
+    pitch may glide without clicks."""
+    out = [0.0] * n
+    ph = phase0
+    for i in range(n):
+        t = i / RATE
+        ph += 2 * math.pi * base * ratio(t) / RATE
+        out[i] = sum(g * math.sin(m * ph) for m, g in partials)
+    return out
+
+
+HUM_PARTIALS = [(1, 1.0), (2, 0.45), (3, 0.22), (4, 0.12), (6, 0.05)]
+
+
+def tk_hum():
+    """Telekinesis holding something: a low, living hum. A low note and a twin a third of a hertz above it (they beat once
+    a loop, slowly), breathing; the air it pushes, and a faint shimmer on top. Every tone fits the 3 s loop a whole
+    number of times, so it loops with no seam; the noise is crossfaded."""
+    rnd = random.Random(301)
+    seconds = 3.0
+    n = samples(seconds)
+    note = tone(n, lambda t: 1.0, 82.0, HUM_PARTIALS)
+    twin = tone(n, lambda t: 1.0, 82.0 + 1 / 3, HUM_PARTIALS, 1.3)
+    breath = env(n, lambda t: (0.85 + 0.15 * math.sin(2 * math.pi * t * 2 / seconds)) * (1 + 0.06 * math.sin(2 * math.pi * 5 * t)))
+
+    def air(sec):
+        m = samples(sec)
+        return mix(m, (mul(band(noise(m, rnd), 600, 0.5), wobble(m, 3, rnd, 0.5)), 1.0, 0),
+                   (mul(band(noise(m, rnd), 3200, 1.2), wobble(m, 6, rnd, 0.7)), 0.12, 0))
+
+    rush = loop(air, seconds, 0.5)
+    hum = [(a + 0.6 * b) * e for a, b, e in zip(note, twin, breath)]
+    return norm(mix(n, (norm(hum), 1.0, 0), (norm(rush), 0.22, 0)))
+
+
+def tk_grab():
+    """Something is grabbed: the hum swells up into being, rising to its note, with a soft rush of air."""
+    rnd = random.Random(302)
+    n = samples(0.75)
+    rise = tone(n, lambda t: 0.6 + 0.4 * (1 - math.exp(-t / 0.13)), 82.0, HUM_PARTIALS)
+    rise = mul(rise, env(n, attack_decay(0.12, 0.32, 0.05)))
+    rush = mul(band(noise(n, rnd), lambda t: 300 + 1300 * min(1, t / 0.25), 0.8), env(n, attack_decay(0.08, 0.15)))
+    return fade(reverb(norm(mix(n, (norm(rise), 1.0, 0), (norm(rush), 0.35, 0))), 0.3, 0.15), 0.003, 0.12)
+
+
+def tk_release():
+    """Let go: the hum sinks and falls away, with a sigh of air."""
+    rnd = random.Random(303)
+    n = samples(0.85)
+    fall = tone(n, lambda t: 0.55 + 0.45 * math.exp(-t / 0.22), 82.0, HUM_PARTIALS)
+    fall = mul(fall, env(n, lambda t: min(1, t / 0.02) * math.exp(-t / 0.28)))
+    sigh = mul(band(noise(n, rnd), lambda t: 1200 * math.exp(-t / 0.3) + 250, 0.7), env(n, attack_decay(0.03, 0.2)))
+    return fade(reverb(norm(mix(n, (norm(fall), 1.0, 0), (norm(sigh), 0.3, 0))), 0.3, 0.15), 0.003, 0.15)
+
+
+def tk_guard():
+    """Deflect's guard goes up: a quick pulse of the hum, higher and tighter, and a soft whomp of air pressed outwards."""
+    rnd = random.Random(304)
+    n = samples(0.5)
+    pulse = mul(tone(n, lambda t: 1.0 + 0.08 * math.exp(-t / 0.05), 110.0, HUM_PARTIALS), env(n, attack_decay(0.025, 0.12)))
+    whomp = [math.sin(2 * math.pi * (70 + 150 * math.exp(-t / 0.04)) * t) * math.exp(-t / 0.09) for t in (i / RATE for i in range(n))]
+    puff = mul(band(noise(n, rnd), 900, 0.7), env(n, attack_decay(0.01, 0.06)))
+    return fade(reverb(norm(mix(n, (norm(pulse), 0.8, 0), (whomp, 0.9, 0), (norm(puff), 0.25, 0))), 0.25, 0.15), 0.002, 0.1)
+
+
+def tk_deflected():
+    """Deflect stops a hit: a deep thump as it meets the guard, a short crack, and a low ring dying away."""
+    rnd = random.Random(305)
+    n = samples(1.0)
+    knock = thud(0.5, 140, 45, 0.09)
+    crack = mul(high(noise(n, rnd), 2500), env(n, lambda t: math.exp(-t / 0.006)))
+    ring = mul(tone(n, lambda t: 1.0, 196.0, [(1, 1.0), (2.01, 0.4), (2.98, 0.18)]), env(n, attack_decay(0.004, 0.32)))
+    x = mix(n, (knock, 1.0, 0), (norm(crack), 0.35, 0), (norm(ring), 0.45, 0.005))
+    return fade(reverb(norm(x), 0.45, 0.22), 0.001, 0.2)
+
+
+def tk_slam():
+    """Something held slams into a block: a heavy, dull knock, the block's crunch, a few bits of grit."""
+    rnd = random.Random(306)
+    n = samples(0.75)
+    knock = thud(0.45, 110, 38, 0.075)
+    crunch = mul(low(noise(n, rnd), 700), env(n, lambda t: math.exp(-t / 0.045)))
+    grit = crackles(n, lambda t: 120 * math.exp(-t / 0.08), rnd, bright=2600, size=0.6)
+    x = mix(n, (knock, 1.0, 0), (norm(crunch), 0.55, 0), (grit, 0.5, 0.005))
+    return fade(reverb(norm(x), 0.35, 0.2), 0.001, 0.15)
+
+
 SOUNDS = {
     "menu/choose": hum,
     "lumen/ignite": ignite,
@@ -707,7 +799,14 @@ SOUNDS = {
     "glacen/shatter2": lambda: shatter(222),
     "glacen/erupt": erupt,
     "glacen/impale": impale,
+    "telekinesis/hum": tk_hum,
+    "telekinesis/grab": tk_grab,
+    "telekinesis/release": tk_release,
+    "telekinesis/guard": tk_guard,
+    "telekinesis/deflected": tk_deflected,
+    "telekinesis/slam": tk_slam,
 }
+
 
 
 def write(name, data, peak=0.7):

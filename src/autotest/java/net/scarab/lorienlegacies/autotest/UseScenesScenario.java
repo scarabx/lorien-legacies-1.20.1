@@ -21,8 +21,8 @@ final class UseScenesScenario {
     private static final Ability[] NEW = {
             Ability.ACCELIX_SPEED, Ability.AVEX_FLIGHT, Ability.NOXEN_SIGHT, Ability.REGENERAS_HEALING,
             Ability.SUBMARI_BREATHING, Ability.GLACEN_FREEZE_WATER, Ability.KINETIC_CHARGE, Ability.NOVIS_INVISIBILITY, Ability.PONDUS_SKIN,
-            Ability.PONDUS_INTANGIBILITY, Ability.STURMA_LIGHTNING, Ability.STURMA_WEATHER, Ability.TELEKINESIS_PUSH,
-            Ability.TELEKINESIS_PULL, Ability.TELEKINESIS_MOVE, Ability.TELEKINESIS_DEFLECT, Ability.TELETRAS_TELEPORT};
+            Ability.PONDUS_INTANGIBILITY, Ability.STURMA_LIGHTNING, Ability.STURMA_WEATHER, Ability.TELEKINESIS_GRAB,
+            Ability.TELETRAS_TELEPORT};
 
     private UseScenesScenario() {
     }
@@ -101,7 +101,7 @@ final class UseScenesScenario {
         for (Ability ability : NEW) {
             start(who, ability);
             // the times of the lines are read once it plays: line n at its start, plus 14 ticks into it
-            for (int n = 1; n <= 4; n++) {
+            for (int n = 1; n <= 5; n++) {
                 int line = n;
                 step(who + ": " + ability.id + " line " + n, 0, mc -> {
                     Script script = Hologram.script();
@@ -142,8 +142,8 @@ final class UseScenesScenario {
         start(who, Ability.PONDUS_SKIN);
         moment(who, Ability.PONDUS_SKIN, 2, 66, true);
         end(who, Ability.PONDUS_SKIN);
-        start(who, Ability.TELEKINESIS_PUSH);
-        moment(who, Ability.TELEKINESIS_PUSH, 2, 68, true);
-        end(who, Ability.TELEKINESIS_PUSH);
+        start(who, Ability.TELEKINESIS_GRAB);
+        moment(who, Ability.TELEKINESIS_GRAB, 2, 66, true);
+        end(who, Ability.TELEKINESIS_GRAB);
     }
 }

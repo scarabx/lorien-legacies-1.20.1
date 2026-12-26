@@ -27,7 +27,7 @@ import java.util.UUID;
  * Pondus, density. Impenetrable Skin: almost nothing hurts you, you hit as with Strength V, projectiles
  * bounce off. Intangibility: nothing but /kill and the void hurts you, you pass through blocks,
  * entities and projectiles (flight inside blocks is LegacyFlight's). With both on, Skin wins for
- * projectiles. Telekinesis Deflect is a one-second Skin.
+ * projectiles. (Telekinesis's Deflect was a one-second Skin until piece 23; it is a guard of its own now.)
  */
 public final class Pondus {
     private static final UUID STRENGTH = UUID.fromString("2b9e6f3a-6c1d-4f7e-9a2b-7e8d9c0b1a02");
@@ -50,9 +50,9 @@ public final class Pondus {
         return entity instanceof Player player && intangible(player);
     }
 
-    /** Impenetrable Skin is on, or a Telekinesis deflect is running. */
+    /** Impenetrable Skin is on. */
     public static boolean skin(Player player) {
-        return Legacies.active(player, Ability.PONDUS_SKIN) || (Legacies.data(player).deflectTicks > 0 && Legacies.canUse(player));
+        return Legacies.active(player, Ability.PONDUS_SKIN);
     }
 
     public static boolean skin(Entity entity) {
@@ -72,9 +72,6 @@ public final class Pondus {
     }
 
     public static void tick(ServerPlayer player, LegacyData data) {
-        if (data.deflectTicks > 0) {
-            data.deflectTicks--;
-        }
         if (Legacies.active(player, Ability.PONDUS_SKIN)) {
             Stamina.drain(player, StaminaRules.SKIN_PER_TICK);
         }
@@ -116,6 +113,12 @@ public final class Pondus {
         if (!skin(target) || projectile.getOwner() == target) {
             return false;
         }
+        reflect(projectile, target);
+        return true;
+    }
+
+    /** Turns {@code projectile} back off {@code target}, as off a hard surface, scattered a little. */
+    public static void reflect(Projectile projectile, Entity target) {
         Vec3 velocity = projectile.getDeltaMovement();
         Vec3 away = projectile.position().subtract(target.position()).normalize();
         Vec3 bounced = velocity.subtract(away.scale(2.0 * velocity.dot(away)));
@@ -126,6 +129,5 @@ public final class Pondus {
                 (random.nextDouble() - 0.5) * 0.1,
                 (random.nextDouble() - 0.5) * 0.1));
         projectile.hurtMarked = true;
-        return true;
     }
 }

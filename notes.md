@@ -184,6 +184,33 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **`IceFx.lightAt` is full light for a player not in the world** (the tutorial's figure stands at scene
   coordinates, which can be underground in the real world).
 
+## Telekinesis's Grab (piece 23) - `ability/Telekinesis`, `client/telekinesis`
+
+- **The hold puts the held thing back after its own tick, then moves it**: entities tick in `ServerLevel.tick`, the
+  player's `doTick` (where `Telekinesis.tick` runs) comes later, from the connection tick. So the thing's own walking,
+  flying and gravity are undone by `setPos(hold.placed)` and it is `move`d from there, colliding. No NoGravity flag,
+  no "held" tag: nothing about a hold is kept on the entity, so a logout, crash, unloaded chunk or dimension change
+  mid-hold leaves an ordinary thing that falls.
+- **Never set NoGravity on the server for a hold**: `Entity.saveWithoutId` writes `isNoGravity()` into the "NoGravity"
+  tag, so a thing saved mid-hold would float forever (the old Move did this). The floating between the server's
+  moves is client-only: `EntityClientMixin` answers `isNoGravity` true only when `level().isClientSide()`. That check
+  matters: on the integrated server the server's entity has the same id as the client's.
+- **A held player moves on their own client**: the server cannot place them; it sends the speed to go at
+  (`setDeltaMovement` + `hurtMarked`), checks their actual move next tick for a slam, and
+  `ServerGamePacketListenerImplMixin` zeroes `aboveGroundTickCount` so the held player is not kicked for flying.
+- **The scroll wheel and Vivecraft's grips are one hook**: Vivecraft's `MCVR.changeHotbar` calls
+  `Inventory.swapPaint`, the same method the mouse wheel calls, so `InventoryMixin` on `swapPaint` takes both.
+- **The mouse's push and pull is flat-screen only**: in VR Vivecraft feeds the hand's turning into
+  `MouseHandler.accumulatedDX/DY`, so taking `accumulatedDY` there would push the held thing whenever the hand
+  turns. VR pushes and pulls with the turning stick's up and down instead (`VrLink.turnStickY`, read by reflection
+  from Vivecraft's `vivecraft.key.rotateAxis` action; Vivecraft only uses its X).
+- **The haze copies the main target at `WorldRenderEvents.LAST`** (a blit into a `TextureTarget`, then
+  `main.bindWrite(false)`): a shader cannot read the target it is drawing into. In VR LAST runs once per eye, into that
+  eye's target, so the copy is resized to whatever is bound.
+- **A Telekinesis right click cancels the game's own** (`MinecraftMixin` on `startUseItem`): vanilla's use runs in
+  `handleKeybinds`, before `ClientInput`'s end-of-tick, so without it a grabbed villager would also open its trades.
+  Only when Telekinesis takes the click: at nothing grabbable the right click stays the game's (eating, placing).
+
 ## Stamina settings and overexertion (piece 8) - `stamina/Stamina`, `stamina/StaminaSettings`
 
 - Overexertion pays with `setHealth`, never `hurt()`: a hurt would give the player half a second of

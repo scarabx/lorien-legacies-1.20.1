@@ -26,6 +26,9 @@ import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
 import net.scarab.lorienlegacies.network.Packets;
 import net.scarab.lorienlegacies.stamina.StaminaRules;
+import net.minecraft.world.phys.Vec3;
+import net.scarab.lorienlegacies.ability.Telekinesis;
+import net.scarab.lorienlegacies.client.vr.VrPose;
 
 import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 
@@ -43,6 +46,7 @@ final class HumanFireballScenario {
     private static final InputConstants.Key LEFT = InputConstants.Type.MOUSE.getOrCreate(0);
     private static final InputConstants.Key RIGHT = InputConstants.Type.MOUSE.getOrCreate(1);
     private static float staminaBefore;
+    private static final Mob[] grabbed = new Mob[1];
     private static final java.util.List<Float> IGNITES = new java.util.ArrayList<>();
     private static boolean listening;
     private static Mob pig;
@@ -119,9 +123,9 @@ final class HumanFireballScenario {
                 VrScenario.turnHead(0.0F, -50.0F);
             });
         }
-        step(who + ": choose Pyrokinesis and Push", 0, mc -> {
+        step(who + ": choose Pyrokinesis and Grab", 0, mc -> {
             ClientPlayNetworking.send(new Packets.Choose(Ability.LUMEN_PYROKINESIS.id));
-            ClientPlayNetworking.send(new Packets.Choose(Ability.TELEKINESIS_PUSH.id));
+            ClientPlayNetworking.send(new Packets.Choose(Ability.TELEKINESIS_GRAB.id));
         });
         waitUntil(who + ": the hand burns", 40, mc -> clientData(mc).burningHand);
         step(who + ": the menu has no Human Fireball of its own", 10, mc -> {
@@ -178,7 +182,7 @@ final class HumanFireballScenario {
                 check("the fireball the left click began is gone", !data.fireball.active());
                 check("its stamina came back (" + fmt(staminaBefore) + " -> " + fmt(data.stamina()) + ")",
                         data.stamina() > staminaBefore - StaminaRules.FIREBALL * 0.5F);
-                check("Push did not go off (Pyrokinesis still chosen)", data.isOn(Ability.LUMEN_PYROKINESIS));
+                check("Grab did not go off (Pyrokinesis still chosen, nothing held)", data.isOn(Ability.LUMEN_PYROKINESIS) && data.hold == null);
                 // saved with the player: still lit when you come back to the world (piece 21)
                 LegacyData saved = new LegacyData();
                 saved.load(player.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getCompound(LegacyData.KEY));
@@ -378,18 +382,35 @@ final class HumanFireballScenario {
             });
         });
 
-        // --- a right click on its own still pushes, a few ticks later
-        step(who + ": something to push", 5, mc -> server(mc, (level, player) -> {
-            Mob mob = EntityType.PIG.create(level);
-            mob.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 3.5, 180.0F, 0.0F);
-            level.addFreshEntity(mob);
-            Legacies.data(player).setStamina(StaminaRules.MAX);
-        }));
+        // --- a right click on its own still works Grab (Telekinesis, piece 23), a few ticks later: a zombie where you aim
+        step(who + ": something to grab", 5, mc -> {
+            Vec3 eye;
+            Vec3 look;
+            VrPose hand = Vr.hand(InteractionHand.MAIN_HAND);
+            if (hand != null) {
+                eye = hand.position();
+                look = new Vec3(hand.forward());
+            } else {
+                eye = mc.player.getEyePosition();
+                look = mc.player.getViewVector(1.0F);
+            }
+            Vec3 at = eye.add(look.scale(3.0));
+            server(mc, (level, player) -> {
+                Mob mob = EntityType.ZOMBIE.create(level);
+                mob.setNoAi(true);
+                mob.moveTo(at.x, at.y - 1.0, at.z, 180.0F, 0.0F);
+                level.addFreshEntity(mob);
+                grabbed[0] = mob;
+            });
+        });
         step(who + ": right click alone", 0, mc -> press(RIGHT));
         step(who + ": let go of it", 1, mc -> releaseMouse());
-        step(who + ": it pushed", 8, mc -> server(mc, (level, player) ->
-                check("Push went off on its own right click (stamina " + fmt(Legacies.data(player).stamina()) + ")",
-                        Legacies.data(player).stamina() < StaminaRules.MAX - 0.5F)));
+        step(who + ": it grabbed", 8, mc -> server(mc, (level, player) -> {
+            Telekinesis.Hold hold = Legacies.data(player).hold;
+            check("Grab went off on its own right click: the zombie is held", hold != null && hold.entity() == grabbed[0]);
+            Telekinesis.release(player);
+            grabbed[0].discard();
+        }));
 
         // --- the burning hand on a block: it catches
         step(who + ": face the planks", 0, mc -> server(mc, (level, player) -> {

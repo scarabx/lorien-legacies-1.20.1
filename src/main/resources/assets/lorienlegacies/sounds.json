@@ -153,5 +153,41 @@
     "sounds": [
       {"name": "lorienlegacies:glacen/impale", "volume": 1.0}
     ]
+  },
+  "telekinesis.hum": {
+    "subtitle": "subtitles.lorienlegacies.telekinesis.hum",
+    "sounds": [
+      {"name": "lorienlegacies:telekinesis/hum", "volume": 0.6}
+    ]
+  },
+  "telekinesis.grab": {
+    "subtitle": "subtitles.lorienlegacies.telekinesis.grab",
+    "sounds": [
+      {"name": "lorienlegacies:telekinesis/grab", "volume": 0.8}
+    ]
+  },
+  "telekinesis.release": {
+    "subtitle": "subtitles.lorienlegacies.telekinesis.release",
+    "sounds": [
+      {"name": "lorienlegacies:telekinesis/release", "volume": 0.7}
+    ]
+  },
+  "telekinesis.guard": {
+    "subtitle": "subtitles.lorienlegacies.telekinesis.guard",
+    "sounds": [
+      {"name": "lorienlegacies:telekinesis/guard", "volume": 0.8}
+    ]
+  },
+  "telekinesis.deflected": {
+    "subtitle": "subtitles.lorienlegacies.telekinesis.deflected",
+    "sounds": [
+      {"name": "lorienlegacies:telekinesis/deflected", "volume": 1.0}
+    ]
+  },
+  "telekinesis.slam": {
+    "subtitle": "subtitles.lorienlegacies.telekinesis.slam",
+    "sounds": [
+      {"name": "lorienlegacies:telekinesis/slam", "volume": 1.0}
+    ]
   }
 }

@@ -8,17 +8,18 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.FireballCast;
 import net.scarab.lorienlegacies.ability.IcicleCast;
+import net.scarab.lorienlegacies.ability.Telekinesis;
 import net.scarab.lorienlegacies.flight.LegacyFlight;
 import net.scarab.lorienlegacies.legacy.Ability;
 import net.scarab.lorienlegacies.legacy.Legacy;
 import net.scarab.lorienlegacies.stamina.StaminaRules;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * One player's legacies: which they have, which abilities are switched on or chosen, and their
@@ -60,10 +61,11 @@ public final class LegacyData {
     public float sentStamina = -1.0F;
     /** Player tick of the last drain (regaining waits after it). */
     public int lastDrainTick = -1000;
-    /** Ticks left of a Telekinesis deflect. */
-    public int deflectTicks;
-    /** The entity Telekinesis Move holds (its gravity was switched off by us). */
-    public UUID movedEntity;
+    /** What Telekinesis holds (piece 23), server side; null when nothing. */
+    @Nullable
+    public Telekinesis.Hold hold;
+    /** Deflect's guard (piece 23), in game ticks: up until, every hit stopped until (after a first one), not again until. */
+    public long guardUntil, momentUntil, recoverUntil;
     /** Novis made the player invisible and must undo it. */
     public boolean novisApplied;
     /** Human Fireball set the player alight and must put it out. */
@@ -292,6 +294,12 @@ public final class LegacyData {
         }
         on.remove("glacen.icicles");
         on.remove("glacen.ice_hands");
+        // Push, Pull, Move and Deflect became one, Grab (piece 23, 26 Dec 2026): any of the click ones chosen is Grab chosen
+        boolean telekinesis = on.remove("telekinesis.push") | on.remove("telekinesis.pull") | on.remove("telekinesis.deflect");
+        on.remove("telekinesis.move");
+        if (telekinesis) {
+            on.add(Ability.TELEKINESIS_GRAB.id);
+        }
         stamina = tag.contains("stamina", Tag.TAG_FLOAT) ? tag.getFloat("stamina") : StaminaRules.MAX;
         exhausted = tag.getBoolean("exhausted");
         humanFireball = tag.getBoolean("humanFireball");   // added 25 Dec 2026 to format 1: none before is off
