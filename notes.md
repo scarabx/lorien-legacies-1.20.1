@@ -403,12 +403,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_26_15_40 - changes in c9cd5cd..1ef5a19
+26_12_26_15_50 - changes in 1ef5a19..71e3c36
 
-- Stone and its kin never burn with Lumen's fire (piece 25; the user: "make gravel, concrete, stone, and any blocks that are familiar with this, including all ores, unburnable by Lumen"): whatever a pickaxe mines (every kind of stone, cobblestone, bricks, deepslate, concrete, terracotta, sandstone, obsidian, netherrack, blackstone, basalt, end stone, every ore, metal blocks, anvils, furnaces and the like, other mods' too), and gravel, sand and concrete powder. A blast, Human Fireball's trail or the burning hand leaves them as they are. Before, stone and ores charred to Scorched Stone, gravel and sand to Charred Earth, and cobblestone, bricks and concrete burned away to ash. Ice and snow still melt; dirt and grass still char; wood, wool, glass and the rest still burn away.
-- The burning hand smelts an ore (the user: "only if you flaming hands on an ore block, it breaks it and smelts it and results in an ingot ... if it is an ore that can't be smelted ... the ore just drops. but make it heavy on stamina"): a left click with the burning hand on an ore breaks it and drops what a furnace makes of it (an ingot, coal, a diamond, lapis, redstone, an emerald, quartz, netherite scrap), with a furnace's experience; an ore no furnace smelts drops as itself. Any ore, no pickaxe needed, only where you may build. 25 stamina a smelt (a quarter of the bar; a fireball is 12). Only the burning hand smelts: blasts and Human Fireball leave ores alone (Claude advised against letting all fire smelt: a blast in a mine could empty the bar mid-fight; awaiting the user's answer).
-- The burning hand's click on a block that does not burn (stone and its kin, bedrock) now costs nothing; before, it cost a burning hit (12) for nothing.
-- Tests: the new focused test "lumensmelt" (a real click smelts iron ore into an ingot for 25 stamina; ten other kinds of ore each give a furnace's result for 25; stone costs nothing; planks still catch for 12; a blast leaves 16 stone-like blocks and ores standing while planks, glass and wool burn away and dirt chars): 0 failures. "blockash" (the hut's stone-brick wall now stands) and "bigfireball" (its stone now stands) changed to match: 0 failures.
+- REBORN_PLAN: only the burning hand smelts ores (the user, 26 Dec 2026: "Only the burning hand"); a fireball's blast and Human Fireball's trail leave ores alone, as stone, so no fire uses up stamina on ores by accident. No code changed: this is how piece 25 was built.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
