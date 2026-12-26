@@ -2204,10 +2204,11 @@ just drops. but make it heavy on stamina. This smelting shortcut."
   drops as the ore block itself. Any tool, any ore: the fire does not need a pickaxe. Only where you may build.
 - **Heavy on stamina**: 25 a smelt (a quarter of the bar; a fireball is 12), paid as every use is: on an empty bar
   overexertion takes health, or you are exhausted.
-- **Only the burning hand smelts** for now: a fireball's blast and Human Fireball's trail leave ores alone, as
-  stone. The user asked whether all of Lumen's fire should smelt; Claude advised against it (a blast in a mine
-  reaches many ores and would empty the bar mid-fight; Human Fireball's trail would smelt every ore in the floor you
-  walk over; ores you would rather mine with Fortune would be lost). Waiting for the user's answer.
+- **Only the burning hand smelts** (the user, 26 Dec 2026: "Only the burning hand"): a fireball's blast and Human
+  Fireball's trail leave ores alone, as stone. The user had asked whether all of Lumen's fire should smelt, or
+  whether that would use up stamina by accident; Claude advised against it (a blast in a mine reaches many ores and
+  would empty the bar mid-fight; Human Fireball's trail would smelt every ore in the floor you walk over; ores you
+  would rather mine with Fortune would be lost).
 - The burning hand's click on a block that does not burn (stone and its kin, bedrock ...) now costs nothing and
   does nothing; before, it cost a burning hit (12) for nothing.
 - **Tested** ("lumensmelt"): a real left click with the burning hand on iron ore broke it and dropped one iron
