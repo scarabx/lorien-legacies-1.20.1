@@ -355,17 +355,19 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_26_10_13 - changes in 4811dbc..5c2244a
+26_12_26_11_27 - changes in 5c2244a..fc49343
 
-- Cryokinesis's ice (the user, 26 Dec 2026): a mob in ice stays in it until it is broken or dies; it never thaws on its own. The cold hurts it 1 a second until it dies; dead, it stays as it is while the ice cracks for about a second, then the ice breaks off into falling chunks and the body falls over and goes, its loot dropping then (raw). Dead of anything else in the ice, the ice breaks off at once. Players are unchanged (10 seconds, then they thaw free).
-- The frost hand's hit on a mob in ice cracks the ice and shatters it with the mob 6 ticks later. In those ticks the right click of a left and right click together impales it instead: before, the left click of the pair shattered the mob at once and the spikes found nothing. Other hits (a sword, an arrow, an icicle) shatter at once, as before.
-- An impale on a mob in ice: it dies on the spikes as any impaled mob; the ice breaks off it and falls; no shatter.
-- Freeze Water stays its own ability and icon under Glacen. It now makes the game's frosted ice, as Frost Walker does, which cracks and melts back into water after a few seconds (slower in the dark). Only still water freezes now, as with Frost Walker.
-- Tutorial: Cryokinesis line 2 ends "until it dies", its hit on the pig cracks the ice and then shatters it; Freeze Water line 2 adds that the ice melts again.
-- Tests: "cryokinesis" checks the struck ice cracking first, ice holding past 10 seconds, a mob frozen to death and its ice breaking off, and an impale on a mob in ice; the new focused test "freezewater" checks frosted ice that melts back. The icicle check waits for the server's own count.
-- Ximic is very rare now (the user, 26 Dec 2026): one 1% roll in a player's life, on the first close call that fits a danger once you are at the cap (Telekinesis plus 5 earned). Hit or miss, there is never another roll; it is saved with the player. A miss shows nothing. Before, the same growing chance as the other legacies made Ximic certain by the 5th try.
-- A save from before has not rolled yet: its next fitting close call at the cap is the roll. The op command /legacy list shows whether the roll is used.
-- The test "bestowal" checks the miss, that no second roll comes even with the luckiest dice, the lucky roll, and that the roll is saved.
+- Telekinesis is one ability now, Grab, on the right click (the user, 26 Dec 2026). Push, Pull, Move and Deflect are gone from the menu; a save with any of them chosen has Grab chosen.
+- Chosen, Grab does nothing until you look at something and right-click: it is held where it is, not brought to you, lifted 0.6 of a block if it stood on the ground. Everything can be grabbed: mobs, animals, players (PvP or not), items, boats, minecarts, arrows in flight, falling sand, lit TNT, the Wither, the Warden, the Ender Dragon. Not paintings or item frames, whoever holds you or what you ride. Up to 20 blocks away.
+- Holding: mouse forward pushes it away, mouse back pulls it in, the faster the mouse the faster it goes (up to 50 m/s), out to 24 blocks. The scroll wheel lifts and lowers it half a block a notch (the hotbar stays). Turning and walking carry it round. Your view follows it up and down. A right click again lets go: it falls, keeping its speed.
+- Pushed into a block it is hurt by how fast it went: a hard push kills at once, a slow one only hurts a little, and the kill is yours. It never goes through blocks.
+- Stamina lasts: 0.02 a tick, about 4 minutes on a full bar. The Wither, the Warden and the Ender Dragon cost more by their size (about 53 s, 57 s and 13 s).
+- A subtle heat haze from your hand to what you hold, the view behind bent a little and flowing towards it, with a faint shimmer round it; a ripple in the air when Deflect stops a hit. A hum while you hold something, higher and louder the faster it moves; new sounds for the grab, the let-go, the guard, a stopped hit and a slam.
+- Nothing about a hold is kept on the held thing: a logout, a crash or an unloaded chunk mid-hold leaves an ordinary thing that falls. The old Move could leave things floating forever.
+- Deflect is sneak and right click (left and right together belongs to Human Fireball and the impale): a guard for 0.5 s. The first hit in it is stopped, and so is every hit in the 0.25 s after; arrows bounce off. A guard nothing hit cannot be raised again for 1 s; 4 stamina a guard. No Strength any more.
+- VR: point the controller and press use to grab and let go; the turning stick's up and down pushes and pulls; the grips lift and lower; the haze starts at the controller; Deflect is the sneak button and use.
+- Tutorial: one Grab scene replaces the four old ones (the grab, push, pull, lift, the fall, a kill against a wall, a deflected arrow).
+- Tests: the new focused "telekinesis" checks the real right click, the lift, the floating (client only, never saved), push, pull, the scroll wheel, a slow and a hard slam into a wall, the let-go and fall, stamina for a pig and the bosses, that the haze really bends the picture (frames with and without it compared), Deflect's guard, moment and recovery, a returned arrow and an old save; "telekinesisvr" the grab along the controller, the grips and the haze in the eye. "abilities", "humanfireball" and "usescenes" use Grab now; "abilities" expects Freeze Water's frosted ice (it still looked for lasting ice).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
