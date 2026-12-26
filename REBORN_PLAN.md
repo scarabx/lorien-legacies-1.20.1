@@ -1052,7 +1052,9 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
   Confirmed by the user on 25 Dec 2026 ("Keep 6 with Tele"), asked whether 5 should include Telekinesis: at the cap
   you have 6 legacies, Telekinesis and 5 earned by close calls; Ximic is the 7th, and after it there is no cap.
 - **Messages** (kept from the old mod; the user: "Keep the miss message and bestowal success message"): "You have been bestowed upon the X legacy." on a new legacy, "You felt a
-  surge of power... but nothing happened." on every rolled close call that gives nothing.
+  surge of power... but nothing happened." on every rolled close call that gives nothing. (Piece 16 replaced the
+  miss message with the legacy stirring; on 26 Dec 2026 the user had it removed from plain close calls too, so it
+  is gone: see piece 16.)
 - **Telekinesis for everyone:** every player gets Telekinesis on joining, as in the old mod.
 - **Ximic learns by watching.** Only with Ximic, only legacies you do not have. A creature's power counts as a
   sighting; 3 sightings of a legacy teach it ("You have learned the X legacy by watching."), and a sighting of
@@ -1529,7 +1531,8 @@ wait for another legacy" (Claude agreed: one wait for each legacy).
    first show in the books: its picture glows in front of your eyes in its colour for about three seconds, with a
    heartbeat (one beat, then two, then three) and a line under it: "Something stirs in you...", then "It is
    waking...", then "It is almost awake." It replaces the "surge of power... but nothing happened" message for a
-   try; a plain close call (one that could only give Regeneras) keeps that message. If the close call fitted
+   try; a plain close call (one that could only give Regeneras) says nothing (the message is gone altogether: the
+   user, 26 Dec 2026, "i dont like that message for no match ... should we have no message", then "Remove it"). If the close call fitted
    several legacies, one of them stirs. In VR it hangs in front of your eyes the same way, and the controllers
    pulse with the heartbeat.
 4. **The tutorial shows the same:** Lumen's gain scene: after the first close call Lumen's picture flickers faintly
@@ -1552,7 +1555,8 @@ Submari and then Lumen stirring on the screen with the right lines; saved and lo
 - A legacy usually wakes after 2 or 3 close calls (before about 5), never more than 5.
 - 30 seconds between tries for the same legacy (before 3 minutes for all of them together).
 - A failed try shows the legacy stirring instead of the chat message "You felt a surge of power... but nothing
-  happened" (a plain close call still gets that message).
+  happened"; a plain close call (one that fits no danger, or at the cap no danger for Ximic) shows nothing at all
+  (the message removed, 26 Dec 2026; test "bestowal" checks nothing reaches the chat).
 
 
 

@@ -67,6 +67,14 @@ final class BestowalScenario {
     private static void hurt(ServerPlayer player, DamageSource source, float amount, float health) {
         player.setHealth(health);
         player.invulnerableTime = 0;
+        // a player who just joined cannot be hurt for 3 seconds (the game's own): run on its own, this test begins sooner
+        try {
+            java.lang.reflect.Field spawn = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            spawn.setAccessible(true);
+            spawn.setInt(player, 0);
+        } catch (ReflectiveOperationException e) {
+            fail("cannot reach ServerPlayer.spawnInvulnerableTime: " + e);
+        }
         player.hurt(source, amount);
     }
 
@@ -228,6 +236,23 @@ final class BestowalScenario {
             check("a fall that leaves 1.5 hearts gives Avex", data.has(Legacy.AVEX));
             player.setHealth(player.getMaxHealth());
         }));
+        // the plain close calls above (one below the cap, one at it) said nothing in chat (the user, 26 Dec 2026: the old
+        // "You felt a surge of power... but nothing happened" is gone)
+        step("bestowal: no message for nothing", 3, mc -> {
+            try {
+                java.lang.reflect.Field field = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
+                field.setAccessible(true);
+                java.util.List<?> lines = (java.util.List<?>) field.get(mc.gui.getChat());
+                boolean surge = false;
+                for (Object line : lines) {
+                    String text = ((net.minecraft.client.GuiMessage) line).content().getString().toLowerCase(java.util.Locale.ROOT);
+                    surge |= text.contains("surge") || text.contains("nothing happened");
+                }
+                check("a close call that gave nothing put nothing in chat (" + lines.size() + " lines)", !surge);
+            } catch (ReflectiveOperationException e) {
+                fail("cannot read the chat: " + e);
+            }
+        });
 
         // --- what nearly killed you: the fights
         step("bestowal: fights", 5, mc -> server(mc, (level, player) -> {

@@ -158,10 +158,9 @@ public final class Bestowal {
             // nothing yet, but the next try is likelier: the legacy stirs, stronger each time (piece 16)
             data.setCloseCallMisses(data.closeCallMisses() + 1);
             ServerPlayNetworking.send(player, new Packets.Stir(stirred.id, data.closeCallMisses()));
-        } else if (tried.isEmpty() && quiet) {
-            // a plain close call, which could only have given Regeneras
-            player.sendSystemMessage(Component.translatable("bestowal.lorienlegacies.surge"));
         }
+        // a plain close call that gave nothing says nothing: the old "You felt a surge of power... but nothing
+        // happened" message is gone (the user, 26 Dec 2026)
     }
 
     /** The chance the next close call that fits a situation gives a legacy (hidden; the op command shows it). */
