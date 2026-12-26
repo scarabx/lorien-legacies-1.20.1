@@ -46,7 +46,7 @@ import java.util.Optional;
  * <ul>
  *   <li>the cold reaching out from a frost hand to what it touched, a stream of icy air;</li>
  *   <li>a mob encased: ice grows over it from where the hand touched, clear enough to see it inside, pale with cold,
- *   held in its pose (no streaks or glints over it: the user); in its last seconds it cracks, then breaks
+ *   held in its pose (no streaks or glints over it: the user); struck, or dead of the cold, it cracks, then breaks
  *   up and falls away;</li>
  *   <li>a mob shattered: the block bursts into chunks of ice and frozen pieces of the mob in its own colours, which
  *   bounce, settle and melt away;</li>
@@ -192,6 +192,9 @@ public final class IceFx {
         final int ticks;
         final Vector3f from;
         final int seed;
+        /** When its ice began to crack (struck, or the body in it died), and over how long; -1: not yet. */
+        long crackStart = -1;
+        int crackTicks;
 
         Encased(LivingEntity entity, int ticks, Vector3f from) {
             super(entity);
@@ -245,8 +248,22 @@ public final class IceFx {
 
     // ================================================================== from the server
 
-    /** Packets.Encase: in ice for {@code ticks} (grown from {@code from}, by player {@code by}'s hand), thawed (0) or broken free (-1). */
+    /**
+     * Packets.Encase: in ice for {@code ticks} (grown from {@code from}, by player {@code by}'s hand); or its ice cracks
+     * (struck, or the body in it died); or it breaks off (thawed, or a body frozen to death let go), or is broken free.
+     */
     public static void encase(LivingEntity entity, int ticks, Vector3f from, int by) {
+        if (ticks == Freezing.DIED || ticks == Freezing.STRUCK) {
+            Encased e = ENCASED.get(entity.getId());
+            if (e != null && e.entity == entity) {
+                e.crackStart = now();
+                e.crackTicks = ticks == Freezing.DIED ? Freezing.FROZEN_HOLD_TICKS : Freezing.STRIKE_TICKS;
+            }
+            if (ticks == Freezing.DIED && entity instanceof Incineration.Target target) {
+                target.lorienlegacies$setIncineration(Freezing.FROZEN);   // dead in the ice: it does not fall over or flash red
+            }
+            return;
+        }
         if (ticks > 0) {
             ENCASED.put(entity.getId(), new Encased(entity, ticks, from));
             Vec3 touch = entity.position().add(from.x, from.y, from.z);
@@ -259,6 +276,10 @@ public final class IceFx {
         Encased gone = ENCASED.remove(entity.getId());
         if (gone != null) {
             breakIce(iceBox(entity), ticks < 0 ? 0.16F : 0.05F, ticks < 0);
+        }
+        if (Incineration.kind(entity) == Freezing.FROZEN && entity instanceof Incineration.Target target) {
+            target.lorienlegacies$setIncineration(Freezing.FALLEN);
+            entity.deathTime = 0;                               // the game's own death from here: it tips over (Freezing.tickDeath)
         }
     }
 
@@ -305,7 +326,9 @@ public final class IceFx {
 
     /** Packets.Impale: spikes burst from the ground through {@code entity}. */
     public static void impale(LivingEntity entity, boolean held, List<Packets.Impale.Entry> entries) {
-        ENCASED.remove(entity.getId());
+        if (ENCASED.remove(entity.getId()) != null) {
+            breakIce(iceBox(entity), 0.05F, false);             // in ice: the spikes break it off, it does not shatter
+        }
         if (held && entity instanceof Incineration.Target target) {
             target.lorienlegacies$setIncineration(Freezing.IMPALED);
         }
@@ -1070,9 +1093,12 @@ public final class IceFx {
         }
     }
 
-    /** How cracked an encased body's ice is (0 to 1): in its last two seconds. */
+    /** How cracked an encased body's ice is (0 to 1): once struck or the body in it died, or a player's last two seconds. */
     private static float crackOf(Encased e, float partial) {
-        return Frost.smooth(e.ticks - 44.0F, e.ticks - 4.0F, e.time(partial));
+        if (e.crackStart >= 0) {
+            return Frost.smooth(0.0F, Math.max(1.0F, e.crackTicks - 2.0F), now() - e.crackStart + partial);
+        }
+        return e.ticks == Freezing.FOREVER ? 0.0F : Frost.smooth(e.ticks - 44.0F, e.ticks - 4.0F, e.time(partial));
     }
 
     private static void drawBlock(VertexConsumer out, Matrix4f pose, Vec3 cam, float partial, Encased e, float bright, float alpha) {

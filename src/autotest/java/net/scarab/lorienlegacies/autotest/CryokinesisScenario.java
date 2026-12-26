@@ -41,7 +41,8 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
 /**
  * Cryokinesis (piece 22: Glacen's Iceball, Icicles and Ice Hands as one). "cryokinesis", flat: chosen, a cloud of icy
  * air grows over the hand from the wrist and stays; a hit in reach encases the mob in ice (no vanilla damage), the
- * cold hurting it; a second hit shatters it with its ice; ice left alone cracks and thaws; a click further off forms an
+ * cold hurting it; a second hit cracks it and shatters it with its ice; ice left alone holds until the mob dies of the
+ * cold, then breaks off it; an impale on a mob in ice kills it with no shatter; a click further off forms an
  * icicle over the hand, held more form up to three, the next click launches them in a fan (only one strikes a mob far
  * off); both clicks looking at a mob raise spikes from the ground that impale it (a zombie, a spider, a chicken: each its
  * own way), hold it three seconds and let it fall; the tutorial's scene plays. "cryokinesisvr" (needs a Vivecraft jar):
@@ -187,10 +188,15 @@ final class CryokinesisScenario {
             check("the cold hurts the pig (" + fmt(pig.getHealth()) + ")", pig.getHealth() < pig.getMaxHealth());
             check("it is still encased", Freezing.encased(pig) > 0);
         }));
-        // --- a second hit: it shatters with its ice
+        // --- a second hit: the ice cracks, and a moment later it shatters with its ice
         aimAt(who, "pig");
         click(who + ": break the ice");
-        step(who + ": shattered on the server", 1, mc -> server(mc, (level, player) -> {
+        step(who + ": cracking first", 0, mc -> server(mc, (level, player) -> {
+            Mob pig = MOBS.get("pig");
+            check("the hit cracks the ice: the pig is still in it, alive", pig.isAlive() && Freezing.encased(pig) > 0);
+        }));
+        step(who + ": crack shot", 1, mc -> screenshot(mc, "cryo_4_struck"));
+        step(who + ": shattered on the server", Freezing.STRIKE_TICKS + 1, mc -> server(mc, (level, player) -> {
             Mob pig = MOBS.get("pig");
             check("the pig shattered (kind " + Incineration.kind(pig) + ", alive " + pig.isAlive() + ")",
                     !pig.isAlive() && Incineration.kind(pig) == Freezing.SHATTERED);
@@ -209,8 +215,9 @@ final class CryokinesisScenario {
             check("it dropped raw pork, not cooked (raw " + raw + ", cooked " + cooked + ")", raw && !cooked);
         }));
 
-        // --- ice left alone: it cracks and thaws, and the zombie walks free; a zombie in the sun: the ice puts its fire out
-        //     and the sun's fire does not break the ice (only something that strikes it does)
+        // --- ice left alone holds until what is in it dies (the user, 26 Dec 2026): never thaws; then it cracks and breaks
+        //     off the body, which falls. A zombie in the sun: the ice puts its fire out and the sun's fire does not break
+        //     the ice (only something that strikes it does)
         step(who + ": a zombie up close", 5, mc -> server(mc, (level, player) -> spawn(level, player, EntityType.ZOMBIE, 2.2, "zombie")));
         aimAt(who, "zombie");
         click(who + ": freeze the zombie");
@@ -220,20 +227,29 @@ final class CryokinesisScenario {
             Mob zombie = MOBS.get("zombie");
             check("in the sun, the ice holds (" + Freezing.encased(zombie) + ") and the zombie is not burning", Freezing.encased(zombie) > 0 && !zombie.isOnFire());
         }));
-        step(who + ": cracking", Freezing.ENCASE_TICKS - 80, mc -> screenshot(mc, "cryo_5_cracking"));
-        waitUntil(who + ": thawed", 60, mc -> {
+        step(who + ": past the old thaw", Freezing.ENCASE_TICKS - 40, mc -> server(mc, (level, player) -> {
             Mob zombie = MOBS.get("zombie");
-            return Freezing.encased(zombie) == 0;
-        });
-        step(who + ": thaw shot", 2, mc -> {
-            screenshot(mc, "cryo_5_thawed");
-            check("the client let go of the ice", IceFx.encasedCount() == 0);
+            check("after more than 10 seconds the ice still holds it (" + Freezing.encased(zombie) + "), hurt ("
+                    + fmt(zombie.getHealth()) + ")", Freezing.encased(zombie) > 0 && zombie.isAlive() && zombie.getHealth() < zombie.getMaxHealth());
+            zombie.setHealth(1.5F);                              // (the rest of its 20 hearts' worth of cold, skipped)
+        }));
+        waitUntil(who + ": frozen to death", 60, mc -> Incineration.kind(MOBS.get("zombie")) == Freezing.FROZEN);
+        step(who + ": dead in the ice", 2, mc -> {
+            screenshot(mc, "cryo_5_frozen_dead");
+            check("the client still draws the ice round the dead zombie", IceFx.encasedCount() == 1);
             server(mc, (level, player) -> {
                 Mob zombie = MOBS.get("zombie");
-                check("the zombie lived through it, hurt (" + fmt(zombie.getHealth()) + ")", zombie.isAlive() && zombie.getHealth() < zombie.getMaxHealth());
-                zombie.discard();
+                check("it died of the cold, still in its ice", !zombie.isAlive() && Freezing.encased(zombie) > 0);
             });
         });
+        step(who + ": cracking", Freezing.FROZEN_HOLD_TICKS - 10, mc -> screenshot(mc, "cryo_5_cracking"));
+        waitUntil(who + ": the ice breaks", 30, mc -> Incineration.kind(MOBS.get("zombie")) == Freezing.FALLEN);
+        step(who + ": ice broken", 3, mc -> {
+            screenshot(mc, "cryo_5_ice_breaks");
+            check("the client let go of the ice", IceFx.encasedCount() == 0);
+        });
+        step(who + ": falling", 6, mc -> screenshot(mc, "cryo_5_falls"));
+        waitUntil(who + ": zombie gone", 40, mc -> MOBS.get("zombie").isRemoved());
 
         // --- further off: an icicle forms, more form while held, up to three; the next click launches them in a fan
         step(who + ": a husk far off", 5, mc -> server(mc, (level, player) -> spawn(level, player, EntityType.HUSK, 14.0, "far")));
@@ -250,7 +266,10 @@ final class CryokinesisScenario {
         shots(who, "7_second", 6, 2);
         waitUntil(who + ": three icicles", 60, mc -> clientData(mc).icicles.count() == 3);
         shots(who, "8_third", 6, 2);
-        step(who + ": three on the server", 10, mc -> server(mc, (level, player) -> {
+        // (the client shows the cast ahead of the server: wait for the server's own count)
+        waitUntil(who + ": three on the server", 80, mc -> mc.getSingleplayerServer() != null
+                && Legacies.data(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)).icicles.count() == 3);
+        step(who + ": three paid for", 0, mc -> server(mc, (level, player) -> {
             LegacyData data = Legacies.data(player);
             check("three icicles at most (" + data.icicles.count() + ")", data.icicles.count() == 3);
             float spent = StaminaRules.MAX - data.stamina();
@@ -280,6 +299,25 @@ final class CryokinesisScenario {
         impale(who, EntityType.SPIDER, 8.0, "spider", "11_impale_spider");
         impale(who, EntityType.CHICKEN, 6.0, "chicken", "12_impale_chicken");
         impale(who, EntityType.HUSK, 4.5, "husk2", "12b_impale_husk_close");
+
+        // --- an impale on a mob in ice: it dies on the spikes, the ice breaks off it, it does not shatter
+        step(who + ": a cow up close", 5, mc -> server(mc, (level, player) -> spawn(level, player, EntityType.COW, 2.4, "cow")));
+        aimAt(who, "cow");
+        click(who + ": freeze the cow");
+        step(who + ": cow encased", 10, mc -> server(mc, (level, player) -> check("the cow is encased", Freezing.encased(MOBS.get("cow")) > 0)));
+        aimAt(who, "cow");
+        bothClick(who + ": impale the cow in ice");
+        step(who + ": cow impaled, not shattered", Freezing.STRIKE_TICKS + 2, mc -> server(mc, (level, player) -> {
+            Mob cow = MOBS.get("cow");
+            check("the cow in ice was impaled, not shattered (kind " + Incineration.kind(cow) + ", alive " + cow.isAlive() + ")",
+                    !cow.isAlive() && Incineration.kind(cow) == Freezing.IMPALED && Freezing.encased(cow) == 0);
+        }));
+        step(who + ": cow shot", 0, mc -> {
+            screenshot(mc, "cryo_12c_impale_in_ice");
+            check("the client let go of the ice and draws the spikes", IceFx.encasedCount() == 0 && IceFx.impaleCount() >= 1);
+        });
+        step(who + ": cow held", 12, mc -> screenshot(mc, "cryo_12c_impale_in_ice_held"));
+        waitUntil(who + ": cow gone", 120, mc -> MOBS.get("cow").isRemoved());
 
         // --- put away: the frost draws back off the hand
         step(who + ": put away", 0, mc -> ClientPlayNetworking.send(new Packets.Choose(Ability.GLACEN_CRYOKINESIS.id)));

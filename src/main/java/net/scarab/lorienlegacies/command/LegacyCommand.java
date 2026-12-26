@@ -83,7 +83,9 @@ public final class LegacyCommand {
             String line = player.getGameProfile().getName() + ": " + (data.hasAny() ? String.join(", ", data.legacyIds()) : "no legacies")
                     + " | on: " + String.join(", ", data.onIds()) + " | stamina " + Math.round(data.stamina())
                     + (data.exhausted() ? " (exhausted)" : "")
-                    + " | next close call " + Math.round(Bestowal.chance(data) * 100) + "%" + (Bestowal.atCap(data) ? " (at the cap: Ximic)" : "");
+                    + (Bestowal.atCap(data) ? " | at the cap: Ximic's one roll (" + Math.round(Bestowal.XIMIC_CHANCE * 100) + "%) "
+                            + (data.ximicRolled() ? "used" : "not used yet")
+                            : " | next close call " + Math.round(Bestowal.chance(data) * 100) + "%");
             source.sendSuccess(() -> Component.literal(line), false);
         }
         return players.size();

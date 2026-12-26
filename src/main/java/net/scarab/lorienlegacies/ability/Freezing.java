@@ -32,17 +32,22 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * What Glacen's Cryokinesis does to what it strikes (piece 22), as Incineration is what Lumen's fire does.
  * <ul>
  *   <li><b>Encased:</b> the frost hand's hit freezes a mob into a block of ice. It cannot move or act and the cold hurts
- *   it, {@link #COLD_DAMAGE} a second; after {@link #ENCASE_TICKS} the ice cracks and falls away and it is free.</li>
- *   <li><b>Shattered:</b> any other hit on an encased mob breaks the ice, and the mob shatters with it: it dies on the
- *   spot and is gone, in shards of ice and frozen pieces of it; its loot drops.</li>
+ *   it, {@link #COLD_DAMAGE} a second, until it dies: the ice never thaws on its own (the user, 26 Dec 2026). Dead, it
+ *   stays as it is in the ice for {@link #FROZEN_HOLD_TICKS} while the ice cracks; then the ice breaks off and the body
+ *   falls and goes as the game's dead go. A player is held for {@link #ENCASE_TICKS} and then thaws free.</li>
+ *   <li><b>Shattered:</b> a hit on an encased mob breaks the ice, and the mob shatters with it: it dies on the spot and is
+ *   gone, in shards of ice and frozen pieces of it; its loot drops. The frost hand's own hit cracks the ice and shatters
+ *   it {@link #STRIKE_TICKS} later, so that spikes of the same left and right click impale it instead.</li>
  *   <li><b>Impaled:</b> left and right click together on a mob: spikes of ice burst from the ground through it. It dies
- *   at once and hangs on the spike for {@link #IMPALE_HOLD_TICKS}; then the spikes shatter and the body falls and goes
- *   as the game's dead go.</li>
+ *   at once (in ice, the ice breaks off it: it does not shatter) and hangs on the spike for {@link #IMPALE_HOLD_TICKS};
+ *   then the spikes shatter and the body falls and goes as the game's dead go.</li>
  * </ul>
  * The Warden, the Wither and the Ender Dragon are never encased or held (as fire never burns them to ash): they take
  * {@link #DAMAGE}. Players are encased and held as mobs are; breaking the ice on one, or a spike through one, does
@@ -57,11 +62,23 @@ public final class Freezing {
     /** Kinds of death, beside Incineration's ASH and MOLTEN. */
     public static final byte SHATTERED = 3;
     public static final byte IMPALED = 4;
-    /** Let go off the spikes: the game's own death from here (it tips over and goes), its loot already dropped. */
+    /** Let go off the spikes or out of the ice: the game's own death from here (it tips over and goes), its loot dropped. */
     public static final byte FALLEN = 5;
+    /** Frozen to death in the ice: it stays as it is while the ice cracks, then the ice breaks off it and it falls. */
+    public static final byte FROZEN = 6;
 
-    /** How long the ice holds what it encased. */
+    /** How long the ice holds a player; a mob it holds until it dies or the ice is broken ({@link #FOREVER}). */
     public static final int ENCASE_TICKS = 200;
+    public static final int FOREVER = Integer.MAX_VALUE;
+    /** Packets.Encase's ticks besides a time in ice: thawed free, broken free, died in it, or struck (cracking). */
+    public static final int THAWED = 0;
+    public static final int BROKEN = -1;
+    public static final int DIED = -2;
+    public static final int STRUCK = -3;
+    /** A body frozen to death stays in its cracking ice this long before the ice breaks off it. */
+    public static final int FROZEN_HOLD_TICKS = 24;
+    /** The frost hand's hit on an encased mob shatters it this much later: time for the right click of a both-click. */
+    public static final int STRIKE_TICKS = Lumen.BOTH_CLICK_TICKS + 2;
     /** The cold's damage, once a second, while encased (the game's own freezing damage: blazes take five times it). */
     public static final float COLD_DAMAGE = 1.0F;
     /** Ice grows over the mob from where the hand touched it, reaching its far side this much later (the client draws it). */
@@ -81,6 +98,12 @@ public final class Freezing {
 
     /** How far below a mob the ground may be for spikes to reach it. */
     public static final double IMPALE_GROUND = 10.0;
+
+    /** Encased mobs the frost hand has struck, and when their ice shatters (server). */
+    private static final Map<LivingEntity, Struck> STRUCK_ICE = new WeakHashMap<>();
+
+    private record Struck(ServerPlayer by, long at) {
+    }
 
     /** A living entity's ice (LivingEntityMixin): ticks it stays encased, 0 when it is not. Never saved. */
     public interface Target {
@@ -120,8 +143,8 @@ public final class Freezing {
      * nothing happened (already encased: that hit breaks the ice instead; or dead).
      */
     public static boolean encase(ServerLevel level, LivingEntity entity, ServerPlayer owner, Vec3 at) {
-        if (!entity.isAlive() || entity.isSpectator() || encased(entity) > 0) {
-            return false;
+        if (!entity.isAlive() || entity.isSpectator() || encased(entity) > 0 || entity.isInvulnerable()) {
+            return false;                                       // (nothing can hurt an invulnerable one: it would stay in ice)
         }
         Vec3 centre = entity.getBoundingBox().getCenter();
         if (boss(entity)) {
@@ -130,18 +153,22 @@ public final class Freezing {
             entity.hurt(source(level, owner), DAMAGE);
             return true;
         }
-        ((Target) entity).lorienlegacies$setEncased(ENCASE_TICKS);
+        int ticks = entity instanceof Player ? ENCASE_TICKS : FOREVER;
+        ((Target) entity).lorienlegacies$setEncased(ticks);
         hold(entity);
         if (entity instanceof Player player) {
             Afflictions.freeze(player, ENCASE_TICKS);
         }
         Vec3 from = at.subtract(entity.position());
-        send(entity, new Packets.Encase(entity.getId(), ENCASE_TICKS, (float) from.x, (float) from.y, (float) from.z, owner.getId()));
+        send(entity, new Packets.Encase(entity.getId(), ticks, (float) from.x, (float) from.y, (float) from.z, owner.getId()));
         sound(level, centre, ModContent.GLACEN_ENCASE, 1.4F, 1.0F);
         return true;
     }
 
-    /** Every tick of a living entity (LivingEntityMixin), on the server: the ice holds it, the cold hurts it, and it thaws. */
+    /**
+     * Every tick of a living entity (LivingEntityMixin), on the server: the ice holds it and the cold hurts it until it
+     * dies (a player thaws free after {@link #ENCASE_TICKS}); a struck mob's ice shatters when its time comes.
+     */
     public static void tick(LivingEntity entity) {
         if (!(entity.level() instanceof ServerLevel level) || !(entity instanceof Target target)) {
             return;
@@ -151,9 +178,20 @@ public final class Freezing {
             return;
         }
         if (!entity.isAlive()) {
-            target.lorienlegacies$setEncased(0);
+            if (Incineration.kind(entity) != FROZEN) {          // dead of something else in the ice: it breaks off
+                target.lorienlegacies$setEncased(0);
+                STRUCK_ICE.remove(entity);
+                send(entity, new Packets.Encase(entity.getId(), THAWED, 0.0F, 0.0F, 0.0F, -1));
+            }
             return;
         }
+        Struck struck = STRUCK_ICE.get(entity);
+        if (struck != null && entity instanceof Mob mob && level.getGameTime() >= struck.at()) {
+            STRUCK_ICE.remove(entity);
+            shatter(level, mob, source(level, struck.by()));
+            return;
+        }
+        int start = entity instanceof Player ? ENCASE_TICKS : FOREVER;
         ticks--;
         target.lorienlegacies$setEncased(ticks);
         hold(entity);
@@ -164,17 +202,49 @@ public final class Freezing {
             if (entity instanceof Player player) {
                 Afflictions.thaw(player);
             }
-            send(entity, new Packets.Encase(entity.getId(), 0, 0.0F, 0.0F, 0.0F, -1));
+            send(entity, new Packets.Encase(entity.getId(), THAWED, 0.0F, 0.0F, 0.0F, -1));
             sound(level, entity.getBoundingBox().getCenter(), ModContent.GLACEN_THAW, 1.2F, 1.0F);
             return;
         }
-        if ((ENCASE_TICKS - ticks) % 20 == 0) {
+        if ((start - ticks) % 20 == 0) {
             if (entity instanceof Mob mob && entity.getHealth() <= COLD_DAMAGE) {
-                shatter(level, mob, source(level, null));          // the cold has frozen it through: it breaks
+                freezeToDeath(level, mob);                        // the cold has frozen it through
             } else {
                 entity.hurt(level.damageSources().freeze(), COLD_DAMAGE);
             }
         }
+    }
+
+    /** The cold kills {@code mob} in its ice: it stays as it is, the ice cracks, then breaks off it (tickDeath). */
+    private static void freezeToDeath(ServerLevel level, Mob mob) {
+        Incineration.Target body = (Incineration.Target) mob;
+        body.lorienlegacies$setIncineration(FROZEN);
+        send(mob, new Packets.Encase(mob.getId(), DIED, 0.0F, 0.0F, 0.0F, -1));   // before the death: no falling over, no red flash
+        boolean wasSilent = mob.isSilent();
+        mob.setSilent(true);
+        mob.hurt(level.damageSources().freeze(), Float.MAX_VALUE);
+        if (mob.isDeadOrDying()) {
+            mob.setDeltaMovement(Vec3.ZERO);
+            sound(level, mob.getBoundingBox().getCenter(), ModContent.GLACEN_THAW, 0.8F, 1.5F);
+        } else {                                                // it survived (a totem, another mod): it is out of the ice
+            body.lorienlegacies$setIncineration(Incineration.NONE);
+            mob.setSilent(wasSilent);
+            ((Target) mob).lorienlegacies$setEncased(0);
+            send(mob, new Packets.Encase(mob.getId(), BROKEN, 0.0F, 0.0F, 0.0F, -1));
+        }
+    }
+
+    /**
+     * The frost hand strikes an encased mob: its ice cracks and shatters with it {@link #STRIKE_TICKS} later, unless the
+     * same left and right click impales it first.
+     */
+    public static void strike(ServerLevel level, Mob mob, ServerPlayer by) {
+        if (encased(mob) <= 0 || !mob.isAlive() || STRUCK_ICE.containsKey(mob)) {
+            return;
+        }
+        STRUCK_ICE.put(mob, new Struck(by, level.getGameTime() + STRIKE_TICKS));
+        send(mob, new Packets.Encase(mob.getId(), STRUCK, 0.0F, 0.0F, 0.0F, -1));
+        sound(level, mob.getBoundingBox().getCenter(), ModContent.GLACEN_THAW, 1.0F, 1.5F);
     }
 
     /** It cannot move: no steps, no jumps, no turning; it still falls, ice and all. */
@@ -200,7 +270,7 @@ public final class Freezing {
      * damage) hurts it as it would, and the ice holds.
      */
     public static boolean onHurt(LivingEntity entity, DamageSource source, float amount) {
-        if (!(entity.level() instanceof ServerLevel level) || encased(entity) <= 0 || source.is(DamageTypeTags.IS_FREEZING)
+        if (!(entity.level() instanceof ServerLevel level) || encased(entity) <= 0 || !entity.isAlive() || source.is(DamageTypeTags.IS_FREEZING)
                 || entity.isInvulnerableTo(source) || source.is(GLACEN_ICE)) {
             return false;
         }
@@ -208,6 +278,7 @@ public final class Freezing {
             return false;
         }
         if (entity instanceof Mob mob) {
+            STRUCK_ICE.remove(mob);
             shatter(level, mob, source(level, source.getEntity()));
             return true;
         }
@@ -216,7 +287,7 @@ public final class Freezing {
             Afflictions.thaw(player);
         }
         Vec3 centre = entity.getBoundingBox().getCenter();
-        send(entity, new Packets.Encase(entity.getId(), -1, 0.0F, 0.0F, 0.0F, -1));
+        send(entity, new Packets.Encase(entity.getId(), BROKEN, 0.0F, 0.0F, 0.0F, -1));
         sound(level, centre, ModContent.GLACEN_SHATTER, 1.4F, 1.1F);
         entity.hurt(source, Math.max(amount, DAMAGE));
         return true;
@@ -237,7 +308,7 @@ public final class Freezing {
         } else {                                                // it survived (a totem, another mod): it is out of the ice
             body.lorienlegacies$setIncineration(Incineration.NONE);
             mob.setSilent(wasSilent);
-            send(mob, new Packets.Encase(mob.getId(), -1, 0.0F, 0.0F, 0.0F, -1));
+            send(mob, new Packets.Encase(mob.getId(), BROKEN, 0.0F, 0.0F, 0.0F, -1));
         }
     }
 
@@ -265,7 +336,8 @@ public final class Freezing {
         }
         Mob mob = (Mob) entity;
         Incineration.Target body = (Incineration.Target) mob;
-        ((Target) mob).lorienlegacies$setEncased(0);
+        ((Target) mob).lorienlegacies$setEncased(0);           // in ice: the spikes break it off (IceFx), it does not shatter
+        STRUCK_ICE.remove(mob);
         body.lorienlegacies$setIncineration(IMPALED);
         sendImpale(level, mob, spikes, true);                  // before the death: it never falls over or flashes red
         boolean wasSilent = mob.isSilent();
@@ -392,13 +464,13 @@ public final class Freezing {
     // ================================================================== a body's own death
 
     /**
-     * LivingEntity.tickDeath for a shattered or impaled body: a shattered one is gone at once; an impaled one hangs
-     * where it died and, at its end, its loot drops and it is let go: the spikes shatter and it falls and goes as the
-     * game's dead go. True when it handled the tick.
+     * LivingEntity.tickDeath for a shattered, impaled or frozen body: a shattered one is gone at once; an impaled one
+     * hangs where it died and a frozen one stays in its ice; at its end its loot drops and it is let go: the spikes
+     * shatter, or the ice breaks off it, and it falls and goes as the game's dead go. True when it handled the tick.
      */
     public static boolean tickDeath(LivingEntity body) {
         byte kind = Incineration.kind(body);
-        if (kind != SHATTERED && kind != IMPALED) {
+        if (kind != SHATTERED && kind != IMPALED && kind != FROZEN) {
             return false;
         }
         body.deathTime++;
@@ -415,6 +487,17 @@ public final class Freezing {
             return true;
         }
         body.setDeltaMovement(Vec3.ZERO);
+        if (kind == FROZEN) {
+            if (body.deathTime >= FROZEN_HOLD_TICKS) {
+                ((Incineration.Target) body).lorienlegacies$dropHeldLoot(false);
+                ((Incineration.Target) body).lorienlegacies$setIncineration(FALLEN);
+                ((Target) body).lorienlegacies$setEncased(0);
+                body.deathTime = 0;                            // the game's own death from here: it tips over and goes
+                send(body, new Packets.Encase(body.getId(), THAWED, 0.0F, 0.0F, 0.0F, -1));
+                sound(level, body.getBoundingBox().getCenter(), ModContent.GLACEN_THAW, 1.2F, 1.0F);
+            }
+            return true;
+        }
         if (body.deathTime >= IMPALE_END) {
             ((Incineration.Target) body).lorienlegacies$dropHeldLoot(false);
             ((Incineration.Target) body).lorienlegacies$setIncineration(FALLEN);   // a slime still does not split

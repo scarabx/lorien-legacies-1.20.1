@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.scarab.lorienlegacies.ability.Freezing;
 import net.scarab.lorienlegacies.client.fire.FireRender;
 import net.scarab.lorienlegacies.client.ice.Frost;
 import net.scarab.lorienlegacies.client.ice.IceFx;
@@ -376,7 +377,7 @@ final class StageIce {
         VertexConsumer cracks = buffers.getBuffer(crackType);
         for (Block block : blocks) {
             if (block.cracks >= 0) {
-                drawBlock(cracks, pose, place, block, t, 1.2F, Frost.smooth(0.0F, 30.0F, t - block.cracks));
+                drawBlock(cracks, pose, place, block, t, 1.2F, Frost.smooth(0.0F, Freezing.STRIKE_TICKS - 2.0F, t - block.cracks));
             }
         }
         buffers.endBatch(crackType);

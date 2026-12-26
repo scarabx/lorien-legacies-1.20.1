@@ -46,11 +46,11 @@ final class GlacenScenes {
         script.walk(me, 56, 66, -1.6F, 0.0F, 0.2F);
         script.at(70, me::swing);
         script.at(72, () -> stage.glacen.encase(pig, me));
-        // hit again: the ice shatters, and the mob with it
+        // hit again: the ice cracks and shatters, and the mob with it (as Freezing.strike)
         script.line(104, line(3));
-        script.at(126, () -> stage.glacen.crack(pig));
-        script.at(134, me::swing);
-        script.at(136, () -> stage.glacen.shatter(pig));
+        script.at(128, me::swing);
+        script.at(130, () -> stage.glacen.crack(pig));
+        script.at(130 + Freezing.STRIKE_TICKS, () -> stage.glacen.shatter(pig));
         // further off: an icicle forms over the hand; held, more form, up to three
         script.line(170, line(4));
         script.at(180, () -> {

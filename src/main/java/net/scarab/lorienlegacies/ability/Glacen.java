@@ -12,9 +12,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FrostedIceBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -192,13 +194,20 @@ public final class Glacen {
     /**
      * Every melee hit: the frost hand (Cryokinesis, the hand covered, no icicle on it) encases what it hits in ice, the
      * cold reaching out from the hand to where it touched, for a frost hit's price; the hit itself then does none of
-     * the game's damage, which would break the ice at once. A hit on what is encased already is the game's own and
-     * breaks the ice (Freezing.onHurt), for nothing. True when the frost replaced the hit.
+     * the game's damage, which would break the ice at once. A hit on a mob encased already cracks its ice, which shatters
+     * with it a moment later (Freezing.strike), for nothing: the right click of a both-click impales it instead. A hit on
+     * a player in ice is the game's own and breaks it (Freezing.onHurt). True when the frost replaced the hit.
      */
     public static boolean onAttack(ServerPlayer player, LivingEntity target) {
         LegacyData data = Legacies.data(player);
-        if (!data.frostHand || data.icicles.active() || !Legacies.active(player, Ability.GLACEN_CRYOKINESIS)
-                || Freezing.encased(target) > 0 || !target.isAlive()) {
+        if (!data.frostHand || data.icicles.active() || !Legacies.active(player, Ability.GLACEN_CRYOKINESIS) || !target.isAlive()) {
+            return false;
+        }
+        if (Freezing.encased(target) > 0) {
+            if (target instanceof Mob mob) {
+                Freezing.strike(player.serverLevel(), mob, player);
+                return true;
+            }
             return false;
         }
         float before = data.stamina();
@@ -285,10 +294,15 @@ public final class Glacen {
         }
     }
 
+    /**
+     * Freeze Water, as Frost Walker does (the user, 26 Dec 2026: "make it melt, just like frost walker ice"): still water
+     * turns to the game's frosted ice, which cracks and melts back to water in a few seconds (slower in the dark).
+     */
     private static void freeze(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
-        if (level.getBlockState(pos).is(Blocks.WATER) && Stamina.spend(player, StaminaRules.FREEZE_WATER_PER_BLOCK)) {
-            level.setBlockAndUpdate(pos, Blocks.ICE.defaultBlockState());
+        if (level.getBlockState(pos) == FrostedIceBlock.meltsInto() && Stamina.spend(player, StaminaRules.FREEZE_WATER_PER_BLOCK)) {
+            level.setBlockAndUpdate(pos, Blocks.FROSTED_ICE.defaultBlockState());
+            level.scheduleTick(pos, Blocks.FROSTED_ICE, Mth.nextInt(player.getRandom(), 60, 120));
         }
     }
 

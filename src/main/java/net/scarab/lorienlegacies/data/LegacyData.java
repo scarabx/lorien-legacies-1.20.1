@@ -47,6 +47,8 @@ public final class LegacyData {
     private int closeCallMisses;
     /** Bestowal (piece 16): game time of the last try for each legacy, rolled or not (a legacy's own 30 second wait). */
     private final Map<String, Long> lastTries = new HashMap<>();
+    /** Bestowal: the one roll for Ximic at the cap has been made (26 Dec 2026: one 1% chance, never another). */
+    private boolean ximicRolled;
     /** Ximic: sightings of each legacy not learned yet, and when the last one counted. */
     private final Map<String, Integer> sightings = new HashMap<>();
     private final Map<String, Long> lastSightings = new HashMap<>();
@@ -204,6 +206,15 @@ public final class LegacyData {
         lastTries.put(legacy.id, time);
     }
 
+    /** The one roll for Ximic, made on the first close call that fits a danger at the cap. */
+    public boolean ximicRolled() {
+        return ximicRolled;
+    }
+
+    public void setXimicRolled(boolean rolled) {
+        ximicRolled = rolled;
+    }
+
     /** Forgets every legacy's wait (tests, and the op command). */
     public void clearTries() {
         lastTries.clear();
@@ -243,6 +254,7 @@ public final class LegacyData {
         tag.putBoolean("exhausted", exhausted);
         tag.putBoolean("humanFireball", humanFireball);
         tag.putInt("closeCallMisses", closeCallMisses);
+        tag.putBoolean("ximicRolled", ximicRolled);
         CompoundTag tries = new CompoundTag();
         lastTries.forEach(tries::putLong);
         tag.put("lastTries", tries);
@@ -285,6 +297,7 @@ public final class LegacyData {
         humanFireball = tag.getBoolean("humanFireball");   // added 25 Dec 2026 to format 1: none before is off
         // bestowal (added 23 Dec 2026 to format 1: a tag without them simply has none yet)
         closeCallMisses = tag.getInt("closeCallMisses");
+        ximicRolled = tag.getBoolean("ximicRolled");       // added 26 Dec 2026 to format 1: none before has rolled yet
         // piece 16 (24 Dec 2026): one wait for each legacy; the one shared "lastCloseCall" before it is simply dropped
         lastTries.clear();
         CompoundTag tries = tag.getCompound("lastTries");

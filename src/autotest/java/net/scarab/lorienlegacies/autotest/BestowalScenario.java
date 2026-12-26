@@ -214,10 +214,23 @@ final class BestowalScenario {
             check("5 legacies and Telekinesis: at the cap (Telekinesis does not count)", Bestowal.atCap(data));
             unlock(data);
             hurt(player, level.damageSources().generic(), 3.0F, 6.0F);
-            check("at the cap a plain close call gives nothing", !data.has(Legacy.XIMIC));
+            check("at the cap a plain close call gives nothing, and does not use Ximic's roll", !data.has(Legacy.XIMIC) && !data.ximicRolled());
+            // Ximic: one roll in a player's life, 1% (the user, 26 Dec 2026)
+            check("Ximic's chance is 1%", Math.abs(Bestowal.XIMIC_CHANCE - 0.01) < 1e-9);
+            dice = 0.02;
             unlock(data);
             hurt(player, level.damageSources().inWall(), 3.0F, 6.0F);
-            check("at the cap, suffocating gives Ximic, not Pondus", data.has(Legacy.XIMIC) && !data.has(Legacy.PONDUS));
+            check("at the cap, the first close call that fits a danger is Ximic's one roll: missed (dice 2%), no Ximic, no Pondus",
+                    data.ximicRolled() && !data.has(Legacy.XIMIC) && !data.has(Legacy.PONDUS));
+            check("a missed roll does not count as a miss for the others", data.closeCallMisses() == 0);
+            dice = 0.0;
+            unlock(data);
+            hurt(player, level.damageSources().inWall(), 3.0F, 6.0F);
+            check("never another roll: even the luckiest close call after it gives nothing", !data.has(Legacy.XIMIC));
+            data.setXimicRolled(false);                          // (a second player, for the lucky roll)
+            unlock(data);
+            hurt(player, level.damageSources().inWall(), 3.0F, 6.0F);
+            check("a lucky roll (dice 0) gives Ximic, not Pondus", data.has(Legacy.XIMIC) && !data.has(Legacy.PONDUS) && data.ximicRolled());
             check("with Ximic there is no cap", !Bestowal.atCap(data));
             unlock(data);
             hurt(player, level.damageSources().inWall(), 3.0F, 6.0F);
@@ -418,17 +431,18 @@ final class BestowalScenario {
             check("an ocelot ran from you: a sighting of Accelix", data.sightings(Legacy.ACCELIX) == 1);
             data.setCloseCallMisses(3);
             data.setLastTry(Legacy.LUMEN, level.getGameTime() - 50);
+            data.setXimicRolled(true);
             LegacyData copy = new LegacyData();
             copy.load(data.save());
-            check("saved and loaded: the misses, each legacy's last try and the sightings",
-                    copy.closeCallMisses() == 3 && copy.lastTry(Legacy.LUMEN) == data.lastTry(Legacy.LUMEN)
+            check("saved and loaded: the misses, each legacy's last try, Ximic's roll used and the sightings",
+                    copy.closeCallMisses() == 3 && copy.lastTry(Legacy.LUMEN) == data.lastTry(Legacy.LUMEN) && copy.ximicRolled()
                             && copy.sightings(Legacy.NOVIS) == 1 && copy.sightings(Legacy.NOXEN) == 1
                             && copy.lastSighting(Legacy.NOVIS) == data.lastSighting(Legacy.NOVIS));
             LegacyData fresh = new LegacyData();
             CompoundTag older = new CompoundTag();
             older.putLong("lastCloseCall", level.getGameTime() - 10); // piece 12's one shared wait
             fresh.load(older);
-            check("an older save: no misses, no legacy waiting (the shared wait is dropped)", fresh.closeCallMisses() == 0
+            check("an older save: no misses, no legacy waiting (the shared wait is dropped), Ximic's roll not used yet", fresh.closeCallMisses() == 0 && !fresh.ximicRolled()
                     && fresh.lastTry(Legacy.LUMEN) == LegacyData.NEVER && fresh.lastTry(Legacy.REGENERAS) == LegacyData.NEVER
                     && fresh.sightings(Legacy.NOVIS) == 0);
             clearSpawned();

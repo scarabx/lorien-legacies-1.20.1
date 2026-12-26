@@ -155,7 +155,7 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **The frost hit must cancel the game's own hit.** `AttackEntityCallback` runs before vanilla's `hurt`, so a hit
   that encases would at once be followed by the game's damage, which breaks the ice (`Freezing.onHurt`: any hurt
   shatters an encased mob). `Glacen.onAttack` returns true and the callback returns FAIL on the server.
-- **Freezing's deaths share Incineration's death byte** (SHATTERED 3, IMPALED 4, FALLEN 5 beside ASH and MOLTEN), so
+- **Freezing's deaths share Incineration's death byte** (SHATTERED 3, IMPALED 4, FALLEN 5, FROZEN 6 beside ASH and MOLTEN), so
   everything already keyed to "kind != NONE" works for them too: a slime does not split (SlimeMixin), no red flash
   (`BodyRender.noOverlay`), the death timeline is ours (`LivingEntityMixin.tickDeath`). An impaled body is let go as
   FALLEN with `deathTime` set to 0 on both sides, so the game's own tip-over and poof run, without a split; the
@@ -166,6 +166,12 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   drowning are `hurt` calls too: a zombie frozen in the sun shattered by itself a second later. The encased tick also
   clears fire, since a zombie in the sun sets itself alight every tick in `aiStep` (which still runs while encased;
   only `serverAiStep` is stopped).
+- **The frost hand's hit on a mob in ice shatters it only `STRIKE_TICKS` later** (`Freezing.strike`): the left
+  click of a left and right click together is a real attack that reaches the server first, and shattering at once
+  left the impale nothing to impale. The impale clears the pending strike. Other hits still shatter at once.
+- **A mob frozen to death keeps `encased` > 0 while dead** (kind FROZEN): the client keeps drawing its ice and holding
+  its pose until `tickDeath` lets it go; `onHurt` ignores dead bodies so a hit on the corpse does not shatter it.
+  A mob's `encased` is `FOREVER` (it never counts down to a thaw); only a player's counts down.
 - **Icicles hit with the vanilla `thrown` type**, not `glacen_ice`, so they do break encased ice. Three icicles on
   one mob do one icicle's damage (the invulnerable ticks): the fan is a wider cone, not more damage (the user).
 - **The ice is drawn after the world with Lumen's fx type (no depth write), depth-tested against the world**: the
@@ -221,6 +227,11 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **A NoAI mob does not move at all**, not even from a push (`isEffectiveAi` gates `travel`); the
   ability tests use plain pigs. The player's eye is 1.62 up: looking level passes over a pig.
 - **`SCENARIOS` is `Map.ofEntries`**: `Map.of` takes at most 10 pairs.
+- **Never compile while a test game runs**: the game loads the mod's classes lazily from `build/classes`, and a
+  `compileJava` mid-run made every class first touched afterwards fail with NoClassDefFoundError (the tutorial, 26
+  Dec 2026). Edit freely, compile once the game has closed.
+- **A player who just joined cannot be hurt for 60 ticks** (`ServerPlayer.spawnInvulnerableTime`): a scenario run on
+  its own reaches its first `hurt` sooner. The bestowal test zeroes it before each hurt.
 - **The range floats in the sky**: a camera spot off its floor and pad needs the player flying, or the
   player falls out of the shot (the `bigfireball` scenario lets them fly for its camera spots).
 

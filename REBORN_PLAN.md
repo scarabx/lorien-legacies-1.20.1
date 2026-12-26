@@ -1048,9 +1048,19 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
 
   "A fight" means the damage came from a monster, or a monster is within 10 blocks.
 - **The cap:** 5 legacies; Telekinesis does not count (everyone has it) and neither does Ximic. At the cap a close
-  call cannot give a normal legacy; the same growing chance gives Ximic instead. With Ximic there is no cap.
+  call cannot give a normal legacy; it can give Ximic (once: see below; before 26 Dec 2026 the same growing chance
+  gave Ximic, certain by the 5th try). With Ximic there is no cap.
   Confirmed by the user on 25 Dec 2026 ("Keep 6 with Tele"), asked whether 5 should include Telekinesis: at the cap
   you have 6 legacies, Telekinesis and 5 earned by close calls; Ximic is the 7th, and after it there is no cap.
+- **Ximic is very rare: one 1% roll in a player's life** (the user, 26 Dec 2026, on hearing that the growing chance
+  made Ximic certain by the 5th try: "That's very bad. XIMIC is very overpowered and special. You can't always get it.
+  It should be very rare", then "only the first time you have a 1% chance and never again", "out of all 9 garde,
+  only 1 had it"). So: the first close call that fits a danger once you are at the cap is Ximic's one roll, 1%; hit
+  or miss, there is never another (saved with the player, `ximicRolled`, so rejoining gives no new roll). A miss
+  shows nothing (no stirring, no message) and is not counted as a miss for the shared chance; a plain close call
+  (no danger) does not use the roll. A save from before has not rolled yet: its next fitting close call at the cap is
+  the roll. Claude pointed out that the books' "1 of 9" is about 11%; the user's 1% stands unless they change it
+  (`Bestowal.XIMIC_CHANCE`). The op command `/legacy list` shows whether the roll is used. Test: "bestowal".
 - **Messages** (kept from the old mod; the user: "Keep the miss message and bestowal success message"): "You have been bestowed upon the X legacy." on a new legacy, "You felt a
   surge of power... but nothing happened." on every rolled close call that gives nothing. (Piece 16 replaced the
   miss message with the legacy stirring; on 26 Dec 2026 the user had it removed from plain close calls too, so it
@@ -1524,7 +1534,7 @@ wait for another legacy" (Claude agreed: one wait for each legacy).
 2. **A short wait, one for each legacy:** a close call tries for a legacy only when you have not tried for that
    legacy in the last **30 seconds**. A try for Lumen makes only Lumen wait: you can try for Submari at once. Only a
    close call that could give that legacy starts its wait again (being hurt again and again in the same lava is one
-   try); a plain zombie hit no longer blocks anything. At the cap Ximic has its own wait. Regeneras ("nearly dying
+   try); a plain zombie hit no longer blocks anything. At the cap Ximic has its own wait (since 26 Dec 2026 Ximic has one roll only, so no wait: see the cap in piece 12). Regeneras ("nearly dying
    from anything", its own 1%) waits 30 seconds after any close call, so standing at two hearts while being hit
    cannot roll it every second.
 3. **You feel it getting closer:** a try that gives nothing makes the legacy stir, stronger each time, as powers
@@ -1966,7 +1976,9 @@ degrees; the impale's reach 48 blocks; the spikes stand 3 seconds; players encas
 - **A frost hit:** cold air streams from the hand to the mob; the ice grows over it from where the hand touched,
   over 6 ticks, a lumpy, faceted block of clear ice (not a cube) with the mob inside, held in the pose it was in and
   pale blue with cold, the block reaching further out on the side it faces (a pig's snout, a zombie's arms); nothing
-  moves over it; its last two seconds it cracks, then breaks up into chunks that fall and melt away.
+  moves over it. It never thaws on its own: the mob stays in it, hurt by the cold, until it dies; dead, it stays as it
+  is while the ice cracks for a second, then the ice breaks up into chunks that fall and melt away and the body falls
+  over and goes. Your hit on it cracks the ice and, a moment later (6 ticks), it shatters with the mob.
 - **Shattering:** the block bursts into chunks of ice and frozen pieces of the mob in its own colours (read from its
   skin), which tumble, bounce, settle and melt, and a puff of powder snow.
 - **Impaling:** the ground cracks and frosts over and many jagged spears of ice burst up out of it with clods of
@@ -1991,6 +2003,30 @@ bloodied tip, but not be entirely red and bloodied." And, pointing at the white 
 mob's block in a screenshot: "this lines remove it". No glints, snowflakes or streaks anywhere in Cryokinesis now
 (the hand, the block, the cold reaching out, icicles in flight, ice breaking); the cold air sinking off the hand is
 soft puffs.
+
+**The user's second round (26 Dec 2026), done:** "The ice block around a freeze-handed enemy should only break when you
+break it. It shouldn't break on its own automatically. If you do nothing, it should just keep getting damaged until it
+dies. And when it after the animal died, it breaks. And also, it shouldn't shatter apart when using icicles from ground
+on it. It should just die." So:
+- A mob in ice stays in it until it is broken or dies (no 10 seconds any more). The cold hurts it 1 a second (a zombie
+  lasts 20 seconds, a pig 10, an iron golem 100). Frozen to death, it stays as it is in the ice while the ice cracks
+  (about a second), then the ice breaks off and the body falls over and goes; its loot drops then (raw).
+- Dead of anything else in the ice (lava under it, say), the ice breaks off at once.
+- The frost hand's hit on a mob in ice cracks the ice, and it shatters with the mob 6 ticks later; in those ticks the
+  right click of a left and right click together impales it instead. (Before, the left click of the pair broke the ice
+  at once, so the mob shattered and the spikes found nothing.) Any other hit (a sword, an arrow, an icicle, another
+  player) shatters it at once, as before.
+- An impale on a mob in ice: it dies on the spikes as any impaled mob does; the ice breaks off it and falls; no shatter.
+- Players are not changed: held 10 seconds, then they thaw free (a hit frees them at once). An invulnerable mob is not
+  encased (it could never die in the ice).
+- The tutorial's line 2 now ends "until it dies"; its hit on the pig cracks the ice, then it shatters.
+
+**Freeze Water (the user, 26 Dec 2026):** it stays its own ability, on its own icon under Glacen ("Glacen: Freeze
+Water", a switch), not part of Cryokinesis; it was never folded in. "keep it using normal Minecraft ice, but just change
+it. At the moment, it doesn't melt. Make it melt, just like frost walker ice." Now it makes the game's frosted ice, as
+Frost Walker does: it cracks and melts back into water after a few seconds (slower in the dark, as Frost Walker's). As
+with Frost Walker, only still water freezes (before, flowing water froze too; frosted ice melting would turn it into
+still water and make new water sources). The tutorial's line 2 adds "It melts again soon, as Frost Walker's does."
 
 **Differences from before, for the user to check:** Iceball, Icicles and Ice Hands are gone (one ability now). Ice
 Hands froze a mob for over a minute with no damage; a frost hit now holds it 10 seconds, hurting it, and any hit
