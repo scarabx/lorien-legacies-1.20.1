@@ -366,10 +366,16 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_26_11_46 - changes in fc49343..32709d8
+26_12_26_13_06 - changes in 32709d8..5a6e673
 
-- Deflect (the user, 26 Dec 2026): an arrow or other projectile it stops is swatted away and falls, instead of flying straight back at whoever shot it. Its speed is gone; it is knocked off away from you, turned 25 to 60 degrees off to one side of the way it came, with a little pop up, and drops 3 or 4 blocks away. It stays the shooter's arrow. A fireball or wither skull, which do not fall, is knocked off the same way and drifts on away from you.
-- Test "telekinesis" checks the arrow is knocked away, slow, off to a side, still the shooter's, and lands a few blocks off.
+- Telekinesis (the user, 26 Dec 2026, after a mob lifted up under a tree died): lifting or lowering a held thing into a block never hurts it; it stops there and presses against it. Before, lifting fast into a tree's canopy counted as a slam and could kill.
+- Pushed sideways into a block, it is hurt by how fast it was really going when it hit, not by how hard it is pushed: a mob pressed still against a tree and pushed on, or turned on, is not hurt. Blocked, it stops where it is: pushing, lifting or turning on no longer drags it round the block or stores up a fling for when it comes free. A held thing is never left inside a block.
+- Your hand (the user: "you extend your hand and you make your hand flat ... Like when you throw a Lumen fireball ... make it so that your hand moves in the direction you move it"): while you hold something your main arm is out, the hand almost flat as at the end of Lumen's throw, reaching out as you grab and coming back as you let go. It leads the way the held thing goes: out as you push, back as you pull, up and down as you lift and lower (tipping with it), aside as you swing it round. The haze starts at its palm. In third person and for other players the arm points at what is held. In VR the hand is your own and is not moved.
+- The heat haze is wider ("Make the heat haze area bigger"): about a hand's width at your palm, widening to a little more than the held thing; the shimmer round the held thing is half as big again as it.
+- The hum is subtle but hearable: quieter, and your own is heard however far off the held thing is. Moving it faster no longer raises its pitch (it sounded like a motorbike revving): the same note hums harder, a new fuller layer of it (telekinesis/hum_swell, made from scratch) swelling in under it.
+- Grab costs twice the stamina: 0.04 a tick, about 2 minutes on a full bar (was 4). The Warden about 28 s, the Wither about 27 s, the Ender Dragon about 7 s.
+- Tests: the new focused test "telekinesistree" (a pig lifted hard into a tree's log and leaves, held there, swung into the trunk: never inside a block, never hurt); "telekinesis" now checks the hand (out, following pushes, pulls, lifts and swings, back after a let-go), the hum (steady pitch, swelling when moved fast, heard at any distance) and pushes a tick at a time; "telekinesisvr" checks the VR hand is left alone.
+- Tests start from a known state: Telekinesis's set-up turns Grab off and fills the bar on the server before choosing Grab (choosing toggles, so a stale client could turn it off), and waits for the pig and the hold to reach the client (a busy machine can hold the server up for seconds).
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
