@@ -134,6 +134,14 @@ legs but not my arms".
     blast **flashes** and dies away, and the blocks it set burning glow. Nothing stays lit once the fire is out.
     With Sodium in the pack too: the same.
 
+## Stone does not burn; the burning hand smelts ores (piece 25, added 26 Dec 2026)
+
+48. Throw a fireball at stone, cobblestone, gravel or an ore: it **does not burn** (no flames, no scorch); grass,
+    wood and wool beside it still do. With **Pyrokinesis** (the hand burning, no fireball on it), point the
+    controller at an ore within reach and press **attack**: the ore **breaks and its ingot (or coal, a
+    diamond ...) drops**, and the bar drops by a quarter. Pointed at stone, attack does nothing and costs nothing.
+    Nothing needs your arm moved to a spot: just point.
+
 ## Never tested anywhere yet
 
 - Vivecraft's **seated** mode.

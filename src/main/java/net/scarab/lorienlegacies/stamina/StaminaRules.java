@@ -65,6 +65,8 @@ public final class StaminaRules {
      * fireball's price, as it does what a fireball does; nothing while the hand simply burns.
      */
     public static final float BURNING_HIT = 12.0F;
+    /** Pyrokinesis: the burning hand smelts an ore (piece 25; the user: "make it heavy on stamina"), a quarter of the bar. */
+    public static final float SMELT_ORE = 25.0F;
     /** Cryokinesis: a hit with the frost hand encases the mob in ice (piece 22), a burning hit's price. */
     public static final float FROST_HIT = 12.0F;
     /** Cryokinesis: left and right click together impales the mob looked at on spikes of ice (piece 22). */

@@ -2182,6 +2182,44 @@ night vision."
   gets the same numbers and the same pictures (brightness 10.7 dark, 18.5 by the burning hand, 45.9 by Human
   Fireball).
 
+### Piece 25 (the user, 26 Dec 2026): stone and ores do not burn; the burning hand smelts an ore
+
+The user: "make gravel, concrete, stone, and any blocks that are familiar with this, including all ores, unburnable
+by Lumen. But make it so that only if you flaming hands on an ore block, it breaks it and smelts it and results in an
+ingot, or whatever the smelted form is of that ore. And if it is an ore that can't be smelted, it is just, the ore
+just drops. but make it heavy on stamina. This smelting shortcut."
+
+- **Stone and its kin never burn** with any of Lumen's fire (a fireball's blast, Human Fireball's trail, the burning
+  hand): whatever a pickaxe mines (every kind of stone, cobblestone, bricks of every kind, deepslate, concrete,
+  terracotta, sandstone, obsidian, netherrack, blackstone, basalt, end stone, every ore, metal blocks, anvils,
+  furnaces and the like, also from other mods), and gravel, sand and concrete powder. They stand as they are: no
+  flames, no Scorched Stone, no ash. Before, the ground's stone and the ores charred to Scorched Stone, gravel and
+  sand to Charred Earth, and everything else built of stone (cobblestone, bricks, concrete ...) burned away to ash.
+  Snow and ice still melt (packed and blue ice are mined with a pickaxe too); dirt, grass and the like still char,
+  and wood, wool, glass and the rest still burn away. Scorched Stone stays in the game but no fire makes it now.
+- **The burning hand on an ore smelts it**: left click on an ore in reach with the burning hand breaks it, and what a
+  furnace would make of it drops instead (iron and gold and copper ores an ingot, coal ore coal, diamond ore a
+  diamond, lapis lapis, redstone redstone, nether quartz quartz, nether gold ore a gold ingot, ancient debris
+  netherite scrap), with the experience a furnace gives for it. An ore that cannot be smelted (another mod's)
+  drops as the ore block itself. Any tool, any ore: the fire does not need a pickaxe. Only where you may build.
+- **Heavy on stamina**: 25 a smelt (a quarter of the bar; a fireball is 12), paid as every use is: on an empty bar
+  overexertion takes health, or you are exhausted.
+- **Only the burning hand smelts** for now: a fireball's blast and Human Fireball's trail leave ores alone, as
+  stone. The user asked whether all of Lumen's fire should smelt; Claude advised against it (a blast in a mine
+  reaches many ores and would empty the bar mid-fight; Human Fireball's trail would smelt every ore in the floor you
+  walk over; ores you would rather mine with Fortune would be lost). Waiting for the user's answer.
+- The burning hand's click on a block that does not burn (stone and its kin, bedrock ...) now costs nothing and
+  does nothing; before, it cost a burning hit (12) for nothing.
+- **Tested** ("lumensmelt"): a real left click with the burning hand on iron ore broke it and dropped one iron
+  ingot, for 25 stamina; deepslate gold, copper, coal, diamond, lapis, redstone, emerald, nether quartz and nether
+  gold ore and ancient debris each gave what a furnace makes (gold ingot, copper ingot, coal, diamond, lapis,
+  redstone, emerald, quartz, gold ingot, netherite scrap), 25 stamina each, with experience; a block no furnace
+  smelts comes back as itself; the hand on stone left it and cost nothing; on planks it still set them burning for
+  12. A blast over stone, cobblestone, stone bricks, deepslate, concrete, concrete powder, gravel, sand,
+  terracotta, obsidian, an iron block, bricks and four ores: none of the 16 ever caught, all stood, while planks,
+  glass and wool beside them burned away and dirt charred. "blockash" (the hut's stone-brick wall now stands, the
+  rest burns away) and "bigfireball" (its stone now stands) pass with their checks changed to match.
+
 
 Things the old mod never had.
 

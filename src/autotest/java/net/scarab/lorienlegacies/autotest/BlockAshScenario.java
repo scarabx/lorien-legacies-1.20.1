@@ -41,7 +41,7 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * Piece 14 (the user, 24 Dec 2026): "Make it turn all blocks to ash. Stairs, slabs, wool, everything and anything.
  * Whether it's a roof, a wall, or a floor ... First burn a while and then turn to ash ... anything that comes in
  * contact with it, it should burn to ash ... progressively." A small hut on a grass floor (a wool front, a planks
- * side, a stone-brick side, a glass back, a roof of slabs with a row of stairs, a planks floor with a carpet, a
+ * side, a stone-brick side (which stands: stone does not burn, piece 25), a glass back, a roof of slabs with a row of stairs, a planks floor with a carpet, a
  * chest of diamonds and a torch inside), with leaves, a poppy and a snow layer by it on one side and ice, bedrock
  * and a waterlogged slab on the other, takes a blast (radius 7, so it reaches all the hut) from inside. Measured: nothing turns at
  * once; blocks catch nearest first, the floor before the roof's far corner and the open grass outside, the ground
@@ -95,7 +95,6 @@ final class BlockAshScenario {
     static {
         AWAY.put("the wool wall", WOOL);
         AWAY.put("the planks wall", PLANKS_WALL);
-        AWAY.put("the stone-brick wall", BRICKS);
         AWAY.put("the glass", GLASS);
         AWAY.put("a roof slab", SLAB);
         AWAY.put("the roof's far corner", ROOF_CORNER);
@@ -322,22 +321,28 @@ final class BlockAshScenario {
                     check(away.getKey() + " burned " + burned(away.getValue()) + " ticks, then was gone (" + now + ")", gone(now));
                 }
                 // the torch, the carpet and the poppy may go sooner, popping off as what holds them up burns away
-                for (BlockPos own : new BlockPos[] {WOOL, BRICKS, GLASS, SLAB, CHEST, LEAVES}) {
+                for (BlockPos own : new BlockPos[] {WOOL, GLASS, SLAB, CHEST, LEAVES}) {
                     long ticks = burned(own);
                     check("a block standing on its own burns 2 to 4 seconds first (" + ticks + " ticks at " + own.toShortString() + ")",
                             ticks >= Scorch.BURN_MIN && ticks <= Scorch.BURN_MAX + 2);
                 }
                 int hutLeft = 0;
+                int bricksLeft = 0;
                 for (int x = -2; x <= 2; x++) {
                     for (int y = 0; y <= 3; y++) {
                         for (int z = 10; z <= 14; z++) {
-                            if (!gone(level.getBlockState(at(new BlockPos(x, y, z))))) {
+                            BlockState now = level.getBlockState(at(new BlockPos(x, y, z)));
+                            if (x == 2 && y <= 2 && z >= 11 && z <= 13) {
+                                bricksLeft += now.is(Blocks.STONE_BRICKS) ? 1 : 0;   // piece 25: stone does not burn
+                            } else if (!gone(now)) {
                                 hutLeft++;
                             }
                         }
                     }
                 }
-                check("all the hut burned away: walls, roof, stairs, glass, chest (" + hutLeft + " blocks left)", hutLeft == 0);
+                check("all the hut burned away but its stone: walls, roof, stairs, glass, chest (" + hutLeft + " blocks left)", hutLeft == 0);
+                check("the stone-brick wall stands whole, never caught (" + bricksLeft + " of 9, caught " + CAUGHT.containsKey(at(BRICKS)) + ")",
+                        bricksLeft == 9 && !CAUGHT.containsKey(at(BRICKS)));
                 int diamonds = 0;
                 int fire = 0;
                 int ash = 0;

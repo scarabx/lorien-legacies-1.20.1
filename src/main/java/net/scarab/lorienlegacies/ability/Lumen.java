@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -154,16 +155,30 @@ public final class Lumen {
 
     /**
      * The burning hand hits a block in reach (piece 20): that block catches as a fireball's burst sets blocks burning
-     * (Scorch), for a burning hit's price. Not while a fireball is on the hand (the click is the fireball's then).
+     * (Scorch), for a burning hit's price. An ore it smelts instead, for a heavier price (piece 25, OreSmelting). A
+     * block that does not burn (stone and its kin, bedrock ...) it leaves alone, for nothing. Not while a fireball is
+     * on the hand (the click is the fireball's then).
      */
     public static void burnBlock(ServerPlayer player, BlockPos pos, Direction face, Vec3 at) {
         LegacyData data = Legacies.data(player);
+        ServerLevel level = player.serverLevel();
+        BlockState state = level.getBlockState(pos);
         if (!data.burningHand || data.fireball.active() || !Legacies.active(player, Ability.LUMEN_PYROKINESIS)
                 || player.getEyePosition().distanceToSqr(at) > BLOCK_REACH * BLOCK_REACH
-                || Vec3.atCenterOf(pos).distanceToSqr(at) > 1.0 || player.level().getBlockState(pos).isAir()) {
+                || Vec3.atCenterOf(pos).distanceToSqr(at) > 1.0 || state.isAir()) {
             return;
         }
-        if (!Stamina.spend(player, StaminaRules.BURNING_HIT)) {
+        if (OreSmelting.ore(state)) {
+            if (!player.mayBuild() || !level.mayInteract(player, pos) || state.getDestroySpeed(level, pos) < 0.0F
+                    || !Stamina.spend(player, StaminaRules.SMELT_ORE)) {
+                return;
+            }
+            creep(player, at);
+            OreSmelting.smelt(level, pos, state, player);
+            sound(player, ModContent.LUMEN_IGNITE, 0.8F);
+            return;
+        }
+        if (Scorch.turn(level, state, pos) == null || !Stamina.spend(player, StaminaRules.BURNING_HIT)) {
             return;
         }
         creep(player, at);

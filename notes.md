@@ -184,6 +184,19 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **`IceFx.lightAt` is full light for a player not in the world** (the tutorial's figure stands at scene
   coordinates, which can be underground in the real world).
 
+## Stone does not burn; the burning hand smelts (piece 25) - `ability/Scorch.fireproof`, `ability/OreSmelting`
+
+- **"Stone and its kin" is the pickaxe tag** (`BlockTags.MINEABLE_WITH_PICKAXE`), plus gravel, sand and concrete
+  powder: 1.20 has no block materials any more, and the pickaxe tag catches stone, bricks, concrete, terracotta,
+  ores, metal and other mods' stone without a list. Packed and blue ice are in it too, so the ice check (melt) must
+  stay before `fireproof` in `Scorch.turn`.
+- **A smelt never refuses for a short bar**: `Stamina.spend` always pays (overexertion takes health, or you are
+  exhausted), as for every use. Don't test "too little stamina, nothing happens".
+- **A furnace's experience can't be summed from orbs exactly**: `ExperienceOrb.award` merges equal orbs dropped
+  together into one with a count (no getter). The test counts only the guaranteed whole part.
+- **"Error loading class: me/jellysquid/mods/sodium/..." in the log without Sodium is expected**: it is the
+  optional `SodiumLightMixin` (piece 24) being skipped. Harmless.
+
 ## Fire's light (piece 24) - `client/light/FireLight`, `client/fire/LumenLight`
 
 - **Indigo builds the world's blocks, not the game's mesher.** Fabric API's Indigo renderer has

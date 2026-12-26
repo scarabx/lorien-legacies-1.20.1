@@ -8,6 +8,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ConcretePowderBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.content.ModContent;
@@ -22,10 +23,10 @@ import java.util.PriorityQueue;
 /**
  * A fireball's blast sets the blocks it reaches burning (piece 14; it charred them at once from piece 6): every block
  * that can be broken burns a while in the mod's own flames ({@link BlockFire}), then the natural ground chars
- * (Charred Earth, Scorched Stone) and everything else crumbles into ash and is gone; snow and ice melt as the fire
- * reaches them. What is open to the air catches first, nearest the burst first; a block that burns away sets what
- * touches it alight, so the fire goes on through walls and floors, but never past the blast's reach (a ragged ball
- * round the burst), and only where the thrower may build.
+ * (Charred Earth) and everything else crumbles into ash and is gone; snow and ice melt as the fire reaches them;
+ * stone and its kin do not burn ({@link #fireproof}, piece 25). What is open to the air catches first, nearest the
+ * burst first; a block that burns away sets what touches it alight, so the fire goes on through walls and floors,
+ * but never past the blast's reach (a ragged ball round the burst), and only where the thrower may build.
  */
 public final class Scorch {
     /** Ticks from the burst until an open block catches, per block of distance from the burst. */
@@ -143,35 +144,29 @@ public final class Scorch {
         if (state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW)) {
             return new Turn(Fate.MELT, Blocks.AIR.defaultBlockState());
         }
+        if (fireproof(state)) {
+            return null;                                       // stone and its kin (piece 25)
+        }
         if (soil(state)) {
             return new Turn(Fate.CHAR, ModContent.CHARRED_EARTH.defaultBlockState());
-        }
-        if (rock(state)) {
-            return new Turn(Fate.CHAR, ModContent.SCORCHED_STONE.defaultBlockState());
         }
         return new Turn(Fate.AWAY, Blocks.AIR.defaultBlockState());
     }
 
+    /**
+     * Stone and its kin never burn (piece 25; the user: "make gravel, concrete, stone, and any blocks that are
+     * familiar with this, including all ores, unburnable by Lumen"): whatever a pickaxe mines (stone of every kind,
+     * bricks, concrete, terracotta, ores, metal ...; other mods' too), and gravel, sand and concrete powder.
+     */
+    public static boolean fireproof(BlockState state) {
+        return state.is(BlockTags.MINEABLE_WITH_PICKAXE) || state.is(Blocks.GRAVEL) || state.is(Blocks.SUSPICIOUS_GRAVEL)
+                || state.is(BlockTags.SAND) || state.getBlock() instanceof ConcretePowderBlock;
+    }
+
     /** The natural ground that chars to Charred Earth. */
     private static boolean soil(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.FARMLAND) || state.is(BlockTags.SAND)
-                || state.is(Blocks.GRAVEL) || state.is(Blocks.SUSPICIOUS_GRAVEL) || state.is(Blocks.CLAY)
+        return state.is(BlockTags.DIRT) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.FARMLAND) || state.is(Blocks.CLAY)
                 || state.is(Blocks.SOUL_SAND) || state.is(Blocks.SOUL_SOIL);
-    }
-
-    /** The natural ground that chars to Scorched Stone. */
-    private static boolean rock(BlockState state) {
-        return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) || state.is(Blocks.END_STONE)
-                || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE) || state.is(BlockTags.TERRACOTTA)
-                || state.is(Blocks.CALCITE) || state.is(Blocks.DRIPSTONE_BLOCK) || state.is(Blocks.SMOOTH_BASALT)
-                || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.OBSIDIAN) || ore(state);
-    }
-
-    private static boolean ore(BlockState state) {
-        return state.is(BlockTags.COAL_ORES) || state.is(BlockTags.IRON_ORES) || state.is(BlockTags.COPPER_ORES)
-                || state.is(BlockTags.GOLD_ORES) || state.is(BlockTags.REDSTONE_ORES) || state.is(BlockTags.LAPIS_ORES)
-                || state.is(BlockTags.DIAMOND_ORES) || state.is(BlockTags.EMERALD_ORES) || state.is(Blocks.NETHER_QUARTZ_ORE)
-                || state.is(Blocks.ANCIENT_DEBRIS);
     }
 
     /** Already burned: the charred blocks and ash do not catch again. */

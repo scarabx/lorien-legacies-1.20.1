@@ -38,7 +38,7 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * times its size and stays there however long it is held. A grown ball flies 40 blocks before it burns out
  * in mid-air, a normal one 150. Over a grass floor, a normal ball burns only the pig it hits and chars
  * the ground round its burst within its small blast; a grown one burns a pig 4 blocks aside too and chars the ground further round the burst: grass to
- * Charred Earth, stone to Scorched Stone, while a log, planks, a flower and the short grass burn away to ash
+ * Charred Earth (stone stands: piece 25), while a log, planks, a flower and the short grass burn away to ash
  * (piece 14: each block burns a while first, so the ground is checked once the fire has burned out). The growth is paid as it grows (the user, 4 Dec 2026):
  * 12 for the conjure, 36 in all full grown; on a short bar (overexertion off) it stops growing when the stamina runs out, the
  * same size on server and client, and that ball is still thrown, exhausted as you are. Screenshots go to
@@ -403,7 +403,8 @@ final class BigFireballScenario {
             int normal = NUM.get("bigfireball normal charred").intValue();
             check("a grown ball chars far more than a normal one (" + charred(level) + " blocks, the normal one " + normal + ")",
                     charred(level) > 2 * normal);
-            check("the stone turned to Scorched Stone (" + at(level, STONE) + ")", at(level, STONE).is(ModContent.SCORCHED_STONE));
+            // piece 25: stone does not burn (it charred to Scorched Stone before)
+            check("the stone stands, unburned (" + at(level, STONE) + ")", at(level, STONE).is(Blocks.STONE));
             // piece 14: wood burns to ash and is gone (it used to char to Charred Logs and Planks)
             check("the log burned away to ash (" + at(level, LOG) + ")", gone(at(level, LOG)));
             check("so did the planks (" + at(level, PLANKS) + ")", gone(at(level, PLANKS)));
