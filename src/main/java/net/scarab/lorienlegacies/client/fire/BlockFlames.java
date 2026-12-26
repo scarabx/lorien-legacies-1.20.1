@@ -136,6 +136,16 @@ public final class BlockFlames {
         roar(level);
     }
 
+    /** Every client tick (LumenLight): each burning block's light, growing as it catches; the ground's as it smoulders. */
+    static void lights() {
+        for (Burning burning : BURNING.values()) {
+            LumenLight.BLOCK_BURNING.at(Vec3.atCenterOf(burning.pos), Math.min(1.0F, (burning.age + 1) / (float) GROW_TICKS));
+        }
+        for (Map.Entry<BlockPos, Integer> smouldering : SMOULDERING.entrySet()) {
+            LumenLight.SMOULDER.at(Vec3.atCenterOf(smouldering.getKey()), 1.0F - Math.min(1.0F, smouldering.getValue() / (float) SMOULDER_TICKS));
+        }
+    }
+
     public static void clear() {
         for (Burning burning : BURNING.values()) {
             Minecraft.getInstance().levelRenderer.destroyBlockProgress(burning.crackId, burning.pos, -1);

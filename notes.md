@@ -184,6 +184,21 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **`IceFx.lightAt` is full light for a player not in the world** (the tutorial's figure stands at scene
   coordinates, which can be underground in the real world).
 
+## Fire's light (piece 24) - `client/light/FireLight`, `client/fire/LumenLight`
+
+- **Indigo builds the world's blocks, not the game's mesher.** Fabric API's Indigo renderer has
+  "always-tesselate-blocks" on by default, so every solid block of every chunk is built by Indigo, which reads light
+  through its own copy of the game's light function (`AoCalculator.getLightmapCoordinates`, reading
+  `getBrightness(BLOCK/SKY)` itself). A hook on `LevelRenderer.getLightColor` alone lit only water, particles and
+  block entities: the test's numbers were right and the room stayed dark. Hence two hooks: `LevelRendererLightMixin`
+  and the optional `IndigoLightMixin` (`@Pseudo`, `require = 0`, method by name only, so it is skipped quietly
+  without Indigo). With Sodium neither reaches the blocks.
+- **The light map is replaced whole, never changed in place**: chunk meshes are built on worker threads that read it
+  while the client tick rebuilds it. Sections are redrawn only when the set of (block-snapped) sources changes, so a
+  fire that stays in its block costs nothing.
+- **Light counts with the test's screenshot brightness, not only `FireLight.at`**: the first test passed every
+  number while nothing on screen changed (the Indigo gotcha above). Keep the brightness checks.
+
 ## Telekinesis's Grab (piece 23) - `ability/Telekinesis`, `client/telekinesis`
 
 - **The hold puts the held thing back after its own tick, then moves it**: entities tick in `ServerLevel.tick`, the

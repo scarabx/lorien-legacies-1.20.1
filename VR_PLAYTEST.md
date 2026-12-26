@@ -126,6 +126,13 @@ legs but not my arms".
     stick: the hum **hums harder and fuller, never higher** (no engine revving). Lift it fast into a tree's leaves or a
     ceiling with the grips: it **stops there, unhurt**, never inside the block.
 
+## Fire's light (piece 24, added 26 Dec 2026)
+
+47. At night or in a cave, choose **Pyrokinesis**: your burning hand lights the ground and walls **a little, just
+    round your hand**, following the controller as you move it. Light **Human Fireball**: far brighter, a pool of
+    light round you that fades out a few blocks away, never the whole cave. Throw a fireball: it lights its way, its
+    blast **flashes** and dies away, and the blocks it set burning glow. Nothing stays lit once the fire is out.
+
 ## Never tested anywhere yet
 
 - Vivecraft's **seated** mode.

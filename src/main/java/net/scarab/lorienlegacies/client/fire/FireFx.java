@@ -276,10 +276,42 @@ public final class FireFx {
     /** A fireball of {@code size} (1 normal) ended at {@code at}, flying along {@code motion}. */
     public static void ended(byte kind, Vec3 at, Vec3 motion, float size) {
         switch (kind) {
-            case Incineration.FX_BLAST -> blast(at, motion, size);    // what it reaches burns: BlockFlames (piece 14)
+            case Incineration.FX_BLAST -> {
+                blast(at, motion, size);                                // what it reaches burns: BlockFlames (piece 14)
+                LumenLight.blast(at, size);
+            }
             case Incineration.FX_STEAM -> steam(at, size);
             case Incineration.FX_ASH -> ashPuff(at, size);
             default -> burnOut(at, motion, size);
+        }
+    }
+
+    /**
+     * Every client tick (LumenLight): the light of the fire creeping from a hand, of each burning body (alight as its
+     * flames spread over it, until it bursts into ash or has melted), and of molten iron while it glows.
+     */
+    static void lights() {
+        for (Creep creep : CREEPS) {
+            float front = Math.min(1.0F, (creep.age + 1) / (float) CREEP_TICKS);
+            LumenLight.CREEP.at(creep.from.lerp(creep.to, front), 1.0F);
+        }
+        for (Body body : BODIES.values()) {
+            int time = body.entity.deathTime;
+            Vec3 middle = body.entity.getBoundingBox().getCenter();
+            if (body.gone) {
+                continue;
+            }
+            if (body.kind == Incineration.ASH && time < Incineration.BURST_TICK) {
+                LumenLight.BODY_BURNING.at(middle, Mth.clamp((time + 1) / (float) Incineration.SPREAD_TICKS, 0.3F, 1.0F));
+            } else if (body.kind == Incineration.MOLTEN && time < Incineration.MELT_END) {
+                LumenLight.BODY_BURNING.at(middle, 1.0F);
+            }
+        }
+        for (Puddle puddle : PUDDLES) {
+            float cool = Mth.clamp((puddle.age - Puddle.GLOW_FROM) / (float) Puddle.COOL_TICKS, 0.0F, 1.0F);
+            if (cool < 1.0F) {
+                LumenLight.MOLTEN_IRON.at(new Vec3(puddle.x, puddle.y + 0.1, puddle.z), 1.0F - cool);
+            }
         }
     }
 

@@ -178,6 +178,18 @@ public final class HandFire implements HandEffect {
         return hand == InteractionHand.MAIN_HAND && (Legacies.data(player).fireball.active() || handsShow(player));
     }
 
+    /** A fireball is on {@code player}'s hand: conjured, held, or thrown but not yet let go (its light, LumenLight). */
+    public static boolean ballOnHand(Player player) {
+        FireballCast cast = Legacies.data(player).fireball;
+        return cast.active() && !(cast.phase() == FireballCast.Phase.THROW && cast.time(1.0F) >= FireballCast.RELEASE_TICK);
+    }
+
+    /** How far the burning hand's fire has grown over {@code player}'s hand, 0 to 1, going out too (its light, LumenLight). */
+    public static float handLit(Player player) {
+        Hand hand = HANDS.get(player);
+        return hand == null ? 0.0F : Mth.clamp(hand.lit / (float) FireballCast.HANDS_HOLD_TICKS, 0.0F, 1.0F);
+    }
+
     /** The burning hand shows on the player's hand: it burns, or is going out. */
     private static boolean handsShow(Player player) {
         if (Legacies.data(player).burningHand) {

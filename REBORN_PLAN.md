@@ -2139,7 +2139,47 @@ one-second Impenetrable Skin on its own icon (it also gave Strength V for that s
 stamina); it is now the 0.5 s guard above, with no Strength. A saved world with Push, Pull or Deflect chosen has Grab
 chosen instead.
 
-## New features
+### Piece 24 (the user, 26 Dec 2026): Lumen's fire lights up what is around it
+
+The user: "flaming hands, human fireball throwing, everything about Lumen/pyrokinesis, fire on the ground, fire
+explosion, everything must make light. And the more dramatic, the more light. For example, human fireball gives much
+more light than flaming hands. But it shouldn't be in a very wide area, just around you. It shouldn't be better than
+night vision."
+
+- **Every fire of Lumen's lights the blocks and mobs around it**, as a torch does, for everyone who sees it, with or
+  without VR: the burning hand, a fireball on the hand, a fireball in flight, its blast, Human Fireball, fire creeping
+  from the hand onto what it touched, a burning body (and an iron golem's molten iron while it glows), every block
+  burning from a blast and the ground smouldering after it. Before, none of it made any light (the mod draws its own
+  flames; vanilla fire blocks are not used).
+- **The more dramatic, the more light**: brightest at the fire, fading to nothing a few blocks away (never the whole
+  area, never brighter than a torch at the fire itself, so never as bright as Night Vision, which lights everything):
+
+  | Fire | Light at it (torch 14, max 15) | Gone at |
+  |---|---|---|
+  | Human Fireball | 15 | 6.5 blocks |
+  | A fireball's blast (a flash, dying away in under a second) | 15 | 7 blocks (a grown ball's further, at most 10) |
+  | A block burning | 12 | 3.5 blocks |
+  | A fireball in flight | 12 | 5 blocks (a grown one 6) |
+  | A fireball on the hand | 11 | 5 blocks |
+  | A burning body | 11 | 4.5 blocks |
+  | Fire creeping onto what the hand touched | 10 | 4 blocks |
+  | The burning hand | 9 | 4 blocks |
+  | Molten iron while it glows | 8 | 3 blocks |
+  | The ground smouldering | 5 | 2 blocks |
+
+  Each grows as its fire grows (the hand catching, the body climbing alight) and dies with it (going out, burning
+  down). Where two overlap, the brighter wins.
+- **Light only on this client's picture** (client/light/FireLight): nothing is placed in the world, so nothing can be
+  left behind by a crash or a logout, and nothing is sent between server and client for it. The blocks within reach of
+  a fire are redrawn as it moves from block to block or grows; at most the 64 fires nearest you light things at once.
+  The blocks take it whether the game or Fabric API's own block renderer (Indigo, which builds every block by
+  default) draws them. Without Sodium (the user's pack has none); with Sodium the blocks would not take it (mobs
+  still would).
+- **Tested** ("firelight", in a closed stone room with no daylight): nothing lit at first; the burning hand 9 at the
+  hand, 2 three blocks off, none at 5, and the room visibly lighter; Human Fireball 15 at you, 8 three blocks off,
+  none at 7, the room far lighter than by the hand; Night Vision lighter still; all of it gone once the fires are
+  out; a fireball in flight 12 along its way; its blast a flash of 15 that dies away; the planks it set burning 12.
+
 
 Things the old mod never had.
 

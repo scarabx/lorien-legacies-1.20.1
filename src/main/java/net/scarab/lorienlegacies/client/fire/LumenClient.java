@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.entity.Entity;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.HandCast;
 import net.scarab.lorienlegacies.client.hand.HandEffects;
+import net.scarab.lorienlegacies.client.light.FireLight;
 import net.scarab.lorienlegacies.content.LumenFireball;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
@@ -85,6 +87,7 @@ public final class LumenClient {
             FireFx.clear();
             FireSounds.clear();
             BlockFlames.clear();
+            FireLight.clear();
         });
     }
 
@@ -101,5 +104,7 @@ public final class LumenClient {
         BodyFire.tickCamera(mc);
         FireFx.tick(mc.level);
         BlockFlames.tick(mc.level);
+        ClientLevel level = mc.level;
+        FireLight.tick(mc, () -> LumenLight.fires(level));
     }
 }
