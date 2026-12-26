@@ -118,7 +118,8 @@ legs but not my arms".
 43. Push it hard into a wall with the stick at full tilt: it dies at once. Gently: it is only hurt a little.
 44. Pull the **use button** again: it is let go and falls. The haze fades and the hum dies away.
 45. **Deflect**: hold the **sneak button** and pull the use button just before a skeleton's arrow or a zombie's blow
-    reaches you: it is stopped (the arrow bounces off), with a ripple in the air. Nothing on your arm moves.
+    reaches you: it is stopped, with a ripple in the air; the arrow is knocked off to one side and falls a few blocks
+    away. Nothing on your arm moves.
 
 ## Never tested anywhere yet
 

@@ -341,8 +341,8 @@ final class TelekinesisScenario {
                 zombie = EntityType.ZOMBIE.create(level);
                 zombie.setNoAi(true);
                 zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET)); // no burning in the sun
-                // off to the side: not in the arrow's way
-                zombie.moveTo(origin.getX() + 2.5, origin.getY(), origin.getZ() + 1.5, 90.0F, 0.0F);
+                // behind you: not in the way of the arrow, nor where it is knocked to
+                zombie.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() - 2.5, 0.0F, 0.0F);
                 level.addFreshEntity(zombie);
                 player.setHealth(player.getMaxHealth());
                 Legacies.data(player).setStamina(StaminaRules.MAX);
@@ -389,7 +389,8 @@ final class TelekinesisScenario {
         step(who + ": a second later", Telekinesis.RECOVER_TICKS, mc -> server(mc, (level, player) -> {
             Telekinesis.raiseGuard(player);
             check("after a second it can (" + Telekinesis.guardState(level, Legacies.data(player)) + ")", Telekinesis.guarding(player));
-            // an arrow at you while it is up: it flies back (aimed where you stand: the blows that landed knocked you about)
+            // an arrow at you while it is up: it is knocked away and falls (aimed where you stand: the blows that landed
+            // knocked you about)
             Vec3 chest = player.position().add(0.0, 1.0, 0.0);
             Vec3 from = chest.add(0.0, 0.2, 3.0);
             arrow = new Arrow(level, zombie);
@@ -401,8 +402,21 @@ final class TelekinesisScenario {
             screenshot(mc, "telekinesis_6_deflected");
             server(mc, (level, player) -> {
                 check("the arrow did not hurt you (" + fmt(player.getHealth()) + ")", player.getHealth() == player.getMaxHealth());
-                check("it flew back the way it came (" + fmt(arrow.getDeltaMovement().z) + ")", arrow.getDeltaMovement().z > 0.0);
-                check("and is yours now", arrow.getOwner() == player);
+                Vec3 velocity = arrow.getDeltaMovement();
+                Vec3 away = arrow.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
+                check("it was knocked away from you (" + fmt(velocity.x) + ", " + fmt(velocity.z) + ")",
+                        velocity.x * away.x + velocity.z * away.z > 0.0);
+                check("its speed is gone: not shot back at whoever shot it (" + fmt(velocity.horizontalDistance()) + " a tick, it came at 1,5)",
+                        velocity.horizontalDistance() < 0.5);
+                check("it is not sent straight back down its own line (" + fmt(Math.abs(velocity.x)) + " sideways)", Math.abs(velocity.x) > 0.05);
+                check("it is still the skeleton's arrow (nothing changes hands)", arrow.getOwner() == zombie);
+            });
+        });
+        step(who + ": the arrow falls", 25, mc -> {
+            server(mc, (level, player) -> {
+                double off = arrow.position().subtract(player.position()).horizontalDistance();
+                check("it fell to the ground (" + fmt(arrow.getY() - origin.getY()) + " up)", arrow.getY() < origin.getY() + 0.5);
+                check("a few blocks off you (" + fmt(off) + ")", off > 1.0 && off < 7.0);
             });
         });
         step(who + ": done", 0, mc -> {

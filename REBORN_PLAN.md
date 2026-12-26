@@ -2097,9 +2097,12 @@ Deflect is a guard of its own in Telekinesis, with no Skin and no Strength.)
   either is chosen for the left click; sneak and right click is free with every ability, and sends at once (no wait to
   see if a second click comes). Sneak and right click on a block within reach is still the game's own (placing
   blocks while sneaking keeps working). Pressing it raises a guard for 0.5 s: the first hit in that time is
-  stopped, and every other hit in the 0.25 s after it (two attackers at once, a volley of arrows); arrows and other
-  projectiles fly back the way they came, and count as yours (as a ghast's fireball hit back does: a skeleton's
-  arrow sent back is your hit). "A hit" is any damage something dealt you: a blow, a projectile, an explosion, the Warden's
+  stopped, and every other hit in the 0.25 s after it (two attackers at once, a volley of arrows). An arrow or other
+  projectile it stops is swatted away and falls (the user, 26 Dec 2026: "push / deflect the arrow away from you, but
+  not all the way back to the attacker. And it shouldn't just change its direction, it should get literally deflected
+  backwards/away and fall"): its speed is gone, it is knocked off away from you at 0.3 blocks a tick, turned 25 to 60
+  degrees off to one side of the way it came, with a little pop up, and drops 3 or 4 blocks away. It stays the
+  shooter's. A fireball or wither skull, which do not fall, are knocked off the same way and drift on away from you. "A hit" is any damage something dealt you: a blow, a projectile, an explosion, the Warden's
   sonic boom, thorns, a thrown potion. Not falling, fire, drowning, starving, the void. If nothing hit you, the guard
   cannot be raised again for 1 s, so pressing it over and over leaves you open two thirds of the time; after a hit it
   stopped, you can raise it again at once. 4 stamina a guard, nothing for what it stops. In VR it is the sneak button

@@ -87,6 +87,12 @@ public final class Telekinesis {
     public static final int MOMENT_TICKS = 5;
     /** A guard nothing hit: it cannot be raised again for 1 s. */
     public static final int RECOVER_TICKS = 20;
+    /** A projectile Deflect stops: knocked away at this speed (blocks a tick; an arrow flies at about 3), a little up. */
+    private static final double KNOCK_SPEED = 0.3;
+    private static final double KNOCK_UP = 0.2;
+    /** Turned this many degrees off to one side of the way it came, so it is not sent back down its own line. */
+    private static final float KNOCK_TURN_MIN = 25.0F;
+    private static final float KNOCK_TURN_MAX = 60.0F;
 
     /** Who holds each held thing; one holder each. */
     private static final Map<Entity, ServerPlayer> HOLDERS = new WeakHashMap<>();
@@ -416,32 +422,44 @@ public final class Telekinesis {
         return true;
     }
 
-    /** Projectile.onHit: a projectile Deflect stops flies back. True when it did. */
+    /** Projectile.onHit: a projectile Deflect stops is knocked away and falls. True when it did. */
     public static boolean deflects(Projectile projectile, Entity target) {
         if (!(target instanceof ServerPlayer player) || projectile.getOwner() == target || !guarding(player)) {
             return false;
         }
         Vec3 at = projectile.position();
-        bounceBack(projectile, player);
+        knockAway(projectile, player);
         stopped(player, at);
         return true;
     }
 
     /**
-     * Back the way it came, a little slower and a little up, and now yours (as a ghast's fireball hit back is): what it
-     * hits on the way back is your hit, and a skeleton is not hurt by its own arrow.
+     * Swatted away (the user, 26 Dec 2026: "push / deflect the arrow away from you, but not all the way back to the
+     * attacker ... it should get literally deflected backwards/away and fall"): its speed is gone, it is knocked off
+     * away from you, turned off to one side of the way it came, with a little pop up, and drops a few blocks off. A
+     * fireball or wither skull (no gravity) is knocked off the same way and drifts on away from you.
      */
-    private static void bounceBack(Projectile projectile, ServerPlayer player) {
+    private static void knockAway(Projectile projectile, ServerPlayer player) {
         RandomSource random = projectile.level().random;
-        projectile.setDeltaMovement(projectile.getDeltaMovement().scale(-0.6).add((random.nextDouble() - 0.5) * 0.1,
-                0.05 + random.nextDouble() * 0.05, (random.nextDouble() - 0.5) * 0.1));
-        if (projectile instanceof AbstractHurtingProjectile pushed) {
-            // a fireball or a wither skull speeds itself up along its power: turned round too, or it comes straight back
-            pushed.xPower = -pushed.xPower;
-            pushed.yPower = -pushed.yPower;
-            pushed.zPower = -pushed.zPower;
+        Vec3 centre = player.position().add(0.0, player.getBbHeight() * 0.6, 0.0);
+        Vec3 away = projectile.position().subtract(centre).multiply(1.0, 0.0, 1.0);
+        if (away.lengthSqr() < 1.0E-4) {
+            away = projectile.getDeltaMovement().multiply(-1.0, 0.0, -1.0); // dead centre: back the way it came
         }
-        projectile.setOwner(player);
+        if (away.lengthSqr() < 1.0E-4) {
+            away = player.getViewVector(1.0F).multiply(1.0, 0.0, 1.0);
+        }
+        float side = random.nextBoolean() ? 1.0F : -1.0F;
+        float turn = side * (KNOCK_TURN_MIN + random.nextFloat() * (KNOCK_TURN_MAX - KNOCK_TURN_MIN)) * Mth.DEG_TO_RAD;
+        Vec3 knocked = away.normalize().yRot(turn).scale(KNOCK_SPEED);
+        projectile.setDeltaMovement(knocked.x, KNOCK_UP, knocked.z);
+        if (projectile instanceof AbstractHurtingProjectile pushed) {
+            // it speeds itself up along its power: that now points the way it was knocked, gently
+            Vec3 power = knocked.normalize().scale(0.02);
+            pushed.xPower = power.x;
+            pushed.yPower = 0.0;
+            pushed.zPower = power.z;
+        }
         projectile.hurtMarked = true;
     }
 
