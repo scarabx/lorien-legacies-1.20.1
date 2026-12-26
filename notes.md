@@ -317,12 +317,17 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_25_20_21 - changes in 430af3a..55c2e67
+26_12_26_09_44 - changes in 55c2e67..6af276d
 
-- REBORN_PLAN.md: the legacy cap is confirmed as it was built (the user, 25 Dec 2026, "Keep 6 with Tele"): Telekinesis does not count, so at the cap you have Telekinesis and 5 legacies earned by close calls; Ximic is the 7th, and after it there is no cap.
-- No code changes.
-
-The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
+- Glacen: Iceball, Icicles and Ice Hands are one ability now, Cryokinesis (REBORN_PLAN piece 22). A save with Iceball chosen comes back with Cryokinesis chosen. Freeze Water and the passive stay as they were.
+- The frost hand: chosen, a big bluish cloud of cold air grows from the wrist until the whole hand is covered, and stays (first person, third person, your own body, VR). No glints, stars or streaks in it.
+- A hit on a mob in reach encases it in a block of ice, grown out from where the hand touched: it cannot move or act and takes 1 damage a second; after 10 seconds the ice cracks and falls away. A second hit (anything that strikes it, or an explosion) shatters it with the ice, in chunks of ice and frozen pieces in its own colours; its loot drops, not cooked. Fire, lava, falls and drowning do not break the ice, and the ice puts out a burning mob (a zombie frozen in the sun stays frozen). The Warden, the Wither and the Dragon take 18 damage instead; players are held and freed with 18 damage.
+- A click further off forms an icicle in the cloud over the hand, growing from nothing; held, a second and a third form beside it, spreading into a fan (6 stamina each). The next click launches them all in a wider cone: each does what an iceball did (10 damage, 5 seconds frozen) and breaks an encased mob's ice.
+- Left and right click together while looking at a mob (up to 48 blocks): many jagged spears of ice burst up from the ground, one through the mob (its head, body or a leg, depending on where and what it is), two or three more through it at angles and many round it. The mob dies at once and hangs on them 3 seconds, blood spraying and dripping into pools, the tips that came through it bloodied (the rest of the ice clear); then the spears shatter and the body falls. 18 stamina.
+- Everything new is made from scratch: textures (tools/gen_frost.py), 12 sounds (tools/gen_sounds.py, glacen/*), the menu icon, the tutorial scene (the use button on the menu), names, texts and subtitles.
+- Built in shared pieces with Pyrokinesis: the hand cast (HandCast: fireball and icicles), the arm's throw pose, the held pose of a body that died or is frozen (HeldPose).
+- Changed after the user's first look (26 Dec 2026): no flashing stars in the cloud and a bigger cloud; no glints or streaks over the frozen block; the spikes are many jagged spears with only their tips bloodied; spikes now come up on the far side and lean towards you, so the tip bursts out of the side you see.
+- Tests: the new focused test "cryokinesis" (flat) and "cryokinesisvr" (in VR); the abilities, Pyrokinesis, radial and use-scene tests updated for the removed abilities. The radial test's right click now clicks on nothing: since piece 18 a right click on an icon opens its hologram and closes the menu, which the test had not caught up with (it failed from that step on). VR_PLAYTEST.md items 36-39: what to try in the headset.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
