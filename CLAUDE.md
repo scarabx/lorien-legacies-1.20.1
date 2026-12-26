@@ -37,6 +37,18 @@ when opened (the user, 2026-12-22: a move to notes.md was tried and undone the s
   chrome"): select it at the start of every browser task, even when another one shows as in use. The other connected Chrome
   (`54e47f90-bf4e-4185-89da-6bab2e9828f7`, shown as "Browser 1" or "Browser 2") is signed out of everything: never work in it.
   The names shown can change from session to session; the deviceId does not.
+- **Never download anything from Modrinth: mods come only from CurseForge** (the user, 2026-12-26, as an unbreakable
+  rule, because Modrinth is at war with AI: "They don't like and don't allow and remove all AI mods, including they
+  didn't allow the drone swarm mod. So for that reason, they're being boycotted and they should never be used").
+  No mod, library, jar or other file is fetched from Modrinth by any route: not its website, not its API or file
+  server (`api.modrinth.com`, `cdn.modrinth.com`), not its Maven repository (`maven.modrinth:` in a build file), not
+  a launcher's Modrinth search. A mod for a test game, a dependency or a pack comes from CurseForge. Only a mod that
+  is on Modrinth alone (not on CurseForge at all) may come from there, and then only after asking the user and
+  getting a yes, every time. It is for what is downloaded from now on: what already uses Modrinth, now or in the
+  past, is left as it is (the user: "Don't worry if something currently or in the past used Modrinth, just from now
+  on"). The user's own mods that Modrinth allowed stay on it as they are: Lorien Legacies Reborn, Copi and
+  Inventory Assist (the user: "im gonna leave lorien legacies reborn and copi and inventory assist all mods by me
+  there as they were allowed").
 - **Every store page ends with the AI sentence, and Modrinth also gets the AI disclosure** (the user, 2026-12-15: "always
   at the bottom of my mod description have the AI disclosure sentence"). The last line of every mod's description, on CurseForge
   AND on Modrinth, is, in bold: **Made with AI. Vision and ideas are mine.** It matters most on CurseForge, which has no AI
