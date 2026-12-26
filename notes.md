@@ -192,10 +192,19 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   `getBrightness(BLOCK/SKY)` itself). A hook on `LevelRenderer.getLightColor` alone lit only water, particles and
   block entities: the test's numbers were right and the room stayed dark. Hence two hooks: `LevelRendererLightMixin`
   and the optional `IndigoLightMixin` (`@Pseudo`, `require = 0`, method by name only, so it is skipped quietly
-  without Indigo). With Sodium neither reaches the blocks.
+  without Indigo).
+- **Sodium reads light a third way**: `LightDataAccess.compute(x, y, z)` asks the world slice for BLOCK and SKY light
+  itself (neither of the two hooks above). `SodiumLightMixin` raises the argument of its `packBL(int)` call
+  (`@ModifyArg` with MixinExtras `@Local` for x, y, z; `@Pseudo`, `require = 0`). Package `me.jellysquid` is Sodium
+  0.5 (the last for 1.20.1); 0.6+ moved to `net.caffeinemc` and is not for 1.20.1. Sodium overwrites the vanilla
+  `setSectionDirty`, so FireLight's redraw call works unchanged. Its particles and entities still use the vanilla
+  light calls. Test with `-Psodium` (build.gradle, Modrinth maven `mc1.20.1-0.5.13-fabric`: the version name has
+  "-fabric" on the end).
 - **The light map is replaced whole, never changed in place**: chunk meshes are built on worker threads that read it
   while the client tick rebuilds it. Sections are redrawn only when the set of (block-snapped) sources changes, so a
   fire that stays in its block costs nothing.
+- **The test measures the blast at the planks it hits, not where the client last saw the fireball**: that lags a
+  block or two behind, and reading round it gave 11-13 for a flash of 15 in some runs.
 - **Light counts with the test's screenshot brightness, not only `FireLight.at`**: the first test passed every
   number while nothing on screen changed (the Indigo gotcha above). Keep the brightness checks.
 

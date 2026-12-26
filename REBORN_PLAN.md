@@ -2172,13 +2172,15 @@ night vision."
 - **Light only on this client's picture** (client/light/FireLight): nothing is placed in the world, so nothing can be
   left behind by a crash or a logout, and nothing is sent between server and client for it. The blocks within reach of
   a fire are redrawn as it moves from block to block or grows; at most the 64 fires nearest you light things at once.
-  The blocks take it whether the game or Fabric API's own block renderer (Indigo, which builds every block by
-  default) draws them. Without Sodium (the user's pack has none); with Sodium the blocks would not take it (mobs
-  still would).
+  The blocks take it whether the game, Fabric API's own block renderer (Indigo, which builds every block by
+  default) or Sodium (0.5, the last for 1.20.1; the user, 26 Dec 2026: "Make it sodium compatible") draws them.
 - **Tested** ("firelight", in a closed stone room with no daylight): nothing lit at first; the burning hand 9 at the
   hand, 2 three blocks off, none at 5, and the room visibly lighter; Human Fireball 15 at you, 8 three blocks off,
   none at 7, the room far lighter than by the hand; Night Vision lighter still; all of it gone once the fires are
   out; a fireball in flight 12 along its way; its blast a flash of 15 that dies away; the planks it set burning 12.
+  "firelightsodium" (run with `-Psodium`, which puts Sodium 0.5.13 in the test game) does the same with Sodium and
+  gets the same numbers and the same pictures (brightness 10.7 dark, 18.5 by the burning hand, 45.9 by Human
+  Fireball).
 
 
 Things the old mod never had.

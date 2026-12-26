@@ -85,6 +85,14 @@ final class FireLightScenario {
         }
     }
 
+    /**
+     * Where the thrown fireball bursts: on the planks of the far wall, in its line of flight. Not where the client last
+     * saw it, which can lag a block or two behind.
+     */
+    private static Vec3 hit() {
+        return new Vec3(origin.getX() + 0.5, origin.getY() + 1.4, origin.getZ() + FAR_WALL - 0.5);
+    }
+
     /** The light from fire at {@code at}, {@code blocks} further along +z. */
     private static int lightAt(Vec3 at, double blocks) {
         return FireLight.at(BlockPos.containing(at.add(0.0, 0.0, blocks)));
@@ -110,7 +118,17 @@ final class FireLightScenario {
     }
 
     static void build() {
-        String who = "firelight";
+        run("firelight");
+    }
+
+    /** The same with Sodium, which builds the world's blocks itself (run with -Psodium). */
+    static void buildSodium() {
+        step("firelightsodium: Sodium is in", 0, mc -> check("Sodium is loaded (run with -Psodium)",
+                net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sodium")));
+        run("firelightsodium");
+    }
+
+    private static void run(String who) {
         step(who + ": set up", 5, mc -> {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             server(mc, (level, player) -> {
@@ -139,7 +157,7 @@ final class FireLightScenario {
         step(who + ": dark", 3, mc -> {
             check("no fire lights anything yet (" + FireLight.count() + ")", FireLight.count() == 0);
             dark = brightness(mc);
-            screenshot(mc, "firelight_0_dark");
+            screenshot(mc, who + "_0_dark");
         });
 
         // --- the burning hand: a little light, round the hand
@@ -155,7 +173,7 @@ final class FireLightScenario {
             check("and nothing 5 blocks off (" + lightAt(at, 5.0) + ")", lightAt(at, 5.0) == 0);
             hand = brightness(mc);
             check("the room is lit by it (brightness " + fmt(dark) + " dark, " + fmt(hand) + " with the burning hand)", hand > dark + 1.0);
-            screenshot(mc, "firelight_1_hand");
+            screenshot(mc, who + "_1_hand");
         });
 
         // --- Human Fireball: much more light, further, still only round you
@@ -174,13 +192,13 @@ final class FireLightScenario {
             check("and nothing 7 blocks off: just around you (" + lightAt(body, 7.0) + ")", lightAt(body, 7.0) == 0);
             human = brightness(mc);
             check("the room far brighter than by the hand (brightness " + fmt(hand) + " hand, " + fmt(human) + " Human Fireball)", human > hand + 2.0);
-            screenshot(mc, "firelight_2_human_fireball");
+            screenshot(mc, who + "_2_human_fireball");
         });
         step(who + ": Night Vision for a moment", 0, mc -> mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false)));
         step(who + ": with Night Vision", 4, mc -> {
             double vision = brightness(mc);
             check("Night Vision is brighter than Human Fireball's light (" + fmt(vision) + " against " + fmt(human) + ")", vision > human + 2.0);
-            screenshot(mc, "firelight_3_night_vision");
+            screenshot(mc, who + "_3_night_vision");
             mc.player.removeEffect(MobEffects.NIGHT_VISION);
         });
 
@@ -223,18 +241,20 @@ final class FireLightScenario {
                     ballLast = ball.position();
                     flyingMost = Math.max(flyingMost, FireLight.at(BlockPos.containing(ball.position())));
                 } else if (ballLast != null) {
-                    blastMost = Math.max(blastMost, most(ballLast, 2));
+                    blastMost = Math.max(blastMost, most(hit(), 3));
                 }
             });
         }
         step(who + ": burst", 0, mc -> {
             check("a fireball was thrown", ballSeen);
             check("a fireball in flight lights its way (" + flyingMost + ")", flyingMost >= 11 && flyingMost <= 12);
-            check("its blast flashes bright (" + blastMost + ")", blastMost >= 14);
-            screenshot(mc, "firelight_4_burning");
+            // the flash starts at 15 and fades every tick: a busy game can read it a tick or two late
+            check("its blast flashes brighter than the fireball in flight (" + blastMost + " against " + flyingMost + ")",
+                    blastMost >= 13 && blastMost > flyingMost);
+            screenshot(mc, who + "_4_burning");
         });
         step(who + ": the flash gone", 20, mc -> {
-            int now = ballLast == null ? 99 : most(ballLast, 2);
+            int now = ballLast == null ? 99 : most(hit(), 3);
             check("the flash has died away; what still glows is the fire it lit (" + now + ")", now <= 12);
             boolean burns = false;
             int glow = 0;

@@ -35,6 +35,7 @@
     "client.MouseHandlerMixin",
     "client.PlayerRendererMixin",
     "client.ScreenFireMixin",
+    "client.SodiumLightMixin",
     "client.VrHeadFireMixin",
     "client.VanillaFireMixin",
     "client.VrBareHandMixin"

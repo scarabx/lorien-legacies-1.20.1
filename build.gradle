@@ -12,6 +12,18 @@ base {
 }
 
 repositories {
+	// Sodium for the Sodium tests (-Psodium), from Modrinth's own maven
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter {
+			includeGroup "maven.modrinth"
+		}
+	}
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
@@ -78,6 +90,11 @@ tasks.matching { it.name == "runAutotest" }.configureEach {
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	// Sodium tests: -Psodium puts Sodium (0.5.13, the last for 1.20.1) in the test games. The mod itself never needs
+	// it (mixin/client/SodiumLightMixin is skipped without it).
+	if (project.hasProperty("sodium")) {
+		modLocalRuntime "maven.modrinth:sodium:mc1.20.1-0.5.13-fabric"
+	}
 	// Mojang's names, the same names 26.x and NeoForge use, so the code ports with few renames (REBORN_PLAN.md)
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"

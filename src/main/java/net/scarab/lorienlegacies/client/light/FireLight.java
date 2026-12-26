@@ -83,8 +83,13 @@ public final class FireLight {
 
     /** The light from fire at {@code pos}, 0 to 15. Any thread. */
     public static int at(BlockPos pos) {
+        return at(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** The light from fire at block {@code (x, y, z)}, 0 to 15. Any thread. */
+    public static int at(int x, int y, int z) {
         Long2ByteOpenHashMap now = map;
-        return now.isEmpty() ? 0 : now.get(pos.asLong());
+        return now.isEmpty() ? 0 : now.get(BlockPos.asLong(x, y, z));
     }
 
     /** {@code packed} light (block and sky) at {@code pos}, its block light raised to the fire's there where that is brighter. */

@@ -132,6 +132,7 @@ legs but not my arms".
     round your hand**, following the controller as you move it. Light **Human Fireball**: far brighter, a pool of
     light round you that fades out a few blocks away, never the whole cave. Throw a fireball: it lights its way, its
     blast **flashes** and dies away, and the blocks it set burning glow. Nothing stays lit once the fire is out.
+    With Sodium in the pack too: the same.
 
 ## Never tested anywhere yet
 
