@@ -390,11 +390,9 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_26_14_32 - changes in 055a19a..72ade8d
+26_12_26_15_18 - changes in 72ade8d..c9cd5cd
 
-- Sodium (the user, 26 Dec 2026: "Make it sodium compatible"): Lumen's fire now lights the blocks with Sodium in the pack too. Sodium (0.5, the last for 1.20.1) builds the world's blocks and liquids itself and reads their light straight from the world, past both earlier hooks; a third hook raises the block light it reads to the fire's where that is brighter. It is optional: without Sodium it is skipped quietly, as the Indigo hook is without Indigo. Entities and particles already took the light with Sodium.
-- Tests: the new focused test "firelightsodium" runs the fire-light test with Sodium 0.5.13 in the test game (`-Psodium`, which fetches it from Modrinth's maven for the test game only; the mod's jar does not contain or need it). Same numbers and pictures as without Sodium: brightness 10.7 dark, 18.5 by the burning hand, 45.9 by Human Fireball, the blast a flash of 15 against the flying fireball's 12, the burning planks 12. "firelight" without Sodium: 0 failures.
-- The fire-light test measures a fireball's blast at the planks it hits, not where the client last saw the fireball, which can lag a block or two behind (some runs read the flash of 15 as 11-13).
+- CLAUDE.md: never download anything from Modrinth; mods come only from CurseForge (the user, 26 Dec 2026, an unbreakable rule for every mod: Modrinth removes AI mods and did not allow Drone Swarm, so it is boycotted). Only a mod that is on Modrinth alone may come from there, and only after asking the user and getting a yes. The rule is for downloads from now on: what already used Modrinth is left as it is. The user's own mods that Modrinth allowed stay on it: Lorien Legacies Reborn, Copi and Inventory Assist.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
