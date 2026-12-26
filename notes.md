@@ -355,19 +355,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_26_11_27 - changes in 5c2244a..fc49343
+26_12_26_11_46 - changes in fc49343..32709d8
 
-- Telekinesis is one ability now, Grab, on the right click (the user, 26 Dec 2026). Push, Pull, Move and Deflect are gone from the menu; a save with any of them chosen has Grab chosen.
-- Chosen, Grab does nothing until you look at something and right-click: it is held where it is, not brought to you, lifted 0.6 of a block if it stood on the ground. Everything can be grabbed: mobs, animals, players (PvP or not), items, boats, minecarts, arrows in flight, falling sand, lit TNT, the Wither, the Warden, the Ender Dragon. Not paintings or item frames, whoever holds you or what you ride. Up to 20 blocks away.
-- Holding: mouse forward pushes it away, mouse back pulls it in, the faster the mouse the faster it goes (up to 50 m/s), out to 24 blocks. The scroll wheel lifts and lowers it half a block a notch (the hotbar stays). Turning and walking carry it round. Your view follows it up and down. A right click again lets go: it falls, keeping its speed.
-- Pushed into a block it is hurt by how fast it went: a hard push kills at once, a slow one only hurts a little, and the kill is yours. It never goes through blocks.
-- Stamina lasts: 0.02 a tick, about 4 minutes on a full bar. The Wither, the Warden and the Ender Dragon cost more by their size (about 53 s, 57 s and 13 s).
-- A subtle heat haze from your hand to what you hold, the view behind bent a little and flowing towards it, with a faint shimmer round it; a ripple in the air when Deflect stops a hit. A hum while you hold something, higher and louder the faster it moves; new sounds for the grab, the let-go, the guard, a stopped hit and a slam.
-- Nothing about a hold is kept on the held thing: a logout, a crash or an unloaded chunk mid-hold leaves an ordinary thing that falls. The old Move could leave things floating forever.
-- Deflect is sneak and right click (left and right together belongs to Human Fireball and the impale): a guard for 0.5 s. The first hit in it is stopped, and so is every hit in the 0.25 s after; arrows bounce off. A guard nothing hit cannot be raised again for 1 s; 4 stamina a guard. No Strength any more.
-- VR: point the controller and press use to grab and let go; the turning stick's up and down pushes and pulls; the grips lift and lower; the haze starts at the controller; Deflect is the sneak button and use.
-- Tutorial: one Grab scene replaces the four old ones (the grab, push, pull, lift, the fall, a kill against a wall, a deflected arrow).
-- Tests: the new focused "telekinesis" checks the real right click, the lift, the floating (client only, never saved), push, pull, the scroll wheel, a slow and a hard slam into a wall, the let-go and fall, stamina for a pig and the bosses, that the haze really bends the picture (frames with and without it compared), Deflect's guard, moment and recovery, a returned arrow and an old save; "telekinesisvr" the grab along the controller, the grips and the haze in the eye. "abilities", "humanfireball" and "usescenes" use Grab now; "abilities" expects Freeze Water's frosted ice (it still looked for lasting ice).
+- Deflect (the user, 26 Dec 2026): an arrow or other projectile it stops is swatted away and falls, instead of flying straight back at whoever shot it. Its speed is gone; it is knocked off away from you, turned 25 to 60 degrees off to one side of the way it came, with a little pop up, and drops 3 or 4 blocks away. It stays the shooter's arrow. A fireball or wither skull, which do not fall, is knocked off the same way and drifts on away from you.
+- Test "telekinesis" checks the arrow is knocked away, slow, off to a side, still the shooter's, and lands a few blocks off.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
