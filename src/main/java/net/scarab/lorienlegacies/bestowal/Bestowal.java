@@ -181,6 +181,31 @@ public final class Bestowal {
         return Math.min(1.0, FIRST_CHANCE + CHANCE_STEP * data.closeCallMisses());
     }
 
+    /**
+     * The waits still running at game time {@code now}, for the list: each legacy you do not have yet that a close call
+     * tried for in the last 30 seconds, with the seconds left ("lumen 12 s"), soonest first. Regeneras's is in it too.
+     */
+    public static List<String> waits(LegacyData data, long now) {
+        List<Legacy> waiting = new ArrayList<>();
+        for (Legacy legacy : Legacy.values()) {
+            if (!data.has(legacy) && left(data, legacy, now) > 0) {
+                waiting.add(legacy);
+            }
+        }
+        waiting.sort(java.util.Comparator.comparingLong(legacy -> left(data, legacy, now)));
+        List<String> waits = new ArrayList<>();
+        for (Legacy legacy : waiting) {
+            waits.add(legacy.id + " " + (left(data, legacy, now) + 19) / 20 + " s");
+        }
+        return waits;
+    }
+
+    /** Ticks left on {@code legacy}'s wait at {@code now}, 0 when it is not waiting. */
+    private static long left(LegacyData data, Legacy legacy, long now) {
+        long since = now - data.lastTry(legacy);
+        return since >= 0 && since < SAFE_TICKS ? SAFE_TICKS - since : 0;
+    }
+
     /** At the cap: no more normal legacies, only Ximic. */
     public static boolean atCap(LegacyData data) {
         if (data.has(Legacy.XIMIC)) {

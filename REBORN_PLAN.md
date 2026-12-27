@@ -1061,6 +1061,10 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
   (no danger) does not use the roll. A save from before has not rolled yet: its next fitting close call at the cap is
   the roll. Claude pointed out that the books' "1 of 9" is about 11%; the user's 1% stands unless they change it
   (`Bestowal.XIMIC_CHANCE`). The op command `/legacy list` shows whether the roll is used. Test: "bestowal".
+- **The list shows the waits** (the user, 27 Dec 2026: "make the list command name the time you have to wait, the
+  time left", "the legacy wait should be part of the list"): `/ll legacy list` names each legacy still waiting after
+  a close call, with the seconds left, soonest first ("waits: regeneras 5 s, lumen 18 s"), or "no waits". A legacy
+  you have is left out. At the cap it shows Ximic's roll instead. Test: "legacylist".
 - **Messages** (kept from the old mod; the user: "Keep the miss message and bestowal success message"): "You have been bestowed upon the X legacy." on a new legacy, "You felt a
   surge of power... but nothing happened." on every rolled close call that gives nothing. (Piece 16 replaced the
   miss message with the legacy stirring; on 26 Dec 2026 the user had it removed from plain close calls too, so it

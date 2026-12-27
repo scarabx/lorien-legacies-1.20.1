@@ -26,7 +26,8 @@ import java.util.stream.Stream;
 /**
  * Operator commands for testing (legacies are gained in play by bestowal, REBORN_PLAN.md piece 12):
  * {@code /ll legacy add|remove <players> <legacy|all>}, {@code /ll legacy list [players]},
- * {@code /ll stamina <players> <0-100>}. The list also shows the hidden chance of the next close call.
+ * {@code /ll stamina <players> <0-100>}. The list also shows the hidden chance of the next close call and the time
+ * left on each legacy's wait.
  */
 public final class LegacyCommand {
     private static final SuggestionProvider<CommandSourceStack> LEGACIES = (context, builder) ->
@@ -79,16 +80,31 @@ public final class LegacyCommand {
 
     private static int list(CommandSourceStack source, Collection<ServerPlayer> players) {
         for (ServerPlayer player : players) {
-            LegacyData data = Legacies.data(player);
-            String line = player.getGameProfile().getName() + ": " + (data.hasAny() ? String.join(", ", data.legacyIds()) : "no legacies")
-                    + " | on: " + String.join(", ", data.onIds()) + " | stamina " + Math.round(data.stamina())
-                    + (data.exhausted() ? " (exhausted)" : "")
-                    + (Bestowal.atCap(data) ? " | at the cap: Ximic's one roll (" + Math.round(Bestowal.XIMIC_CHANCE * 100) + "%) "
-                            + (data.ximicRolled() ? "used" : "not used yet")
-                            : " | next close call " + Math.round(Bestowal.chance(data) * 100) + "%");
+            String line = line(player);
             source.sendSuccess(() -> Component.literal(line), false);
         }
         return players.size();
+    }
+
+    /**
+     * One player's line in the list: their legacies, what is on, stamina, and the next close call: its hidden chance and
+     * the time left on each legacy's wait (the user, 27 Dec 2026: "make the list command name the time you have to wait,
+     * the time left"), or at the cap Ximic's roll.
+     */
+    public static String line(ServerPlayer player) {
+        LegacyData data = Legacies.data(player);
+        String close;
+        if (Bestowal.atCap(data)) {
+            close = " | at the cap: Ximic's one roll (" + Math.round(Bestowal.XIMIC_CHANCE * 100) + "%) "
+                    + (data.ximicRolled() ? "used" : "not used yet");
+        } else {
+            List<String> waits = Bestowal.waits(data, player.serverLevel().getGameTime());
+            close = " | next close call " + Math.round(Bestowal.chance(data) * 100) + "%"
+                    + (waits.isEmpty() ? ", no waits" : ", waits: " + String.join(", ", waits));
+        }
+        return player.getGameProfile().getName() + ": " + (data.hasAny() ? String.join(", ", data.legacyIds()) : "no legacies")
+                + " | on: " + String.join(", ", data.onIds()) + " | stamina " + Math.round(data.stamina())
+                + (data.exhausted() ? " (exhausted)" : "") + close;
     }
 
     private static int stamina(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
