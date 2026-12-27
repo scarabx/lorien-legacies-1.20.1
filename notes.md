@@ -403,11 +403,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_27_12_17 - changes in 1010039..fedbf1d
+26_12_27_12_20 - changes in fedbf1d..3cd150d
 
-- Ximic: 5 rolls in a player's life at 2% (1 in 50) each, at most one a minute, instead of one 1% roll (the user, 27 Dec 2026, after a storm fight used the one roll: "this 1% feels too hard", "not too rare but very rare", "it shouldn't be guaranteed"; "1 minute" for the wait). At the cap every close call that fits a danger is a roll unless one was made in the last minute; after 5 rolls, hit or miss, never another. About 1 player in 10 gets Ximic (9.6%), as 1 of the books' 9 Garde. A save whose one roll was used has used 1 of the 5.
-- `/ll legacy list` at the cap: "Ximic 2 of 5 rolls used (2% each), next roll in 48 s", "the next close call in a danger rolls", or "no more".
-- Tests: "bestowal" (a miss uses one roll; no other within the minute, even the luckiest; the next a minute later; nothing after 5; a lucky roll gives Ximic; rolls saved and loaded; an older save has used none) and "legacylist" (the Ximic line): 0 failures each.
+- Noxen's close call is now a fight at light 3 or less where your eyes are, instead of complete darkness (light 0) (the user, 27 Dec 2026, after being attacked in a dark oak forest at night and nothing fitting: "Make Noxen light 3 or less"). Caves and mines away from torches, unlit rooms at night, under trees and dark forests at night and deep water at night fit; anywhere by day, an open field at night (the moon gives 4) and near a torch do not.
+- Tests: "bestowal" with two new steps (a fight at light 3 is Noxen; at light 4 it is not): 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
