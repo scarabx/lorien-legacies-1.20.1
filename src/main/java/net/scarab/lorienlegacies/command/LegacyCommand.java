@@ -95,8 +95,11 @@ public final class LegacyCommand {
         LegacyData data = Legacies.data(player);
         String close;
         if (Bestowal.atCap(data)) {
-            close = " | at the cap: Ximic's one roll (" + Math.round(Bestowal.XIMIC_CHANCE * 100) + "%) "
-                    + (data.ximicRolled() ? "used" : "not used yet");
+            long left = Bestowal.ximicLeft(data, player.serverLevel().getGameTime());
+            close = " | at the cap: Ximic " + data.ximicRolls() + " of " + Bestowal.XIMIC_ROLLS + " rolls used ("
+                    + Math.round(Bestowal.XIMIC_CHANCE * 100) + "% each)"
+                    + (data.ximicRolls() >= Bestowal.XIMIC_ROLLS ? ", no more"
+                    : left > 0 ? ", next roll in " + Bestowal.time(left) : ", the next close call in a danger rolls");
         } else {
             List<String> waits = Bestowal.waits(data, player.serverLevel().getGameTime());
             close = " | next close call " + Math.round(Bestowal.chance(data) * 100) + "%"

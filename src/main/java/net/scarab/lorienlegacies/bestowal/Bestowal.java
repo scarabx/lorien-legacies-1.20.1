@@ -42,9 +42,9 @@ import java.util.function.DoubleSupplier;
  * fits a situation tries for that situation's legacy, if you have not tried for it in the last 30 seconds (each
  * legacy has its own wait, piece 16); any close call gets Regeneras' own small roll. The chance is shared and grows
  * with every try that gave nothing, and such a try makes the legacy stir on the player's screen, stronger each time.
- * At the cap (5 legacies, Telekinesis and Ximic not counted) only Ximic can come, and only once: the first close call
- * that fits a situation rolls {@link #XIMIC_CHANCE}, and hit or miss there is never another roll; with Ximic there is no
- * cap.
+ * At the cap (5 legacies, Telekinesis and Ximic not counted) only Ximic can come: a close call that fits a situation
+ * rolls {@link #XIMIC_CHANCE}, at most once in {@link #XIMIC_WAIT}, {@link #XIMIC_ROLLS} times in a player's life, then
+ * never again; with Ximic there is no cap.
  */
 public final class Bestowal {
     /** Health at or below this after real damage is a close call: 2 hearts, as in the old mod. */
@@ -57,10 +57,14 @@ public final class Bestowal {
     /** Regeneras, "nearly dying from anything": its own roll on a close call that gave nothing else. */
     public static final double REGENERAS_CHANCE = 0.01;
     /**
-     * Ximic, very rare (the user, 26 Dec 2026: "XIMIC is very overpowered and special ... It should be very rare"): one
-     * roll in a player's life, on the first close call that fits a situation at the cap. A miss shows nothing.
+     * Ximic, very rare but not hopeless (the user, 26-27 Dec 2026: "XIMIC is very overpowered and special ... It should
+     * be very rare", then "not too rare but very rare ... it shouldn't be guaranteed"): 5 rolls in a player's life at 2%
+     * each, so about 1 player in 10 gets it (9.6%), as 1 of the books' 9 Garde. A miss shows nothing.
      */
-    public static final double XIMIC_CHANCE = 0.01;
+    public static final double XIMIC_CHANCE = 0.02;
+    public static final int XIMIC_ROLLS = 5;
+    /** After a Ximic roll, the next only after this long, so one fight rarely takes two (the user, 27 Dec 2026): 1 minute. */
+    public static final long XIMIC_WAIT = 20L * 60;
     /** Legacies a player can have without Ximic (Telekinesis and Ximic do not count). */
     public static final int CAP = 5;
     /** A monster this close (or the one that hurt you) makes it a fight. */
@@ -115,9 +119,11 @@ public final class Bestowal {
     static void closeCall(ServerPlayer player, Set<Legacy> situation) {
         LegacyData data = Legacies.data(player);
         if (atCap(data)) {
-            // only Ximic can come now, and only once: hit or miss, this is the one roll
-            if (!situation.isEmpty() && !data.ximicRolled()) {
-                data.setXimicRolled(true);
+            // only Ximic can come now: one of its 5 rolls, at most one a minute
+            long now = player.serverLevel().getGameTime();
+            if (!situation.isEmpty() && data.ximicRolls() < XIMIC_ROLLS && ximicLeft(data, now) == 0) {
+                data.setXimicRolls(data.ximicRolls() + 1);
+                data.setLastTry(Legacy.XIMIC, now);
                 if (dice.getAsDouble() < XIMIC_CHANCE) {
                     bestow(player, data, Legacy.XIMIC);
                 }
@@ -188,16 +194,28 @@ public final class Bestowal {
     public static List<String> waits(LegacyData data, long now) {
         List<Legacy> waiting = new ArrayList<>();
         for (Legacy legacy : Legacy.values()) {
-            if (!data.has(legacy) && left(data, legacy, now) > 0) {
+            if (legacy != Legacy.XIMIC && !data.has(legacy) && left(data, legacy, now) > 0) {
                 waiting.add(legacy);
             }
         }
         waiting.sort(java.util.Comparator.comparingLong(legacy -> left(data, legacy, now)));
         List<String> waits = new ArrayList<>();
         for (Legacy legacy : waiting) {
-            waits.add(legacy.id + " " + (left(data, legacy, now) + 19) / 20 + " s");
+            waits.add(legacy.id + " " + time(left(data, legacy, now)));
         }
         return waits;
+    }
+
+    /** Ticks left on Ximic's wait at {@code now} (1 minute after its last roll), 0 when the next close call can roll. */
+    public static long ximicLeft(LegacyData data, long now) {
+        long since = now - data.lastTry(Legacy.XIMIC);
+        return since >= 0 && since < XIMIC_WAIT ? XIMIC_WAIT - since : 0;
+    }
+
+    /** A wait in ticks as the list writes it: "18 s", "3 min 12 s". */
+    public static String time(long ticks) {
+        long seconds = (ticks + 19) / 20;
+        return seconds >= 60 ? seconds / 60 + " min " + seconds % 60 + " s" : seconds + " s";
     }
 
     /** Ticks left on {@code legacy}'s wait at {@code now}, 0 when it is not waiting. */

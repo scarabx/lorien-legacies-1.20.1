@@ -1052,19 +1052,22 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
   gave Ximic, certain by the 5th try). With Ximic there is no cap.
   Confirmed by the user on 25 Dec 2026 ("Keep 6 with Tele"), asked whether 5 should include Telekinesis: at the cap
   you have 6 legacies, Telekinesis and 5 earned by close calls; Ximic is the 7th, and after it there is no cap.
-- **Ximic is very rare: one 1% roll in a player's life** (the user, 26 Dec 2026, on hearing that the growing chance
-  made Ximic certain by the 5th try: "That's very bad. XIMIC is very overpowered and special. You can't always get it.
-  It should be very rare", then "only the first time you have a 1% chance and never again", "out of all 9 garde,
-  only 1 had it"). So: the first close call that fits a danger once you are at the cap is Ximic's one roll, 1%; hit
-  or miss, there is never another (saved with the player, `ximicRolled`, so rejoining gives no new roll). A miss
-  shows nothing (no stirring, no message) and is not counted as a miss for the shared chance; a plain close call
-  (no danger) does not use the roll. A save from before has not rolled yet: its next fitting close call at the cap is
-  the roll. Claude pointed out that the books' "1 of 9" is about 11%; the user's 1% stands unless they change it
-  (`Bestowal.XIMIC_CHANCE`). The op command `/legacy list` shows whether the roll is used. Test: "bestowal".
+- **Ximic is very rare, never guaranteed, but not gone after one unlucky moment: 5 rolls in a player's life, 2%
+  each, at most one a minute** (the user, 27 Dec 2026, after a playtest where a storm fight used the one 1% roll:
+  "this 1% feels too hard", "not too rare but very rare", "it shouldn't be guaranteed"; then "1 minute" for the wait,
+  over Claude's 5). Before (26 Dec 2026): one 1% roll in a player's life ("XIMIC is very overpowered and special.
+  You can't always get it. It should be very rare", "out of all 9 garde, only 1 had it"); before that, the growing
+  chance made Ximic certain by the 5th try. Now: at the cap, every close call that fits a danger is a Ximic roll,
+  1 in 50, unless a Ximic roll was made in the last minute (so one fight rarely takes two); after 5 rolls, hit or
+  miss, there is never another. About 1 player in 10 gets it (9.6%), as 1 of the books' 9 Garde. Saved with the
+  player (`ximicRolls`); a save from 26 Dec 2026 whose one roll was used has used 1 of the 5. A miss shows nothing
+  (no stirring, no message) and is not counted as a miss for the shared chance; a plain close call (no danger) does
+  not use a roll. Numbers: `Bestowal.XIMIC_CHANCE`, `XIMIC_ROLLS`, `XIMIC_WAIT`. Test: "bestowal".
 - **The list shows the waits** (the user, 27 Dec 2026: "make the list command name the time you have to wait, the
   time left", "the legacy wait should be part of the list"): `/ll legacy list` names each legacy still waiting after
   a close call, with the seconds left, soonest first ("waits: regeneras 5 s, lumen 18 s"), or "no waits". A legacy
-  you have is left out. At the cap it shows Ximic's roll instead. Test: "legacylist".
+  you have is left out. At the cap it shows Ximic's rolls instead: "Ximic 2 of 5 rolls used (2% each), next roll in
+  48 s", "the next close call in a danger rolls", or "no more". Test: "legacylist".
 - **Messages** (kept from the old mod; the user: "Keep the miss message and bestowal success message"): "You have been bestowed upon the X legacy." on a new legacy, "You felt a
   surge of power... but nothing happened." on every rolled close call that gives nothing. (Piece 16 replaced the
   miss message with the legacy stirring; on 26 Dec 2026 the user had it removed from plain close calls too, so it
@@ -1538,7 +1541,7 @@ wait for another legacy" (Claude agreed: one wait for each legacy).
 2. **A short wait, one for each legacy:** a close call tries for a legacy only when you have not tried for that
    legacy in the last **30 seconds**. A try for Lumen makes only Lumen wait: you can try for Submari at once. Only a
    close call that could give that legacy starts its wait again (being hurt again and again in the same lava is one
-   try); a plain zombie hit no longer blocks anything. At the cap Ximic has its own wait (since 26 Dec 2026 Ximic has one roll only, so no wait: see the cap in piece 12). Regeneras ("nearly dying
+   try); a plain zombie hit no longer blocks anything. At the cap Ximic has its own wait (since 27 Dec 2026 Ximic has 5 rolls in a life, at most one a minute: see the cap in piece 12). Regeneras ("nearly dying
    from anything", its own 1%) waits 30 seconds after any close call, so standing at two hearts while being hit
    cannot roll it every second.
 3. **You feel it getting closer:** a try that gives nothing makes the legacy stir, stronger each time, as powers

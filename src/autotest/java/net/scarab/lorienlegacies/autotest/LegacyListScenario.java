@@ -46,7 +46,15 @@ final class LegacyListScenario {
                 data.add(legacy);
             }
             line = LegacyCommand.line(player);
-            check("at the cap: Ximic's roll instead (" + line + ")", Bestowal.atCap(data) && line.contains("Ximic's one roll"));
+            check("at the cap: Ximic's rolls instead (" + line + ")", Bestowal.atCap(data) && line.contains("Ximic 0 of 5 rolls used (2% each), the next close call in a danger rolls"));
+            data.setXimicRolls(2);
+            data.setLastTry(Legacy.XIMIC, now - 20 * 12);      // 48 s left
+            line = LegacyCommand.line(player);
+            check("Ximic's rolls used and the time to the next (" + line + ")", line.contains("Ximic 2 of 5 rolls used (2% each), next roll in 48 s"));
+            data.setXimicRolls(5);
+            line = LegacyCommand.line(player);
+            check("all 5 used: no more (" + line + ")", line.contains("5 of 5 rolls used (2% each), no more"));
+            data.setXimicRolls(0);
             for (Legacy legacy : Legacy.values()) {
                 data.remove(legacy);
             }
