@@ -403,9 +403,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_26_15_50 - changes in 1ef5a19..71e3c36
+26_12_27_12_12 - changes in 71e3c36..1010039
 
-- REBORN_PLAN: only the burning hand smelts ores (the user, 26 Dec 2026: "Only the burning hand"); a fireball's blast and Human Fireball's trail leave ores alone, as stone, so no fire uses up stamina on ores by accident. No code changed: this is how piece 25 was built.
+- The op command `/ll legacy list` now names each legacy's wait after a close call, with the seconds left, soonest first ("waits: regeneras 5 s, lumen 18 s"), or "no waits" (the user, 27 Dec 2026: "make the list command name the time you have to wait, the time left"). A legacy you already have is left out; at the cap the line shows Ximic's roll instead.
+- Tests: the new focused test "legacylist" (no waits; two waits with their seconds, soonest first; a finished wait and a legacy you have left out; the command runs; at the cap Ximic's roll): 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
