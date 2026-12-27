@@ -319,6 +319,27 @@ final class BestowalScenario {
             check("a fight in it: trapped (Novis) and in complete darkness (Noxen) (" + fight + ")",
                     fight.contains(Legacy.NOVIS) && fight.contains(Legacy.NOXEN));
             clearSpawned();
+            // Noxen's darkness is light 3 or less (27 Dec 2026): a faint light (3) at your eyes still fits, 4 does not
+            level.setBlock(BlockPos.containing(player.getEyePosition()),
+                    Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 3), 3);
+        }));
+        step("bestowal: a faint light in the cell", 20, mc -> server(mc, (level, player) -> {
+            int light = level.getMaxLocalRawBrightness(BlockPos.containing(player.getEyePosition()));
+            Zombie zombie = spawn(level, EntityType.ZOMBIE, 1, 0, 0);
+            zombie.setNoAi(true);
+            check("a fight at light 3: still dark enough for Noxen (" + light + ")",
+                    light == 3 && Bestowal.situations(player, level.damageSources().mobAttack(zombie)).contains(Legacy.NOXEN));
+            clearSpawned();
+            level.setBlock(BlockPos.containing(player.getEyePosition()),
+                    Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 4), 3);
+        }));
+        step("bestowal: a little more light in the cell", 20, mc -> server(mc, (level, player) -> {
+            int light = level.getMaxLocalRawBrightness(BlockPos.containing(player.getEyePosition()));
+            Zombie zombie = spawn(level, EntityType.ZOMBIE, 1, 0, 0);
+            zombie.setNoAi(true);
+            check("a fight at light 4 (an open field at night): not Noxen (" + light + ")",
+                    light == 4 && !Bestowal.situations(player, level.damageSources().mobAttack(zombie)).contains(Legacy.NOXEN));
+            clearSpawned();
             fill(level, -2, 0, -2, 2, 2, 2, Blocks.AIR.defaultBlockState());
         }));
 

@@ -65,6 +65,11 @@ public final class Bestowal {
     public static final int XIMIC_ROLLS = 5;
     /** After a Ximic roll, the next only after this long, so one fight rarely takes two (the user, 27 Dec 2026): 1 minute. */
     public static final long XIMIC_WAIT = 20L * 60;
+    /**
+     * Dark enough for Noxen: light 3 or less where your eyes are (the user, 27 Dec 2026, after a fight in a dark oak forest
+     * at night fitted nothing; it was 0). Caves, unlit rooms and forests at night fit; an open field at night (4) does not.
+     */
+    public static final int DARK = 3;
     /** Legacies a player can have without Ximic (Telekinesis and Ximic do not count). */
     public static final int CAP = 5;
     /** A monster this close (or the one that hurt you) makes it a fight. */
@@ -337,9 +342,9 @@ public final class Bestowal {
         return sides.size() >= CORNERED_SIDES;
     }
 
-    /** Complete darkness: no light at all where your eyes are. */
+    /** In the dark: light {@link #DARK} (3) or less where your eyes are. */
     static boolean inDarkness(ServerPlayer player) {
-        return player.level().getMaxLocalRawBrightness(BlockPos.containing(player.getEyePosition())) == 0;
+        return player.level().getMaxLocalRawBrightness(BlockPos.containing(player.getEyePosition())) <= DARK;
     }
 
     /** Outside (open sky above you) in a thunderstorm (the weather as set, not as it looks yet). */

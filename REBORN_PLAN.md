@@ -1042,7 +1042,7 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
   | Accelix | a fight, while running (sprinting now or within the last second) |
   | Novis | a fight, trapped: in all 8 directions a wall or a monster within 3 blocks |
   | Teletras | a fight, cornered: monsters within 8 blocks on at least 3 of your 4 sides |
-  | Noxen | a fight, in complete darkness (light 0 where your eyes are) |
+  | Noxen | a fight, in the dark: light 3 or less where your eyes are (until 27 Dec 2026 light 0; see below) |
   | Sturma | a fight, outside (open sky above you) in a thunderstorm |
   | Regeneras | anything (1%) |
 
@@ -1063,6 +1063,11 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
   player (`ximicRolls`); a save from 26 Dec 2026 whose one roll was used has used 1 of the 5. A miss shows nothing
   (no stirring, no message) and is not counted as a miss for the shared chance; a plain close call (no danger) does
   not use a roll. Numbers: `Bestowal.XIMIC_CHANCE`, `XIMIC_ROLLS`, `XIMIC_WAIT`. Test: "bestowal".
+- **Noxen's darkness is light 3 or less** (the user, 27 Dec 2026, after being attacked in a dark oak forest at night
+  and nothing fitting: "maybe too strict"; "Make Noxen light 3 or less"). It was light 0 (complete darkness: only
+  deep caves and closed rooms). Now caves and mines away from torches, unlit rooms at night, under trees and dark
+  forests at night, and deep water at night fit; anywhere by day, an open field at night (the moon gives 4) and
+  near a torch do not. `Bestowal.DARK`. Test: "bestowal".
 - **The list shows the waits** (the user, 27 Dec 2026: "make the list command name the time you have to wait, the
   time left", "the legacy wait should be part of the list"): `/ll legacy list` names each legacy still waiting after
   a close call, with the seconds left, soonest first ("waits: regeneras 5 s, lumen 18 s"), or "no waits". A legacy
