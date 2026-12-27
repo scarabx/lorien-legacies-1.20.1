@@ -142,6 +142,14 @@ legs but not my arms".
     diamond ...) drops**, and the bar drops by a quarter. Pointed at stone, attack does nothing and costs nothing.
     Nothing needs your arm moved to a spot: just point.
 
+## Ximic's fading stirring (added 27 Dec 2026)
+
+49. With 5 legacies (`/ll legacy add @s ...`) and no Ximic, nearly die in any danger (2 hearts or less): if Ximic does
+    not come, its **infinity sign glows in front of your eyes** in shifting rainbow colours, with one heartbeat and
+    both controllers pulsing once, and "Something vast stirs... and sleeps again." under it. A minute later, another
+    near-death: the same, **fainter and quieter**. `/ll legacy list` shows "Ximic 2 of 5 rolls used". The fifth miss
+    **flickers** and says "The stirring fades. It will not come again." Nothing needs your arms: it just shows.
+
 ## Never tested anywhere yet
 
 - Vivecraft's **seated** mode.

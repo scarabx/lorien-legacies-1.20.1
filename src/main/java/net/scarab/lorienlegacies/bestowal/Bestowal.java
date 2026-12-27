@@ -131,6 +131,9 @@ public final class Bestowal {
                 data.setLastTry(Legacy.XIMIC, now);
                 if (dice.getAsDouble() < XIMIC_CHANCE) {
                     bestow(player, data, Legacy.XIMIC);
+                } else {
+                    // a miss: Ximic stirs, fainter each time, and the last says goodbye (the user, 27 Dec 2026)
+                    ServerPlayNetworking.send(player, new Packets.Stir(Legacy.XIMIC.id, data.ximicRolls()));
                 }
             }
             return;

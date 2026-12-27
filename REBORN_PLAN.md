@@ -1060,8 +1060,14 @@ one rule in `bestowal/Bestowal.java` or `bestowal/Watching.java`, easy to change
   chance made Ximic certain by the 5th try. Now: at the cap, every close call that fits a danger is a Ximic roll,
   1 in 50, unless a Ximic roll was made in the last minute (so one fight rarely takes two); after 5 rolls, hit or
   miss, there is never another. About 1 player in 10 gets it (9.6%), as 1 of the books' 9 Garde. Saved with the
-  player (`ximicRolls`); a save from 26 Dec 2026 whose one roll was used has used 1 of the 5. A miss shows nothing
-  (no stirring, no message) and is not counted as a miss for the shared chance; a plain close call (no danger) does
+  player (`ximicRolls`); a save from 26 Dec 2026 whose one roll was used has used 1 of the 5. **A miss stirs Ximic,
+  fainter each time** (the user, 27 Dec 2026, "Yes" to Claude's proposal, asked whether Ximic should have feedback
+  like the others): the opposite of the others' stirring, which grows because their chance grows; Ximic's chance
+  stays 2% and its rolls run out, so its infinity sign glows in shifting rainbow colours with one heartbeat, clear
+  and loud on the first miss, dimmer and quieter on each (1, 0.8, 0.6, 0.4, 0.2), with "Something vast stirs... and
+  sleeps again.", "It stirs again, fainter...", "Fainter still...", "Barely a flicker..."; the fifth flickers out
+  with a goodbye, "The stirring fades. It will not come again." (until 27 Dec 2026 a miss showed nothing). Test:
+  "ximicstir". A miss is not counted as a miss for the shared chance; a plain close call (no danger) does
   not use a roll. Numbers: `Bestowal.XIMIC_CHANCE`, `XIMIC_ROLLS`, `XIMIC_WAIT`. Test: "bestowal".
 - **Noxen's darkness is light 3 or less** (the user, 27 Dec 2026, after being attacked in a dark oak forest at night
   and nothing fitting: "maybe too strict"; "Make Noxen light 3 or less"). It was light 0 (complete darkness: only
