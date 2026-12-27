@@ -403,10 +403,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_27_12_12 - changes in 71e3c36..1010039
+26_12_27_12_17 - changes in 1010039..fedbf1d
 
-- The op command `/ll legacy list` now names each legacy's wait after a close call, with the seconds left, soonest first ("waits: regeneras 5 s, lumen 18 s"), or "no waits" (the user, 27 Dec 2026: "make the list command name the time you have to wait, the time left"). A legacy you already have is left out; at the cap the line shows Ximic's roll instead.
-- Tests: the new focused test "legacylist" (no waits; two waits with their seconds, soonest first; a finished wait and a legacy you have left out; the command runs; at the cap Ximic's roll): 0 failures.
+- Ximic: 5 rolls in a player's life at 2% (1 in 50) each, at most one a minute, instead of one 1% roll (the user, 27 Dec 2026, after a storm fight used the one roll: "this 1% feels too hard", "not too rare but very rare", "it shouldn't be guaranteed"; "1 minute" for the wait). At the cap every close call that fits a danger is a roll unless one was made in the last minute; after 5 rolls, hit or miss, never another. About 1 player in 10 gets Ximic (9.6%), as 1 of the books' 9 Garde. A save whose one roll was used has used 1 of the 5.
+- `/ll legacy list` at the cap: "Ximic 2 of 5 rolls used (2% each), next roll in 48 s", "the next close call in a danger rolls", or "no more".
+- Tests: "bestowal" (a miss uses one roll; no other within the minute, even the luckiest; the next a minute later; nothing after 5; a lucky roll gives Ximic; rolls saved and loaded; an older save has used none) and "legacylist" (the Ximic line): 0 failures each.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
