@@ -403,10 +403,11 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_27_12_20 - changes in fedbf1d..3cd150d
+26_12_27_12_24 - changes in 3cd150d..1fb55d7
 
-- Noxen's close call is now a fight at light 3 or less where your eyes are, instead of complete darkness (light 0) (the user, 27 Dec 2026, after being attacked in a dark oak forest at night and nothing fitting: "Make Noxen light 3 or less"). Caves and mines away from torches, unlit rooms at night, under trees and dark forests at night and deep water at night fit; anywhere by day, an open field at night (the moon gives 4) and near a torch do not.
-- Tests: "bestowal" with two new steps (a fight at light 3 is Noxen; at light 4 it is not): 0 failures.
+- Ximic's misses now stir it, fainter each time (the user, 27 Dec 2026, "Yes" to the proposal): the opposite of the other legacies' stirring, which grows because their chance grows. Ximic's chance stays 2% and its 5 rolls run out, so on each miss its infinity sign glows in shifting rainbow colours with one heartbeat (both VR controllers pulse once), clear and loud on the first and dimmer and quieter on each after, with "Something vast stirs... and sleeps again.", "It stirs again, fainter...", "Fainter still...", "Barely a flicker..."; the fifth flickers out with a goodbye: "The stirring fades. It will not come again." Until now a miss showed nothing.
+- VR_PLAYTEST step 49.
+- Tests: the new focused test "ximicstir" (five misses a minute apart, each stirring Ximic with its line; nothing rolls or stirs after the fifth): 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
