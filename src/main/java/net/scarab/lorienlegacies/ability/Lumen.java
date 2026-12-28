@@ -246,15 +246,11 @@ public final class Lumen {
 
     /**
      * Pyrokinesis's burning hand (piece 13): the hand burns while Pyrokinesis is chosen and legacies can be used;
-     * it costs nothing while it simply burns (a hit and a fireball pay). When the stamina is emptied it goes out
-     * and Pyrokinesis is put away (other abilities stay chosen and work again once stamina is back), once a ball
-     * already on the hand is thrown; so choosing it while exhausted puts it straight away again. Others hear of
-     * it every second while it burns, so whoever comes into view sees it.
+     * it costs nothing while it simply burns (a hit and a fireball pay). When the stamina is emptied it goes out but
+     * stays chosen (a ball already on the hand can still be thrown), and lights again when the bar is full (the user,
+     * 28 Dec 2026). Others hear of it every second while it burns, so whoever comes into view sees it.
      */
     private static void tickHand(ServerPlayer player, LegacyData data) {
-        if (data.isOn(Ability.LUMEN_PYROKINESIS) && data.exhausted() && !data.fireball.active()) {
-            data.setOn(Ability.LUMEN_PYROKINESIS, false);
-        }
         boolean lit = data.has(Legacy.LUMEN) && Legacies.active(player, Ability.LUMEN_PYROKINESIS);
         // its fire grows over the hand as a conjure's does, and grows again after a fireball had the hand
         data.burningHandAge = lit && !data.fireball.active() ? Math.min(data.burningHandAge + 1, FireballCast.HANDS_HOLD_TICKS) : 0;

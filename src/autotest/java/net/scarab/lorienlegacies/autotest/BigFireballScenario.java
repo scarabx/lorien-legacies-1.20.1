@@ -292,7 +292,7 @@ final class BigFireballScenario {
             overexertion(false);
             LegacyData data = Legacies.data(player);
             data.setExhausted(false);
-            data.setStamina(StaminaRules.RECOVER_AT);
+            data.setStamina(20.0F);
             data.lastDrainTick = player.tickCount; // no regaining before the conjure
             player.connection.teleport(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
         }));
@@ -334,8 +334,8 @@ final class BigFireballScenario {
                 net.scarab.lorienlegacies.stamina.StaminaSettings.load();
                 data.setExhausted(false);
                 data.setStamina(StaminaRules.MAX);
-                // exhausted, Pyrokinesis was put away once the ball had gone (piece 13): chosen again
-                check("exhausted, Pyrokinesis was put away after the throw", !data.isOn(Ability.LUMEN_PYROKINESIS));
+                // exhausted, Pyrokinesis stays chosen after the throw (piece 26, 28 Dec 2026; before, it was put away)
+                check("exhausted, Pyrokinesis stays chosen after the throw", data.isOn(Ability.LUMEN_PYROKINESIS));
                 data.setOn(Ability.LUMEN_PYROKINESIS, true);
             });
         });

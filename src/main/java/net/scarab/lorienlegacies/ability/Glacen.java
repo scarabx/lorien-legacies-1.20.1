@@ -226,13 +226,11 @@ public final class Glacen {
 
     /**
      * Cryokinesis's frost hand: on while Cryokinesis is chosen and legacies can be used; it costs nothing while it is
-     * simply on. When the stamina is emptied it goes and Cryokinesis is put away, once icicles already on the hand are
-     * launched. Others hear of it every second while it is on, so whoever comes into view sees it.
+     * simply on. When the stamina is emptied it goes but Cryokinesis stays chosen (icicles already on the hand can still
+     * be launched), and it comes back when the bar is full (the user, 28 Dec 2026). Others hear of it every second while
+     * it is on, so whoever comes into view sees it.
      */
     private static void tickHand(ServerPlayer player, LegacyData data) {
-        if (data.isOn(Ability.GLACEN_CRYOKINESIS) && data.exhausted() && !data.icicles.active()) {
-            data.setOn(Ability.GLACEN_CRYOKINESIS, false);
-        }
         boolean on = data.has(Legacy.GLACEN) && Legacies.active(player, Ability.GLACEN_CRYOKINESIS);
         if (on != data.frostHand) {
             data.frostHand = on;

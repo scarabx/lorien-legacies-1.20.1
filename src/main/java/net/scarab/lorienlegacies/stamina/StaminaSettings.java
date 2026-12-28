@@ -139,7 +139,7 @@ public record StaminaSettings(float lossMultiplier, float useMultiplier, float r
 
             # Overexertion: past an empty bar your abilities keep working and cost health instead,
             # one heart for every this much stamina, never taking you below the floor. At the floor
-            # every legacy stops (exhausted) until the bar is back to 20. false = they stop at an
+            # every legacy pauses (exhausted) until the bar is full again. false = they pause at an
             # empty bar. Overexertion never kills: the floor is at least half a heart.
             overexertion.enabled = true
             overexertion.stamina_per_heart = 10.0

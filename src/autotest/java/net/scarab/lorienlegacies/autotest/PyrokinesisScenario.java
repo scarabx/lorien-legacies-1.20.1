@@ -45,7 +45,7 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * the wrist and stays, costing nothing while it burns; a hit in reach (12) burns the mob to ash (an iron golem
  * melts) at once, the flames spreading from where the hand touched, with no vanilla fire, no blast and no
  * fireball; the Warden takes 18 damage; a click further off throws a fireball that carries on from the hand's
- * fire; Iceball chosen puts it away; emptied stamina puts it away once the ball on the hand is thrown; a save with
+ * fire; Iceball chosen puts it away; emptied stamina puts the hand out but keeps it chosen (the ball on the hand is still thrown), and it lights again at a full bar; a save with
  * Fireball chosen loads with Pyrokinesis chosen.
  * Screenshots go to run-autotest/screenshots/pyrokinesis_*.
  */
@@ -326,7 +326,7 @@ final class PyrokinesisScenario {
             server(mc, (level, player) -> check("put away, it is out on the server", !Legacies.data(player).burningHand));
         });
 
-        // --- the stamina emptied by a fireball: the hand goes out, the ball on it is still thrown, then Pyrokinesis is put away
+        // --- the stamina emptied by a fireball: the hand goes out, the ball on it is still thrown, Pyrokinesis stays chosen (28 Dec 2026)
         step("pyrokinesis: no overexertion", 0, mc -> overexertion(false));
         choose("pyrokinesis: choose it again", Ability.LUMEN_PYROKINESIS);
         waitUntil("pyrokinesis: lit again", 20, mc -> clientData(mc).burningHand);
@@ -344,21 +344,29 @@ final class PyrokinesisScenario {
         });
         click("pyrokinesis: throw it exhausted");
         waitUntil("pyrokinesis: thrown exhausted", 30, mc -> !mc.level.getEntitiesOfClass(LumenFireball.class, new AABB(mc.player.blockPosition()).inflate(60)).isEmpty());
-        waitUntil("pyrokinesis: put away after the throw", 40, mc -> !clientData(mc).isOn(Ability.LUMEN_PYROKINESIS));
+        step("pyrokinesis: after the throw", 10, mc -> {
+        });
         for (int i = 0; i < 4; i++) {
             int shot = i;
             step("pyrokinesis: after shot " + i, 1, mc -> screenshot(mc, String.format("pyrokinesis_14_out_%02d", shot)));
         }
         step("pyrokinesis: emptied", 0, mc -> server(mc, (level, player) -> {
             LegacyData data = Legacies.data(player);
-            check("the ball was thrown even so, then Pyrokinesis was put away", !data.isOn(Ability.LUMEN_PYROKINESIS) && !data.fireball.active());
+            check("the ball was thrown even so, and Pyrokinesis stays chosen", data.isOn(Ability.LUMEN_PYROKINESIS) && !data.fireball.active());
             check("and the hand is out", !data.burningHand);
+            data.setStamina(StaminaRules.MAX - 10.0F);
+            data.lastDrainTick = player.tickCount;
         }));
-        choose("pyrokinesis: choose it exhausted", Ability.LUMEN_PYROKINESIS);
-        step("pyrokinesis: chosen exhausted", 6, mc -> server(mc, (level, player) -> {
+        step("pyrokinesis: not yet full", 4, mc -> server(mc, (level, player) -> {
             LegacyData data = Legacies.data(player);
-            check("chosen while exhausted, it does not light", !data.burningHand);
-            check("and is put straight away again", !data.isOn(Ability.LUMEN_PYROKINESIS));
+            check("not yet full (" + fmt(data.stamina()) + "): still exhausted, the hand still out", data.exhausted() && !data.burningHand
+                    && data.isOn(Ability.LUMEN_PYROKINESIS));
+        }));
+        waitUntil("pyrokinesis: full again", 100, mc -> clientData(mc).burningHand);
+        step("pyrokinesis: lit at full", 0, mc -> server(mc, (level, player) -> {
+            LegacyData data = Legacies.data(player);
+            check("the bar full again: no longer exhausted, the hand burns again by itself (" + fmt(data.stamina()) + ")",
+                    !data.exhausted() && data.burningHand && data.stamina() >= StaminaRules.MAX);
         }));
 
         // --- a save from before: Fireball chosen loads as Pyrokinesis chosen, Flaming Hands is dropped

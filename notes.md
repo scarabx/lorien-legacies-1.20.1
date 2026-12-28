@@ -261,6 +261,11 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 
 ## Stamina settings and overexertion (piece 8) - `stamina/Stamina`, `stamina/StaminaSettings`
 
+- **`setHealth` still shakes the client's screen.** Every health drop the server sends goes through
+  `LocalPlayer.hurtTo`, which plays the hurt shake (hurtTime 10) and blinks the hearts unless the client's
+  `flashOnSetHealth` is false. Overexertion sends `Packets.Overexerted` before each payment, which turns that off for
+  the next health heard (`mixin/client/LocalPlayerAccessor`). The game itself turns it off once on joining, so a test
+  of a single payment right after a world opens passes by luck: test several payments in a row (28 Dec 2026).
 - Overexertion pays with `setHealth`, never `hurt()`: a hurt would give the player half a second of
   invulnerability per payment (flying while overexerting would make them immune to bullets), plus a flash,
   knockback and armour taking it. Regeneras uses `spendForHealing` (never overexerts): healing paid in

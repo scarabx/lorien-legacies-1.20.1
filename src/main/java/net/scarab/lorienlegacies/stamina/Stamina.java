@@ -1,14 +1,16 @@
 package net.scarab.lorienlegacies.stamina;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
+import net.scarab.lorienlegacies.network.Packets;
 
 /**
  * Stamina: drains only while a legacy works, comes back after a short rest. Past zero a legacy goes on
  * and costs health (overexertion) down to a floor; there, or at zero without overexertion, you are
- * exhausted (no legacies) until it is back to {@link StaminaRules#RECOVER_AT}. The numbers a pack maker
+ * exhausted (every ability paused, still chosen) until it is full again ({@link StaminaRules#RECOVER_AT}). The numbers a pack maker
  * may tune are in StaminaSettings. Server side; the client sees the result through StaminaPacket.
  */
 public final class Stamina {
@@ -80,19 +82,34 @@ public final class Stamina {
         float cost = owed / settings.staminaPerHeart() * 2.0F;
         float health = player.getHealth();
         if (health - cost > settings.floorHealth()) {
+            quietly(player);
             player.setHealth(health - cost);
             return true;
         }
         if (health > settings.floorHealth()) {
+            quietly(player);
             player.setHealth(settings.floorHealth());
         }
         return false;
+    }
+
+    /**
+     * The health this takes is no hit: the player's client is told first, so it lowers the hearts without the hurt
+     * shake and blinking (paid every tick while flying, that shook the screen without end; the user, 28 Dec 2026).
+     */
+    private static void quietly(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            ServerPlayNetworking.send(serverPlayer, new Packets.Overexerted());
+        }
     }
 
     /** Once a server tick, after the abilities have paid: regaining and recovering. */
     public static void tick(ServerPlayer player) {
         LegacyData data = Legacies.data(player);
         StaminaSettings settings = StaminaSettings.get();
+        if (data.exhausted() && data.stamina() >= StaminaRules.RECOVER_AT) {
+            data.setExhausted(false);
+        }
         if (data.stamina() >= StaminaRules.MAX || player.tickCount - data.lastDrainTick < settings.returnDelayTicks()) {
             return;
         }

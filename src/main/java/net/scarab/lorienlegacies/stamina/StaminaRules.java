@@ -22,8 +22,12 @@ public final class StaminaRules {
     public static final float HURT_HEALTH_SHARE = 0.3F;
     /** Hungry: at or below this food level (vanilla stops sprinting at 6). */
     public static final int HUNGRY_FOOD_LEVEL = 6;
-    /** At zero you are exhausted: legacies stop until stamina is back to this. */
-    public static final float RECOVER_AT = 20.0F;
+    /**
+     * At zero you are exhausted: every ability pauses, still chosen, until the bar is full again (the user, 28 Dec 2026:
+     * "make it turn on when stamina is full again", so a draining ability cannot come back and empty it at once).
+     * Before, legacies came back at 20.
+     */
+    public static final float RECOVER_AT = MAX;
 
     // ---------------------------------------------------------------- movement
     /** Avex flight, per tick: a base for holding yourself up, plus more the faster you fly. */

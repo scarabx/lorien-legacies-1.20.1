@@ -40,6 +40,8 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * bar and overexertion last). Screenshot: overexertion_hearts.
  */
 final class OverexertionScenario {
+    /** The most hurt shake the client showed while overexertion paid health (0: none). */
+    private static final int[] SHAKE = new int[1];
     private static final String T0 = "overexertion t0";
     private static final String S0 = "overexertion s0";
     /** The user's GVCR3 pack (piece 8): loss 0.75, use 0.5, return 7.5 a second after 1.5 s. */
@@ -293,6 +295,21 @@ final class OverexertionScenario {
             check("at the pack's loss 0.75, hovering drains a quarter less: " + fmt(used) + " in " + ticks + " ticks, "
                     + fmt(full * 0.75F) + " expected, " + fmt(full) + " as made", Math.abs(used - full * 0.75F) < 0.05F);
         }));
+        // --- flying on an empty bar pays health every tick: no hurt shake, no blinking hearts (the user, 28 Dec 2026:
+        // "You jitter and shake and get like stuck in it")
+        step("overexertion: flying on health", 0, mc -> server(mc, (level, player) -> {
+            Legacies.data(player).setStamina(0.0F);
+            player.setHealth(20.0F);
+            SHAKE[0] = 0;
+        }));
+        for (int i = 0; i < 30; i++) {
+            step("overexertion: flying on health " + i, 1, mc -> SHAKE[0] = Math.max(SHAKE[0], Math.max(mc.player.hurtTime, mc.player.invulnerableTime)));
+        }
+        step("overexertion: flown on health", 0, mc -> server(mc, (level, player) -> {
+            check("a second and a half of flight on an empty bar was paid in health (" + fmt(player.getHealth()) + ")",
+                    player.getHealth() < 20.0F && player.getHealth() > 6.0F);
+            check("and the screen never shook, the hearts never blinked (most hurt time " + SHAKE[0] + ")", SHAKE[0] == 0);
+        }));
         step("overexertion: Avex down", 0, mc -> server(mc, (level, player) -> {
             player.getAbilities().flying = false;
             player.onUpdateAbilities();
@@ -370,14 +387,14 @@ final class OverexertionScenario {
                     !level.getEntitiesOfClass(LumenFireball.class, player.getBoundingBox().inflate(40.0)).isEmpty());
             check("still exhausted, still 3 hearts (" + fmt(player.getHealth()) + ")", Legacies.data(player).exhausted() && player.getHealth() == 6.0F);
         }));
-        waitUntil("overexertion: back to 19.5", 320, mc -> Legacies.data(serverPlayer(mc)).stamina() >= 19.5F);
-        step("overexertion: at 19.5", 0, mc -> server(mc, (level, player) ->
-                check("exhausted until the bar is back to 20 (" + fmt(Legacies.data(player).stamina()) + ")",
-                        Legacies.data(player).exhausted() && Legacies.data(player).stamina() < 20.0F)));
-        waitUntil("overexertion: recovered", 40, mc -> !Legacies.data(serverPlayer(mc)).exhausted());
-        step("overexertion: recovered at 20", 0, mc -> server(mc, (level, player) ->
-                check("legacies back at 20 (" + fmt(Legacies.data(player).stamina()) + ")", Legacies.data(player).stamina() >= 20.0F
-                        && Legacies.data(player).stamina() < 21.0F && !Legacies.data(player).exhausted())));
+        waitUntil("overexertion: back to 99", 1200, mc -> Legacies.data(serverPlayer(mc)).stamina() >= 99.0F);
+        step("overexertion: at 99", 0, mc -> server(mc, (level, player) ->
+                check("exhausted until the bar is full again (" + fmt(Legacies.data(player).stamina()) + ")",
+                        Legacies.data(player).exhausted() && Legacies.data(player).stamina() < StaminaRules.MAX)));
+        waitUntil("overexertion: recovered", 60, mc -> !Legacies.data(serverPlayer(mc)).exhausted());
+        step("overexertion: recovered when full", 0, mc -> server(mc, (level, player) ->
+                check("legacies back when the bar is full (" + fmt(Legacies.data(player).stamina()) + ")",
+                        Legacies.data(player).stamina() >= StaminaRules.MAX && !Legacies.data(player).exhausted())));
 
         // --- under the floor: exhausted at once, no health paid
         reset("under the floor", 0.0F, 4.0F);

@@ -74,6 +74,23 @@ public final class Packets {
         }
     }
 
+    /**
+     * Server to client: overexertion is about to lower your health (a cost, not a hit), so the client sets the next
+     * health it hears without the hurt shake and blinking hearts (28 Dec 2026).
+     */
+    public record Overexerted() implements FabricPacket {
+        public static final PacketType<Overexerted> TYPE = PacketType.create(id("overexerted"), buf -> new Overexerted());
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+        }
+
+        @Override
+        public PacketType<?> getType() {
+            return TYPE;
+        }
+    }
+
     /** Client to server: the player chose an ability on the radial menu (by its id). */
     public record Choose(String ability) implements FabricPacket {
         public static final PacketType<Choose> TYPE = PacketType.create(id("choose"), buf -> new Choose(buf.readUtf(64)));

@@ -164,7 +164,7 @@ flight hook that "blocks the elytra" (it now uses Fabric's custom elytra event i
   While exhausted the bar dims and pulses. Not shown in creative, where legacies cost nothing.
 - *Regaining:* starts 1.5 s after the last drain, 5 a second (empty to full in 20 s), half as fast at 30%
   health or less or at 6 food or less. At 0 you are exhausted: every legacy stops (Avex flight turns into
-  a slow fall, as Slow Falling) until stamina is back to 20, except Night Vision and Water Breathing,
+  a slow fall, as Slow Falling) until the bar is full again (until 28 Dec 2026: back to 20; piece 26), except Night Vision and Water Breathing,
   which are free and keep working.
 - *Costs:* Avex 0.6/s hovering up to about 2.2/s at superman speed (hover about 2.8 min, superman about
   45 s); Accelix about 1/s at full sprint; Impenetrable Skin 0.8/s plus 0.5 per damage point it stops;
@@ -2238,6 +2238,36 @@ just drops. but make it heavy on stamina. This smelting shortcut."
   terracotta, obsidian, an iron block, bricks and four ores: none of the 16 ever caught, all stood, while planks,
   glass and wool beside them burned away and dirt charred. "blockash" (the hut's stone-brick wall now stands, the
   rest burns away) and "bigfireball" (its stone now stands) pass with their checks changed to match.
+
+### Piece 26 (the user, 28 Dec 2026): an empty bar pauses abilities, they come back when it is full
+
+The user: "make it so that reaching zero stamina doesnt turn off an ability just turns it off and back on again after
+regaining stamina but not in a way that it too quickly turns on and empties it before it can recharge eg duration
+abilities so i think make it turn on when stamina is full again".
+
+- **Nothing is turned off by an empty bar any more.** Before, emptying the bar put Pyrokinesis and Cryokinesis away
+  (unchosen): you had to choose them again. Now they stay chosen: the hand goes out (a ball or icicles already on it
+  can still be thrown) and burns or freezes again by itself when the bar is full.
+- **Exhausted until the bar is full** (`StaminaRules.RECOVER_AT` = 100; it was 20). Every ability still switched
+  on or chosen (Avex flight, Impenetrable Skin, Accelix, the hands ...) pauses and comes back together when the bar
+  is full, so a draining ability can no longer come back at 20 and empty the bar again at once. Night Vision and
+  Water Breathing stay free and keep working, as before.
+- **The cost of this** (Claude points it out, for playtesting): while exhausted nothing works, clicks included, and
+  from empty the bar takes 20 seconds to fill (40 at low health or hunger), where before you were back at 20 after
+  4 seconds. If that is too long, an option is: clicks (a fireball, a hit) come back at 20 as before, and only what
+  is switched on waits for a full bar.
+- The overexertion floor (3 hearts) works as before; past it you are exhausted until full.
+- **Overexertion no longer shakes the screen** (the user, 28 Dec 2026: "overexertion has a problem. You jitter and
+  shake and get like stuck in it. Like get trapped between getting damaged and healed"; they turned overexertion off
+  for their playtest). A plain bug: every health drop the server sends makes the client play the hurt shake and
+  blink the hearts, and overexertion pays health every tick while something drains (flight, Skin ...), so the screen
+  shook without end while healing put the hearts back up between. Now the server tells the client first that the
+  drop is overexertion (`Packets.Overexerted`), and the client lowers the hearts quietly, by the game's own switch
+  for that (`LocalPlayer.flashOnSetHealth`). Real hits shake as before.
+- Tests: "pyrokinesis" (the bar emptied by a fireball: the ball is still thrown, Pyrokinesis stays chosen, the hand
+  stays out at 90 and lights by itself when the bar is full), "overexertion" (exhausted at 99, back when full; a second and a half of flight on an empty bar
+  paid in health without the hurt shake or blinking hearts, which the old check missed),
+  "flight" (flight back after recovering) and "bigfireball" (its short bar is now its own 20).
 
 
 Things the old mod never had.

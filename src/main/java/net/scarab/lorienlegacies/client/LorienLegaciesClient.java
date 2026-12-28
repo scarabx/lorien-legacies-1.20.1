@@ -23,6 +23,7 @@ import net.scarab.lorienlegacies.client.radial.RadialMenu;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.data.Legacies;
 import net.scarab.lorienlegacies.data.LegacyData;
+import net.scarab.lorienlegacies.mixin.client.LocalPlayerAccessor;
 import net.scarab.lorienlegacies.network.Packets;
 import net.scarab.lorienlegacies.client.telekinesis.ClientTelekinesis;
 import net.scarab.lorienlegacies.client.telekinesis.Haze;
@@ -50,6 +51,9 @@ public class LorienLegaciesClient implements ClientModInitializer {
             data.setStamina(packet.stamina());
             data.setExhausted(packet.exhausted());
         });
+        // overexertion's health is a cost, not a hit: the next health heard is set without the hurt shake
+        ClientPlayNetworking.registerGlobalReceiver(Packets.Overexerted.TYPE, (packet, player, sender) ->
+                ((LocalPlayerAccessor) player).lorienlegacies$setFlashOnSetHealth(false));
 
         ClientTickEvents.START_CLIENT_TICK.register(RadialMenu::takeVrPresses);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
