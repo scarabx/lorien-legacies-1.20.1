@@ -409,11 +409,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_28_17_13 - changes in 1fb55d7..ff1ab9c
+26_12_28_17_45 - changes in ff1ab9c..4a5392e
 
-- An empty bar pauses abilities instead of turning them off, and they come back when the bar is full (piece 26; the user, 28 Dec 2026: "make it so that reaching zero stamina doesnt turn off an ability ... make it turn on when stamina is full again"). Pyrokinesis and Cryokinesis are no longer put away at an empty bar: the hand goes out (a ball or icicles already on it can still be thrown) and comes back by itself when the bar is full. Exhaustion now lasts until the bar is full (it was until 20), so a draining ability (flight, Skin, Accelix ...) can no longer come back at 20 and empty the bar again at once. While exhausted nothing works but Night Vision and Water Breathing, and from empty the bar takes 20 seconds to fill (40 at low health or hunger).
-- Overexertion no longer shakes the screen (the user: "You jitter and shake and get like stuck in it"): every health drop made the client play the hurt shake and blink the hearts, and overexertion pays health every tick while flying or with Skin. The server now tells the client first that the drop is overexertion, and the client lowers the hearts quietly. Real hits shake as before.
-- Tests: "overexertion" (exhausted at 99, back when full; a second and a half of flight on an empty bar paid in health with no hurt shake), "pyrokinesis" (stays chosen when the bar empties, the hand still out at 90, lit again by itself when full), "flight" and "bigfireball": 0 failures each.
+- Overexertion shakes the screen as normal damage does (the user, 28 Dec 2026: "the normal damage shake should be kept for overexertion", "just normal Minecraft damage shake ... during overexertion"): Minecraft's own hurt shake, as from burning, once every half second while overexertion takes health, each shake played out before the next. The payments in between lower the hearts quietly. Before today a new shake started on every tick's payment, so the camera never finished one (the jitter); the earlier fix today took the shake away entirely, which left no feedback.
+- Tests: "overexertion" (four seconds of flight on an empty bar paid in health: 7 shakes, each played out, never restarted mid-shake; a real hit still shakes): 0 failures.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
