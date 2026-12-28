@@ -263,8 +263,9 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 
 - **`setHealth` still shakes the client's screen.** Every health drop the server sends goes through
   `LocalPlayer.hurtTo`, which plays the hurt shake (hurtTime 10) and blinks the hearts unless the client's
-  `flashOnSetHealth` is false. Overexertion sends `Packets.Overexerted` before each payment, which turns that off for
-  the next health heard (`mixin/client/LocalPlayerAccessor`). The game itself turns it off once on joining, so a test
+  `flashOnSetHealth` is false. Overexertion lets one payment each half second shake (as damage that keeps coming)
+  and sends `Packets.Overexerted` before the others, which turns that off for the next health heard
+  (`mixin/client/LocalPlayerAccessor`); a shake on every tick's payment never finished (the jitter). The game itself turns it off once on joining, so a test
   of a single payment right after a world opens passes by luck: test several payments in a row (28 Dec 2026).
 - Overexertion pays with `setHealth`, never `hurt()`: a hurt would give the player half a second of
   invulnerability per payment (flying while overexerting would make them immune to bullets), plus a flash,

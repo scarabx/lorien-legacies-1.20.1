@@ -82,26 +82,38 @@ public final class Stamina {
         float cost = owed / settings.staminaPerHeart() * 2.0F;
         float health = player.getHealth();
         if (health - cost > settings.floorHealth()) {
-            quietly(player);
+            feel(player);
             player.setHealth(health - cost);
             return true;
         }
         if (health > settings.floorHealth()) {
-            quietly(player);
+            feel(player);
             player.setHealth(settings.floorHealth());
         }
         return false;
     }
 
     /**
-     * The health this takes is no hit: the player's client is told first, so it lowers the hearts without the hurt
-     * shake and blinking (paid every tick while flying, that shook the screen without end; the user, 28 Dec 2026).
+     * How a health payment feels (the user, 28 Dec 2026): Minecraft's normal damage shake, as from burning, once every
+     * half second while overexertion takes health ({@link #SHAKE_GAP}); the payments in between lower the hearts
+     * quietly. Paid every tick while flying, a shake started on every payment, so the camera never finished one ("You
+     * jitter and shake and get like stuck in it"); none at all left no feedback ("just normal Minecraft damage shake
+     * ... during overexertion"). The client is told before the health it is about to hear, and quiets only that one.
      */
-    private static void quietly(Player player) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            ServerPlayNetworking.send(serverPlayer, new Packets.Overexerted());
+    private static void feel(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
         }
+        LegacyData data = Legacies.data(player);
+        if (player.tickCount - data.lastOverexertShake >= SHAKE_GAP) {
+            data.lastOverexertShake = player.tickCount;
+            return;
+        }
+        ServerPlayNetworking.send(serverPlayer, new Packets.Overexerted());
     }
+
+    /** Overexertion shakes the screen at most this often (ticks): half a second, as damage that keeps coming. */
+    public static final int SHAKE_GAP = 10;
 
     /** Once a server tick, after the abilities have paid: regaining and recovering. */
     public static void tick(ServerPlayer player) {

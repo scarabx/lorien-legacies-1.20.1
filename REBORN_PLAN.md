@@ -2257,16 +2257,18 @@ abilities so i think make it turn on when stamina is full again".
   4 seconds. If that is too long, an option is: clicks (a fireball, a hit) come back at 20 as before, and only what
   is switched on waits for a full bar.
 - The overexertion floor (3 hearts) works as before; past it you are exhausted until full.
-- **Overexertion no longer shakes the screen** (the user, 28 Dec 2026: "overexertion has a problem. You jitter and
-  shake and get like stuck in it. Like get trapped between getting damaged and healed"; they turned overexertion off
-  for their playtest). A plain bug: every health drop the server sends makes the client play the hurt shake and
-  blink the hearts, and overexertion pays health every tick while something drains (flight, Skin ...), so the screen
-  shook without end while healing put the hearts back up between. Now the server tells the client first that the
-  drop is overexertion (`Packets.Overexerted`), and the client lowers the hearts quietly, by the game's own switch
-  for that (`LocalPlayer.flashOnSetHealth`). Real hits shake as before.
+- **Overexertion shakes as normal damage does, no longer jitters** (the user, 28 Dec 2026: "overexertion has a
+  problem. You jitter and shake and get like stuck in it. Like get trapped between getting damaged and healed"; they
+  had turned overexertion off long ago for it; then "the normal damage shake should be kept for overexertion", "just
+  normal Minecraft damage shake ... during overexertion"). A plain bug: every health drop the server sends makes the
+  client start Minecraft's hurt shake, and overexertion pays health every tick while something drains (flight,
+  Skin ...), so a new shake started every tick and the camera never finished one. Now it is Minecraft's own damage
+  shake, as from burning: once every half second while overexertion takes health, each one played out; the
+  payments in between lower the hearts quietly (the server tells the client first, `Packets.Overexerted`, and the
+  client uses the game's own switch for it, `LocalPlayer.flashOnSetHealth`). Real hits shake as before.
 - Tests: "pyrokinesis" (the bar emptied by a fireball: the ball is still thrown, Pyrokinesis stays chosen, the hand
-  stays out at 90 and lights by itself when the bar is full), "overexertion" (exhausted at 99, back when full; a second and a half of flight on an empty bar
-  paid in health without the hurt shake or blinking hearts, which the old check missed),
+  stays out at 90 and lights by itself when the bar is full), "overexertion" (exhausted at 99, back when full; four seconds of flight on an empty bar paid in
+  health shake 6 to 9 times, each played out before the next, never restarted every tick; a real hit still shakes),
   "flight" (flight back after recovering) and "bigfireball" (its short bar is now its own 20).
 
 

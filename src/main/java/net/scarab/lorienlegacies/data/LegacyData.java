@@ -61,6 +61,8 @@ public final class LegacyData {
     public float sentStamina = -1.0F;
     /** Player tick of the last drain (regaining waits after it). */
     public int lastDrainTick = -1000;
+    /** When overexertion last let the screen shake (not saved): at most once in {@code Stamina.SHAKE_GAP}, half a second. */
+    public int lastOverexertShake = -1000;
     /** What Telekinesis holds (piece 23), server side; null when nothing. */
     @Nullable
     public Telekinesis.Hold hold;

@@ -75,8 +75,8 @@ public final class Packets {
     }
 
     /**
-     * Server to client: overexertion is about to lower your health (a cost, not a hit), so the client sets the next
-     * health it hears without the hurt shake and blinking hearts (28 Dec 2026).
+     * Server to client: overexertion is about to lower your health within half a second of its last shake, so the
+     * client sets the next health it hears without starting the hurt shake again (28 Dec 2026).
      */
     public record Overexerted() implements FabricPacket {
         public static final PacketType<Overexerted> TYPE = PacketType.create(id("overexerted"), buf -> new Overexerted());

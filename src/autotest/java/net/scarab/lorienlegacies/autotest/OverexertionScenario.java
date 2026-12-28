@@ -40,8 +40,10 @@ import static net.scarab.lorienlegacies.autotest.LorienAutotest.*;
  * bar and overexertion last). Screenshot: overexertion_hearts.
  */
 final class OverexertionScenario {
-    /** The most hurt shake the client showed while overexertion paid health (0: none). */
+    /** The most hurt shake the client showed (0: none). */
     private static final int[] SHAKE = new int[1];
+    /** The client's hurt shake, tick by tick, while overexertion paid health. */
+    private static final java.util.List<Integer> SHAKES = new java.util.ArrayList<>();
     private static final String T0 = "overexertion t0";
     private static final String S0 = "overexertion s0";
     /** The user's GVCR3 pack (piece 8): loss 0.75, use 0.5, return 7.5 a second after 1.5 s. */
@@ -83,6 +85,11 @@ final class OverexertionScenario {
         }));
         waitUntil("overexertion: " + name + ": ready on the client", 60, mc -> Legacies.data(mc.player).isOn(Ability.LUMEN_PYROKINESIS)
                 && !clientCast(mc).active() && !Legacies.data(mc.player).exhausted());
+    }
+
+    /** The test sets the health lower itself: quiet, so only overexertion's own shakes are counted. */
+    private static void quiet(ServerPlayer player) {
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new net.scarab.lorienlegacies.network.Packets.Overexerted());
     }
 
     /** The server's player, read from the client thread (for a waitUntil). */
@@ -297,19 +304,48 @@ final class OverexertionScenario {
         }));
         // --- flying on an empty bar pays health every tick: no hurt shake, no blinking hearts (the user, 28 Dec 2026:
         // "You jitter and shake and get like stuck in it")
+        // the normal damage shake while overexertion takes health, as from burning: once every half second, each one
+        // played out (the user, 28 Dec 2026), never restarted every tick ("You jitter and shake and get like stuck in it")
         step("overexertion: flying on health", 0, mc -> server(mc, (level, player) -> {
+            quiet(player);                                   // the test's own drop: no shake
             Legacies.data(player).setStamina(0.0F);
-            player.setHealth(20.0F);
-            SHAKE[0] = 0;
+            player.setHealth(19.5F);
+            SHAKES.clear();
         }));
-        for (int i = 0; i < 30; i++) {
-            step("overexertion: flying on health " + i, 1, mc -> SHAKE[0] = Math.max(SHAKE[0], Math.max(mc.player.hurtTime, mc.player.invulnerableTime)));
+        for (int i = 0; i < 40; i++) {
+            step("overexertion: flying on health " + i, 1, mc -> SHAKES.add(mc.player.hurtTime));
         }
         step("overexertion: flown on health", 0, mc -> server(mc, (level, player) -> {
-            check("a second and a half of flight on an empty bar was paid in health (" + fmt(player.getHealth()) + ")",
-                    player.getHealth() < 20.0F && player.getHealth() > 6.0F);
-            check("and the screen never shook, the hearts never blinked (most hurt time " + SHAKE[0] + ")", SHAKE[0] == 0);
+            int starts = 0;
+            int highest = 0;
+            boolean playedOut = true;
+            for (int k = 0; k < SHAKES.size(); k++) {
+                int now = SHAKES.get(k);
+                if (now > highest) {
+                    highest = now;
+                }
+                if (k > 0 && now > SHAKES.get(k - 1)) {
+                    starts++;
+                    playedOut &= SHAKES.get(k - 1) == 0;     // the one before had ended: never restarted mid-shake
+                }
+            }
+            check("four seconds of flight on an empty bar paid in health (" + fmt(player.getHealth()) + ")", player.getHealth() < 19.5F);
+            check("the normal damage shake while it takes health (" + highest + ")", highest > 0);
+            // a sample every other tick (each step skips one): 40 samples are 4 seconds
+            check("once each half second, each played out, not every tick: " + starts + " shakes in 4 seconds " + SHAKES,
+                    starts >= 6 && starts <= 9 && playedOut);
         }));
+        // a real hit still shakes the screen as always (the user, 28 Dec 2026: "keep normal damage shake")
+        step("overexertion: a real hit", 0, mc -> server(mc, (level, player) -> {
+            Legacies.data(player).setStamina(StaminaRules.MAX);
+            player.invulnerableTime = 0;
+            player.hurt(level.damageSources().generic(), 1.0F);
+            SHAKE[0] = 0;
+        }));
+        for (int i = 0; i < 6; i++) {
+            step("overexertion: a real hit " + i, 1, mc -> SHAKE[0] = Math.max(SHAKE[0], mc.player.hurtTime));
+        }
+        step("overexertion: the hit shook", 0, mc -> check("a real hit still shakes the screen (most hurt time " + SHAKE[0] + ")", SHAKE[0] > 0));
         step("overexertion: Avex down", 0, mc -> server(mc, (level, player) -> {
             player.getAbilities().flying = false;
             player.onUpdateAbilities();
