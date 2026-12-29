@@ -32,6 +32,7 @@
     "client.LightTextureMixin",
     "client.LivingEntityRendererMixin",
     "client.LocalPlayerAccessor",
+    "client.LocalPlayerMixin",
     "client.MinecraftMixin",
     "client.MouseHandlerMixin",
     "client.PlayerRendererMixin",

@@ -149,6 +149,19 @@ next backup where its commit range starts. Never delete it as a progress-log vio
 - **A waiting or burning block is "gone" only when it is another block, never when its state changed.**
   Fences, panes, walls, stairs, grass (`snowy`), redstone and double chests change state as their
   neighbours burn away or the snow above melts; comparing states left them standing forever.
+- **Players burn to ash (piece 27): vanilla's player death differs from a mob's in several places.**
+  `LocalPlayer.tickDeath` overrides LivingEntity's (it takes the body away at 20 itself), so the own client's
+  hold-until-burst is `mixin/client/LocalPlayerMixin`, not LivingEntityMixin. Player hurt and death cries ignore
+  `setSilent` (`Player.playSound` plays regardless), so `PlayerMixin` returns no hurt/death sound while burning.
+  The Incinerate packet goes to the player themself too: `PlayerLookup.tracking` leaves out the entity's own player.
+  The hurt shake and death roll are `GameRenderer.bobHurt` (cancelled while your camera entity burns).
+  **A player's items drop at the death, not held to the burst** as mobs' are: holding them on a body that a respawn,
+  logout or save can take away early risks losing or duplicating them; keepInventory applies as on any death.
+  A respawn makes a new ServerPlayer/LocalPlayer with the **same entity id**: `FireFx.BODIES` is keyed by id, so every
+  lookup checks `Incineration.kind` first (the respawned player is NONE). When the dead body is taken away (now at
+  26, vanilla 20) the server untracks every entity for that player, so mobs vanish behind the death screen: vanilla.
+  **lumen_fire's message needs a name** (`%2$s`): with no thrower and no kill credit it printed raw "%1$s ... %2$s",
+  so a burning block with no thrower uses `lumen_burning` ("burned to ash").
 
 ## Glacen's Cryokinesis (piece 22) - `ability/Glacen`, `ability/Freezing`, `client/ice`
 

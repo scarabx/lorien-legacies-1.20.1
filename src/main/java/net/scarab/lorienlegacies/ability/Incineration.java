@@ -32,20 +32,29 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * What Lumen's fireball does where it bursts (piece 5): flames engulf every mob close by and it dies on the
- * spot, all but the Warden, the Wither and the Ender Dragon. A burning hand's hit does the same to what it hits
+ * What Lumen's fireball does where it bursts (piece 5): flames engulf every mob and player close by and it dies on
+ * the spot, all but the Warden, the Wither and the Ender Dragon. A burning hand's hit does the same to what it hits
  * (Pyrokinesis, piece 13), the flames spreading from where it touched. Fire-resistant mobs burn too: the damage is the
- * mod's own kind, not fire, so vanilla's fire immunity never applies (the user, 4 Dec 2026).
+ * mod's own kind, not fire, so vanilla's fire immunity never applies (the user, 4 Dec 2026). Players burn to ash as
+ * mobs do (the user, 29 Dec 2026: "I want players to turn to ash"); creative players and spectators are left alone.
  * <p>
  * A burned mob keeps its shape: it chars black and turns to ash, then bursts into an ash cloud; an iron
  * golem melts from the top down into a puddle instead. The body is a dead mob standing still for that
  * long ({@link #tickDeath}); the client draws it (client.fire). Its loot comes out when it is gone, cooked
- * as fire would cook it, and as the old fireball (which set mobs alight) left it.
+ * as fire would cook it, and as the old fireball (which set mobs alight) left it. A player's body is the dead
+ * player, standing as it burns while the death screen is up; what they carried drops at their death, as on any
+ * death (keepInventory keeps it), and the body goes when its ash bursts, or at once if they respawn before.
  */
 public final class Incineration {
     /** The fireball's damage: {@code data/lorienlegacies/damage_type/lumen_fire.json}. */
     public static final ResourceKey<DamageType> LUMEN_FIRE = ResourceKey.create(Registries.DAMAGE_TYPE,
             new ResourceLocation(LorienLegacies.MOD_ID, "lumen_fire"));
+    /**
+     * A burning block's, when who set it burning is not about: the same, with a death message that names no one
+     * ({@code lumen_burning.json}); lumen_fire's message needs someone to have done it.
+     */
+    public static final ResourceKey<DamageType> LUMEN_BURNING = ResourceKey.create(Registries.DAMAGE_TYPE,
+            new ResourceLocation(LorienLegacies.MOD_ID, "lumen_burning"));
 
     public static final byte NONE = 0;
     public static final byte ASH = 1;
@@ -60,10 +69,8 @@ public final class Incineration {
 
     /** Mobs whose body is this close to the burst burn with it (times the ball's size: piece 6). */
     public static final double RADIUS = 2.0;
-    /** Damage to what it cannot kill outright (the three bosses, players, armour stands): the old fireball's. */
+    /** Damage to what it cannot kill outright (the three bosses, armour stands): the old fireball's. */
     public static final float DAMAGE = 18.0F;
-    /** Players hit are set alight, as the old fireball did. */
-    private static final int PLAYER_FIRE_SECONDS = 5;
 
     // The body's timeline, in ticks of its deathTime (counted on both sides).
     /** Ash: flames wrap the body. */
@@ -104,6 +111,17 @@ public final class Incineration {
     /** The death tick at which the body is gone: the ash bursts, or the golem has melted away. */
     public static int endTick(byte kind) {
         return kind == MOLTEN ? MELT_END : BURST_TICK;
+    }
+
+    /** The death tick at which the body is taken away (on the server, and your own on your client: LocalPlayerMixin). */
+    public static int removeTick(byte kind) {
+        return endTick(kind) + REMOVE_DELAY;
+    }
+
+    /** Burns to ash where a burst or a burning touch reaches it: every mob but the Warden, the Wither and the Ender Dragon, and players. */
+    public static boolean burnsToAsh(Entity entity) {
+        return entity instanceof Player
+                || entity instanceof Mob mob && !(mob instanceof Warden || mob instanceof WitherBoss || mob instanceof EnderDragon);
     }
 
     public static DamageSource source(ServerLevel level, Entity fireball, @Nullable Entity owner) {
@@ -156,8 +174,8 @@ public final class Incineration {
      */
     public static void burnTouching(ServerLevel level, Entity entity, @Nullable UUID owner, Vec3 at) {
         Entity thrower = owner == null ? null : level.getEntity(owner);
-        DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(LUMEN_FIRE),
-                thrower);
+        DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(thrower == null ? LUMEN_BURNING : LUMEN_FIRE), thrower);
         strike(level, entity, source, at.subtract(entity.position()));
     }
 
@@ -177,34 +195,39 @@ public final class Incineration {
 
     /** {@code from}: where a burning hand touched it (from its position), or null for a fireball's burst. */
     private static void strike(ServerLevel level, Entity entity, DamageSource source, @Nullable Vec3 from) {
-        if (entity instanceof Mob mob && !(mob instanceof Warden || mob instanceof WitherBoss || mob instanceof EnderDragon)) {
-            incinerate(level, mob, source, from);
-            return;
+        if (entity instanceof Player player && (player.isSpectator() || player.getAbilities().invulnerable)) {
+            return;                                            // creative and spectators: nothing happens to them
         }
-        if (entity instanceof Player player) {
-            player.setSecondsOnFire(PLAYER_FIRE_SECONDS);
+        if (burnsToAsh(entity)) {
+            incinerate(level, (LivingEntity) entity, source, from);
+            return;
         }
         entity.hurt(source, DAMAGE);
     }
 
-    /** Kills a mob on the spot and marks its body to burn to ash (or melt, an iron golem). */
-    private static void incinerate(ServerLevel level, Mob mob, DamageSource source, @Nullable Vec3 from) {
-        byte kind = mob instanceof IronGolem ? MOLTEN : ASH;
-        Target target = (Target) mob;
+    /**
+     * Kills a mob or player on the spot and marks its body to burn to ash (or melt, an iron golem). A player dies as
+     * from anything else (the death screen, the death message, what they carry dropping or kept), only their body
+     * burns instead of falling over.
+     */
+    private static void incinerate(ServerLevel level, LivingEntity body, DamageSource source, @Nullable Vec3 from) {
+        byte kind = body instanceof IronGolem ? MOLTEN : ASH;
+        Target target = (Target) body;
         target.lorienlegacies$setIncineration(kind);
         // the clients hear of it before the death itself, so they never draw it falling over or flashing red
-        sendKind(mob, kind, from);
-        boolean wasSilent = mob.isSilent();
-        mob.setSilent(true);                                   // no hurt or death cry: it burns
-        mob.hurt(source, Float.MAX_VALUE);
-        if (mob.isDeadOrDying()) {
-            mob.setDeltaMovement(0.0, Math.min(0.0, mob.getDeltaMovement().y), 0.0);   // no knockback: it stands
-            sound(level, mob.position().add(0.0, mob.getBbHeight() / 2.0, 0.0),
+        sendKind(body, kind, from);
+        boolean wasSilent = body.isSilent();
+        body.setSilent(true);                                  // no hurt or death cry: it burns (a player's: PlayerMixin)
+        body.hurt(source, Float.MAX_VALUE);
+        if (body.isDeadOrDying()) {
+            // no knockback: it stands (a player's own client is sent this motion at the end of the tick)
+            body.setDeltaMovement(0.0, Math.min(0.0, body.getDeltaMovement().y), 0.0);
+            sound(level, body.position().add(0.0, body.getBbHeight() / 2.0, 0.0),
                     kind == MOLTEN ? ModContent.LUMEN_MELT : ModContent.LUMEN_BURN, 1.6F);
-        } else {                                               // it survived (a totem, another mod): undo
+        } else {                                               // it survived (a totem, another mod, Impenetrable Skin): undo
             target.lorienlegacies$setIncineration(NONE);
-            mob.setSilent(wasSilent);
-            sendKind(mob, NONE, null);
+            body.setSilent(wasSilent);
+            sendKind(body, NONE, null);
         }
     }
 
@@ -225,7 +248,7 @@ public final class Incineration {
                 sound(level, body.position().add(0.0, body.getBbHeight() / 2.0, 0.0),
                         kind == MOLTEN ? ModContent.LUMEN_COOL : ModContent.LUMEN_CRUMBLE, 1.4F);
             }
-            if (body.deathTime >= end + REMOVE_DELAY && !body.isRemoved()) {
+            if (body.deathTime >= removeTick(kind) && !body.isRemoved()) {
                 body.remove(Entity.RemovalReason.KILLED);
             }
         }
@@ -255,11 +278,15 @@ public final class Incineration {
         }
     }
 
-    private static void sendKind(Mob mob, byte kind, @Nullable Vec3 from) {
-        Packets.Incinerate packet = from == null ? new Packets.Incinerate(mob.getId(), kind, false, 0.0F, 0.0F, 0.0F)
-                : new Packets.Incinerate(mob.getId(), kind, true, (float) from.x, (float) from.y, (float) from.z);
-        for (ServerPlayer player : PlayerLookup.tracking(mob)) {
+    /** To everyone who sees {@code body}, and to it if it is a player (its own client draws its body and death too). */
+    private static void sendKind(LivingEntity body, byte kind, @Nullable Vec3 from) {
+        Packets.Incinerate packet = from == null ? new Packets.Incinerate(body.getId(), kind, false, 0.0F, 0.0F, 0.0F)
+                : new Packets.Incinerate(body.getId(), kind, true, (float) from.x, (float) from.y, (float) from.z);
+        for (ServerPlayer player : PlayerLookup.tracking(body)) {
             ServerPlayNetworking.send(player, packet);
+        }
+        if (body instanceof ServerPlayer self) {
+            ServerPlayNetworking.send(self, packet);
         }
     }
 }

@@ -4,7 +4,7 @@ What to try in the headset the next time you play in VR. Your last real-headset 
 (pieces 10 and 11, the menu). Everything built after that has only been tested by the automated tests, which run
 Vivecraft's test driver with no headset.
 
-**Up to date with:** piece 21, Human Fireball's skin of fire (25 Dec 2026). Every piece that changes something in VR adds its
+**Up to date with:** piece 27, players burn to ash (29 Dec 2026). Every piece that changes something in VR adds its
 checks here (see "How the work goes" in `REBORN_PLAN.md`).
 
 When you're done, tell Claude the numbers that were wrong and what you saw, for example "7: the flames stay on my
@@ -149,6 +149,14 @@ legs but not my arms".
     both controllers pulsing once, and "Something vast stirs... and sleeps again." under it. A minute later, another
     near-death: the same, **fainter and quieter**. `/ll legacy list` shows "Ximic 2 of 5 rolls used". The fifth miss
     **flickers** and says "The stirring fades. It will not come again." Nothing needs your arms: it just shows.
+
+## Players burn to ash (added 29 Dec 2026)
+
+50. In survival, take Lumen off (`/ll legacy remove @s lumen`) and walk onto burning ground (a fireball's burst on
+    grass, set before taking Lumen off): you **die at once**, the death screen comes up, and the **view stays still**
+    (no shake, no roll to the side). With your own body showing, look down: it is **wrapped in flames, chars black and
+    bursts into ash** about a second later. Respawn with the death screen's buttons (laser pointer and trigger): you
+    come back as an ordinary player, nothing burning. Nothing needs your arms.
 
 ## Never tested anywhere yet
 

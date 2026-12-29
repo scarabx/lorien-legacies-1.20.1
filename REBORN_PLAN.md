@@ -580,7 +580,7 @@ and vanilla's fire immunity never applies to it.
 - "Near it": the ball bursts when it passes within 1 block of a mob's body. Every mob whose body is within
   2 blocks of the burst burns (so a hit on one of a group can take its neighbours).
 - The Warden, the Wither and the Ender Dragon take the old fireball's 18 damage. Players hit are treated
-  as before (18 damage, set alight for 5 seconds); armour stands take the 18 and break.
+  as before (18 damage, set alight for 5 seconds; since piece 27 players burn to ash); armour stands take the 18 and break.
 - Ash: flames wrap the body for 0.8 s; it chars black in spreading patches over 0.5 s, a glowing edge
   running ahead of the black; cracked ash smoulders with the last heat in its cracks; at 1.2 s it bursts
   into a cloud of ash and flakes that sinks and settles on the ground. What it wears and holds chars with
@@ -1189,7 +1189,7 @@ they act normally".
 - **A hit while it is lit** (any melee hit, as before) does what a fireball's burst does to what it strikes
   (Incineration). A mob dies at once and burns to ash, or an iron golem melts, and its loot comes out cooked.
   The Warden, the Wither and the Ender Dragon take 18 damage. A player takes 18 damage and is set alight for
-  5 s, as the fireball does. No mob gets vanilla fire. There is no blast, no burst sound and no scorched ground:
+  5 s, as the fireball does (since piece 27 a player burns to ash). No mob gets vanilla fire. There is no blast, no burst sound and no scorched ground:
   nothing is thrown. The flames start where the hand touched the mob (where the crosshair met its box) and spread
   from there over its whole body in 7 ticks (`Incineration.SPREAD_TICKS`, about a third of a second). The charring
   follows them, spreading from the same place. A fireball's burst still engulfs a mob all at once.
@@ -1391,7 +1391,7 @@ in `ability/Scorch.java` or `ability/BlockFire.java`, easy to change after playt
   crackling roar of the burning (one sound following the fire, louder the more burns), and a dry crumble as a
   block falls to ash.
 - **Anything touching it:** a mob touching a burning block burns to ash, as a burning hit burns it (the Warden,
-  the Wither and the Ender Dragon take 18, as from a fireball); a player is set alight and takes 18; a Lumen
+  the Wither and the Ender Dragon take 18, as from a fireball); a player is set alight and takes 18 (since piece 27: burns to ash); a Lumen
   holder is not hurt (their legacy guards them from fire); a dropped item, minecart, boat, painting, item frame
   or armour stand burns to ash and is gone.
 - **Ash** (the block): grey, layered like snow, broken at once by hand or with a shovel, drops nothing; in the
@@ -1423,7 +1423,7 @@ in `ability/Scorch.java` or `ability/BlockFire.java`, easy to change after playt
 first, burns 2 to 4 seconds in the mod's own flames, cracks, and turns; walls, roofs, floors, wool, stairs, slabs,
 glass, bricks, cobblestone, metal, chests and all burn away to ash (they were left as they were); logs and planks
 burn away too (they became Charred Logs and Planks); snow and ice melt; the ground chars as before, now after its
-burning; anything touching a burning block burns (a player not holding Lumen takes 18); ash settles as the new Ash
+burning; anything touching a burning block burns (a player not holding Lumen took 18; since piece 27 they burn to ash); ash settles as the new Ash
 block; three new sounds (catching, the fire's roar, crumbling); the blast's one smoulder is now each charred
 block's own.
 
@@ -1957,7 +1957,7 @@ realistic, visually impressive, visual sounds, assets, etc."
   ice a second after the hit).
 - **The Warden, the Wither and the Ender Dragon** are not encased (as fire does not burn them to ash): the hit does
   18 damage with a burst of frost. **Players** are encased and held as mobs are, 1 damage a second; breaking the ice
-  on a player does 18 damage and frees them (it never kills outright, as fire never burns a player to ash).
+  on a player does 18 damage and frees them (it never kills outright; when this was written fire never burned a player to ash, which piece 27 changed: frost is unchanged).
 - **A left click further off:** an icicle forms in the cloud, hovering above the hand, growing from a sliver to its
   full length (8 ticks, as a fireball's conjure), 6 stamina (Iceball's price). **Waiting, it does not grow bigger:
   more icicles form beside it, spreading out into a fan, up to 3:** the second 1.25 seconds after the first hovers,
@@ -2270,6 +2270,53 @@ abilities so i think make it turn on when stamina is full again".
   stays out at 90 and lights by itself when the bar is full), "overexertion" (exhausted at 99, back when full; four seconds of flight on an empty bar paid in
   health shake 6 to 9 times, each played out before the next, never restarted every tick; a real hit still shakes),
   "flight" (flight back after recovering) and "bigfireball" (its short bar is now its own 20).
+
+### Piece 27 (the user, 29 Dec 2026): players burn to ash
+
+The user, seeing that Lumen's fire only damages players and sets them alight: "something I want to change in Lorien
+Legacies. I want players to turn to ash."
+
+- **A player Lumen's fire reaches dies on the spot and burns to ash, as a mob does:** a fireball's burst, a burning
+  hand's touch (Pyrokinesis), and a block a fireball set burning (piece 14's accepted suggestion already said "a mob,
+  player or dropped item touching a burning block burns to ash as a burning hit does"; a Lumen holder is still not
+  hurt by burning blocks). Flames wrap the body, it chars black in its pose and bursts into an ash cloud, drawn by the
+  same body rendering as a mob's: no falling over, no red flash, no hurt or death cry, no knockback. Before, a player
+  took 18 damage and was set alight for 5 seconds.
+- **The Warden, the Wither and the Ender Dragon are unchanged** (18 damage, not ash), and so are armour stands (18,
+  they break).
+- **Creative players and spectators are left alone** (no damage, no fire, no ash; before, a creative player was set
+  alight).
+- **A player dies as from anything else:** the death screen, the death message ("X was incinerated by Y"), the kill
+  credit and statistics, a Totem of Undying saving them (then nothing burns), PvP being off on a server sparing them.
+  What they carry and their experience drop **at the moment they die**, as on any death, and keepInventory keeps it
+  (a mob's loot waits for the ash to burst; a player's cannot: held back, it would be lost or doubled when the player
+  respawns, logs off or the server saves before the burst).
+- **Their body stands and burns while the death screen is up**, and goes when its ash bursts (1.2 s, on every client
+  and their own: the game's own death takes the body away at 1 s). Respawning before that (the button comes at 1 s)
+  takes it away at once, its ash cloud bursting there; the respawned player is an ordinary player.
+- **The view stays as it was while you burn:** no hurt shake and no roll of falling over (Claude's choice, to match
+  "it stands exactly as it was"; the shake at the hit is easy to give back). The death screen's red tint is the
+  game's own. With your first-person body on (piece 21) you see your own body char when you look down.
+- **Death message with no one to name** (a plain bug found while building this): a burning block whose thrower is not
+  about (logged off, another dimension) killed with the raw text "%1$s was incinerated by %2$s"; it now says "X burned
+  to ash" (the damage type `lumen_burning`, the same in every other way).
+- **To check in playtesting:** a Lumen holder is not immune to another player's fireball or burning hand (they took 18
+  before; now they burn to ash), only to burning blocks. What a player drops onto ground that is still burning (grass,
+  wood) burns to ash with it, as any dropped item touching Lumen's fire does; on stone it stays. A fireball bursts
+  *near* a mob (within 1 block) but only on *touching* a player, as before: a near miss flies past a player, though
+  the burst still burns every player within its reach.
+- Code: `Incineration.strike` / `burnsToAsh` / `incinerate` (now for any living body), the packet also to the burning
+  player themselves; `PlayerMixin` (no cries), `client/LocalPlayerMixin` (your own body's timeline), `client/
+  GameRendererMixin` (the still view), `damage_type/lumen_burning.json`.
+- Tests: "playerash" (new; see the scenario's own list): passed with 0 failures on 29 Dec 2026 (fireball, touch with
+  keepInventory, burning block with an early respawn, totem, creative and spectator).
+- **To do next (the user, 29 Dec 2026, not built yet): "Your own Lumen powers shouldn't be able to kill yourself."**
+  Your own fireball's burst, your own burning hand's touch and the blocks your own fireball set burning never burn
+  you to ash (nor hurt you). Another player's Lumen fire still does. To settle while building: whether a burning block
+  remembers who set it (it has a thrower, `BlockFire`), so your own spread fire is told apart from someone else's;
+  that a Lumen holder is already spared by burning blocks (piece 14), so this matters most for your own fireball and
+  touch, and for a player who took Lumen off after setting the fire. Then a focused test (the "playerash" scenario's
+  fireball and touch rounds now strike the player with their own power and will change).
 
 
 Things the old mod never had.

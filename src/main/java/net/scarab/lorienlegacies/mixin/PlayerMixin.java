@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.scarab.lorienlegacies.ability.Abilities;
+import net.scarab.lorienlegacies.ability.Incineration;
 import net.scarab.lorienlegacies.ability.Pondus;
 import net.scarab.lorienlegacies.ability.Telekinesis;
 import net.scarab.lorienlegacies.bestowal.Bestowal;
@@ -112,6 +114,17 @@ public abstract class PlayerMixin extends LivingEntity implements LegacyHolder {
     private void lorienlegacies$avex(float distance, float multiplier, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
         if (Legacies.has(lorienlegacies$self(), Legacy.AVEX)) {
             cir.setReturnValue(false);
+        }
+    }
+
+    /**
+     * A player burning to ash makes no hurt or death cry, as a burning mob makes none (Incineration). Setting a player
+     * silent is not enough: a player's own sounds (Player and LocalPlayer playSound) never ask whether it is silent.
+     */
+    @Inject(method = {"getHurtSound", "getDeathSound"}, at = @At("HEAD"), cancellable = true)
+    private void lorienlegacies$burnsSilently(CallbackInfoReturnable<SoundEvent> cir) {
+        if (Incineration.kind(this) != Incineration.NONE) {
+            cir.setReturnValue(null);
         }
     }
 

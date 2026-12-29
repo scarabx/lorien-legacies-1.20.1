@@ -88,6 +88,8 @@
   "death.attack.lorienlegacies.lumen_fire": "%1$s was incinerated by %2$s",
   "death.attack.lorienlegacies.lumen_fire.item": "%1$s was incinerated by %2$s using %3$s",
   "death.attack.lorienlegacies.lumen_fire.player": "%1$s was incinerated while fighting %2$s",
+  "death.attack.lorienlegacies.lumen_burning": "%1$s burned to ash",
+  "death.attack.lorienlegacies.lumen_burning.player": "%1$s burned to ash while fighting %2$s",
   "death.attack.lorienlegacies.glacen_ice": "%1$s was killed by %2$s's ice",
   "death.attack.lorienlegacies.glacen_ice.item": "%1$s was killed by %2$s's ice using %3$s",
   "death.attack.lorienlegacies.glacen_ice.player": "%1$s was killed by ice while fighting %2$s",
