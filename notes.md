@@ -422,10 +422,14 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_28_17_45 - changes in ff1ab9c..4a5392e
+26_12_29_19_50 - changes in 4a5392e..a1c6aa8
 
-- Overexertion shakes the screen as normal damage does (the user, 28 Dec 2026: "the normal damage shake should be kept for overexertion", "just normal Minecraft damage shake ... during overexertion"): Minecraft's own hurt shake, as from burning, once every half second while overexertion takes health, each shake played out before the next. The payments in between lower the hearts quietly. Before today a new shake started on every tick's payment, so the camera never finished one (the jitter); the earlier fix today took the shake away entirely, which left no feedback.
-- Tests: "overexertion" (four seconds of flight on an empty bar paid in health: 7 shakes, each played out, never restarted mid-shake; a real hit still shakes): 0 failures.
+- Players burn to ash as mobs do (piece 27): a Lumen fireball's burst, a burning hand's touch or a burning block kills a survival or adventure player on the spot; their body is wrapped in flames, chars black in its pose and bursts into ash while the death screen is up.
+- A player's death is otherwise any death: death screen and message, items and experience drop at death, keepInventory keeps them, a Totem of Undying saves. No hurt or death cry, no knockback, no red flash, no falling over, the view does not shake or roll.
+- The Warden, the Wither and the Ender Dragon still take 18 damage; creative and spectator players are left alone.
+- Fixed: a burning block whose thrower was not about killed with raw "%1$s ... %2$s" text; it now says "X burned to ash".
+- New focused test "playerash" (passed, 0 failures).
+- Next to do, listed in REBORN_PLAN.md: your own Lumen powers must not be able to kill you.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
