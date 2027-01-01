@@ -2345,6 +2345,21 @@ Things the old mod never had.
   already draws the game's blocky player for its effects): build those with Lumen's scene first, playtest, then
   the other eleven. The user: "Yes", then asked for how each power is used too: piece 15.
 
+### Piece 28 (the user, 1 Jan 2027): sharper, jagged fire, joined into one (planned, not built)
+
+The user, playtesting ImagiVentions' fire and asking for Lorien Legacies to be fixed together with it: "when you're
+going to change that and code that, you should actually fix [Lorien Legacies] too. Firstly, [Lorien Legacies]
+should, in the first place, get that more sharp, pointy tongue like fire. And actually make the fire in
+[ImagiVentions] also more pointy, sharpy, but make it more connected, like in real life. A fire must be all
+connected"; then "And the connectedness thing, yeah, and the more jaggedness of a fire should be applied to [Lorien
+Legacies] too".
+
+- **Lumen's fire gets sharper, pointier, more jagged tongues of flame, joined into one connected fire** as real fire
+  is, not individual flames side by side.
+- **Done together with ImagiVentions' fire change** (`imagiventions-1.20.1/design/AUTOBOW_DESIGN.md`, "Found while
+  playtesting, to fix", 9). Each mod keeps its own code; ImagiVentions may be read for how, never copied.
+- Not built yet.
+
 ## Open questions
 
 | # | Question | Notes |
