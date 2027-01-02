@@ -427,14 +427,16 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-26_12_29_19_50 - changes in 4a5392e..a1c6aa8
+27_01_02_07_15 - changes in a1c6aa8..78fa8ab
 
-- Players burn to ash as mobs do (piece 27): a Lumen fireball's burst, a burning hand's touch or a burning block kills a survival or adventure player on the spot; their body is wrapped in flames, chars black in its pose and bursts into ash while the death screen is up.
-- A player's death is otherwise any death: death screen and message, items and experience drop at death, keepInventory keeps them, a Totem of Undying saves. No hurt or death cry, no knockback, no red flash, no falling over, the view does not shake or roll.
-- The Warden, the Wither and the Ender Dragon still take 18 damage; creative and spectator players are left alone.
-- Fixed: a burning block whose thrower was not about killed with raw "%1$s ... %2$s" text; it now says "X burned to ash".
-- New focused test "playerash" (passed, 0 failures).
-- Next to do, listed in REBORN_PLAN.md: your own Lumen powers must not be able to kill you.
+## Sharper, jagged fire, joined into one (piece 28, 2 Jan)
+
+- Burning blocks burn as one connected fire: each block has a joined blaze on its top and up its open sides, its top
+  breaking into sharp points that lick up and down, running into the fire of the blocks next to it, with a few loose
+  tongues licking off it. Each block's blaze is a little different, so a burning wall shows no rows.
+- Every loose tongue of flame is sharper: a needle point with a smaller pointed fork off each side, torn edges.
+- The fireball is still one flame, now with a sharp point and a pointed lick off each shoulder.
+- The hand's fire is still one flowing mass, now with sharp, pointed flames along its top.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
