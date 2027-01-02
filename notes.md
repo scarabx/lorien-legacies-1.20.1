@@ -431,16 +431,10 @@ _No backup recorded yet. Its starting point is the range line at the top of the
 `changelog.md` inside this project's most recent backup folder in OneDrive._
 
 ```
-27_01_02_07_15 - changes in a1c6aa8..78fa8ab
+27_01_02_08_35 - changes in 78fa8ab..75600f9
 
-## Sharper, jagged fire, joined into one (piece 28, 2 Jan)
-
-- Burning blocks burn as one connected fire: each block has a joined blaze on its top and up its open sides, its top
-  breaking into sharp points that lick up and down, running into the fire of the blocks next to it, with a few loose
-  tongues licking off it. Each block's blaze is a little different, so a burning wall shows no rows.
-- Every loose tongue of flame is sharper: a needle point with a smaller pointed fork off each side, torn edges.
-- The fireball is still one flame, now with a sharp point and a pointed lick off each shoulder.
-- The hand's fire is still one flowing mass, now with sharp, pointed flames along its top.
+- Piece 29: the fire on burning blocks and every loose flame looks like real fire (many thin flowing tongues, white-yellow at the root, orange-red at the tips, no edge at the root).
+- A burning patch is one ragged, curving field of fire instead of straight strips; a burning wall is one climbing fire instead of bands per row.
 
 The jar was built fresh from this code (./gradlew remapJar --rerun) before zipping.
 ```
