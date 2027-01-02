@@ -35,6 +35,10 @@ scorched_stone, charred_log (bark), charred_log_top (the cut end), charred_plank
 that settles from what a blast burned away.
 
 Shapes are painted at twice the size and scaled down, so edges are smooth.
+
+Since piece 29 (2 Jan 2027, realistic fire) two parts of fire_fx.png are painted over afterwards by
+tools/fire/FirePainter.java: the burning blocks' blaze (its bottom-left quarter) and the flame tongue (row 0). After
+painting fire_fx.png here, always run `java tools/fire/FirePainter.java` too, or the old blaze and tongue come back.
 """
 import math
 import os

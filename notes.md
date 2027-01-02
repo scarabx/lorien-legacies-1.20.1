@@ -144,6 +144,10 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   the sheet is full now). The flowing loops scroll two noise layers half a loop apart, each fading out before it jumps
   back, so they have no seam; anything else that moves in them (a point licking up and down) must be a whole number of
   beats over the loop.
+- **Two parts of the fire sheet are painted by `tools/fire/FirePainter.java`, not gen_fire.py** (piece 29): the blaze
+  quarter and the tongue row. gen_fire.py still paints its old versions there, so running it alone brings them back:
+  run the Java painter after it, every time. Its loops are seamless because every noise is periodic and scrolls a whole
+  number of its periods over the loop (the blaze also across its width); change a speed only in whole periods.
 - **`tools/gen_fire.py` needs Homebrew's Python** (`/opt/homebrew/bin/python3`, which has Pillow); the system's
   `/usr/bin/python3` has none. The whole sheet takes about a minute and a half (`gen_fire.py fire_fx`).
 - **Burning blocks (piece 14, `ability/BlockFire`): drops from what a turned block held up cannot be

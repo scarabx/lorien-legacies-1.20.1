@@ -167,6 +167,15 @@ legs but not my arms".
     sharp points licking up and a few loose tongues, nothing flickering in and out. Look at it from close by and from
     above, and with both eyes (nothing should show in one eye only). Nothing needs your arms: just look.
 
+## Realistic fire (piece 29, added 2 Jan 2027)
+
+52. Set a patch of grass, planks and a tree burning and look at it from close by, from a few blocks off and from above,
+    with both eyes: each burning block's fire is **many thin tongues flowing up**, curling and tearing off into wisps,
+    white-yellow low down and orange-red at the tips, with dark gaps between them, **no edge** where it meets the block,
+    and the fire on blocks side by side runs together into **one fire with a ragged, curving edge**, never straight
+    strips or bands along the rows of blocks, on the ground or up a wall. The loose flames off it, on a burning body and behind a thrown
+    fireball look the same way. Nothing should show in one eye only. Nothing needs your arms: just look.
+
 ## Never tested anywhere yet
 
 - Vivecraft's **seated** mode.

@@ -58,6 +58,10 @@ public final class BlockFlames {
     private static final float BLAZE_WIDE = 1.6F;
     /** The loose tongues licking off the blazes, for the many that made up a burning block's fire before piece 28. */
     private static final float LOOSE_TONGUES = 0.35F;
+    /** How many blazes stand scattered on a burning block's top near you (piece 29), and the sorting of them. */
+    private static final int TOP_BLAZES = 4;
+    private static final float[] FIELD_X = new float[TOP_BLAZES], FIELD_Z = new float[TOP_BLAZES], FIELD_D = new float[TOP_BLAZES];
+    private static final int[] FIELD_I = new int[TOP_BLAZES];
 
     private static final class Burning {
         final BlockPos pos;
@@ -207,22 +211,68 @@ public final class BlockFlames {
                 float facePhase = phase + face.ordinal() * 5.3F;
                 boolean mirror = ((seed >> face.ordinal()) & 1) == 0;
                 if (face == Direction.UP) {
-                    AT.set(cx + shift * 0.5F, (float) (box.maxY - 0.02 - cam.y), cz - shift * 0.5F);
                     float height = (0.7F + 0.55F * strength) * scale * tall * (burning.chars ? 0.75F : 1.0F);
-                    Flames.blaze(out, pose, AT, BLAZE_WIDE * scale * wide, height, time + facePhase, mirror, k, k, k, k);
+                    topField(out, pose, burning, cx, (float) (box.maxY - 0.02 - cam.y), cz, scale, wide, height, time + facePhase, seed, k);
                 } else if (sides) {
                     double across = face.getAxis() == Direction.Axis.Z ? box.getXsize() : box.getZsize();
                     ALONG.set(face.getStepZ(), 0.0F, -face.getStepX());
-                    // rooted somewhere in the face's lower part, not all on the block's bottom edge
-                    float root = (float) (box.minY + box.getYsize() * (0.05F + 0.4F * lift));
-                    AT.set(cx + face.getStepX() * (float) (box.getXsize() * 0.5 + 0.04) + ALONG.x * shift, root - (float) cam.y,
-                            cz + face.getStepZ() * (float) (box.getZsize() * 0.5 + 0.04) + ALONG.z * shift);
-                    float height = ((float) box.getYsize() * 0.6F + 0.5F) * tall * (0.6F + 0.4F * strength);
-                    float f = k * 0.85F;
-                    Flames.blazeOnFace(out, pose, AT, ALONG, (float) across * 1.3F * wide, height, time * 1.1F + facePhase, mirror,
-                            f, f, f, f);
+                    // two blazes up each open side near you (piece 29), each rooted at its own height in the face's
+                    // lower part and shifted along it, so a burning wall is one climbing fire, not a band per row
+                    int up = burning.depth < 24 * 24 ? 2 : 1;
+                    for (int c = 0; c < up; c++) {
+                        int cs = seed * 37 + face.ordinal() * 13 + c * 71;
+                        float rise = up == 1 ? lift : Flames.hash(cs + 1);
+                        float slide = up == 1 ? shift : (Flames.hash(cs + 2) - 0.5F) * (float) across * 0.6F;
+                        float root = (float) (box.minY + box.getYsize() * (up == 1 ? 0.05F + 0.4F * rise : -0.1F + 0.7F * rise));
+                        AT.set(cx + face.getStepX() * (float) (box.getXsize() * 0.5 + 0.04) + ALONG.x * slide, root - (float) cam.y,
+                                cz + face.getStepZ() * (float) (box.getZsize() * 0.5 + 0.04) + ALONG.z * slide);
+                        // near you a little taller, so each row's fire reaches well into the one above and they join
+                        float height = ((float) box.getYsize() * 0.6F + 0.5F) * (up == 1 ? tall : 1.05F + 0.5F * Flames.hash(cs + 3))
+                                * (0.6F + 0.4F * strength);
+                        float f = k * (up == 1 ? 0.85F : 0.75F);
+                        Flames.blazeOnFace(out, pose, AT, ALONG, (float) across * (up == 1 ? 1.3F : 1.05F) * wide, height,
+                                time * 1.1F + facePhase + c * 7.3F, c == 0 ? mirror : !mirror, f, f, f, f);
+                    }
                 }
             }
+        }
+    }
+
+    /**
+     * The fire on a block's top (piece 29): not one blaze on a line through its middle, which made a burning patch
+     * straight strips with the ground showing between its rows (the user, 2 Jan, with a drawing: "too straight. The
+     * fire should be ... curvy and irregular like in real life ... 3 separate stripes ... not connected"), but several
+     * blazes at their own spots scattered over the top and a little past its edges, each its own size and place in the
+     * loop, wandering a little, so the fire over many blocks is one field with a ragged, curving edge. Each faces you
+     * and leans back as you look down on it ({@link Flames#blaze}), so from above they still stand up and run into the
+     * ones behind. Drawn farthest first.
+     */
+    private static void topField(VertexConsumer out, Matrix4f pose, Burning burning, float cx, float top, float cz, float scale, float wide,
+                                 float height, float frame, int seed, float k) {
+        int n = burning.depth < 24 * 24 ? TOP_BLAZES : burning.depth < 48 * 48 ? TOP_BLAZES - 1 : 2;
+        float spread = 0.5F * scale;
+        for (int c = 0; c < n; c++) {
+            int cs = seed * 29 + c * 101;
+            FIELD_X[c] = cx + (Flames.hash(cs + 1) - 0.5F) * 2.0F * spread + 0.06F * Mth.sin(frame * 0.044F + c * 2.1F);
+            FIELD_Z[c] = cz + (Flames.hash(cs + 2) - 0.5F) * 2.0F * spread + 0.06F * Mth.sin(frame * 0.039F + c * 1.7F);
+            FIELD_D[c] = FIELD_X[c] * FIELD_X[c] + top * top + FIELD_Z[c] * FIELD_Z[c];
+            FIELD_I[c] = c;
+        }
+        for (int a = 1; a < n; a++) {
+            for (int b = a; b > 0 && FIELD_D[FIELD_I[b]] > FIELD_D[FIELD_I[b - 1]]; b--) {
+                int t = FIELD_I[b];
+                FIELD_I[b] = FIELD_I[b - 1];
+                FIELD_I[b - 1] = t;
+            }
+        }
+        for (int o = 0; o < n; o++) {
+            int c = FIELD_I[o];
+            int cs = seed * 29 + c * 101;
+            float h = height * (0.65F + 0.6F * Flames.hash(cs + 3));
+            float w = Math.min(BLAZE_WIDE * scale * wide * (0.6F + 0.3F * Flames.hash(cs + 4)), h * 1.7F);
+            float f = k * 0.9F;
+            AT.set(FIELD_X[c], top, FIELD_Z[c]);
+            Flames.blaze(out, pose, AT, w, h, frame + Flames.hash(cs + 5) * Flames.FLOW_FRAMES, ((seed >> c) & 1) == 0, f, f, f, f);
         }
     }
 

@@ -2391,6 +2391,46 @@ Legacies] too".
     `fireball` fails one check, "hovering at the wall: timed out", on the code from before this piece too, so it is
     older than piece 28 and not looked into yet. VR: `VR_PLAYTEST.md` 51.
 
+### Piece 29 (the user, 2 Jan 2027): realistic fire, like real fire
+
+The user sent ImagiVentions three photos of real fire from the internet ("fire is still wrong here is images from
+internet to symbolise what i want make them realistic"; they are in `imagiventions-1.20.1/design/drawings/`,
+"Reference - real fire 1 to 3"), then: "After you finished it, the fire changes for imagiventions. Also apply it to
+Lorien legacies."
+
+- **What the photos show:** fire as light, not outlined shapes. Many thin tongues flowing up, curling and tearing off,
+  joined low down into one bright mass; white-yellow at the bottom, yellow and orange through the middle, deep
+  orange-red and see-through at the tips, which break into wisps; dark gaps between the tongues.
+- **Built 2 Jan 2027** (how it looks is Claude's, not confirmed; painted from scratch by the new
+  `tools/fire/FirePainter.java`, Lumen's own, in Java since Python without numpy would take hours). What changes, for
+  the user to check in playtesting:
+  - **The burning blocks' blaze** (piece 28's loop in the sheet's bottom-left quarter) is painted anew: instead of
+    one body breaking into five drawn points, a mass of many thin, flowing tongues made by turbulence streaming up
+    through it, faster higher up, curled by a slower swirl, some tearing off into wisps, with dark gaps between them.
+    The same 16 frames, size, place and drawing as piece 28 (1.6 times the block's width, soft sides so blocks side by
+    side run together, each block's own height, width and shift); its root is now soft and uneven, with no edge.
+  - **The flame tongue** (row 0, every loose flame: a burning block's, a body's, the fireball's trail) is painted the
+    same way: a single fire of thin flowing tongues instead of piece 28's needle point with two forks. Its eight stages
+    still go born, licking up, breaking off (its root cools away and it rises) and dying into wisps.
+  - **The colours** of these two are the photos': white-yellow at the root, orange, a deep orange-red at the tips.
+  - **Not changed:** the fireball (piece 28's pointed flame), the hand's fire, Human Fireball's body fire, smoke,
+    embers, the fire's light, sounds and how things burn. They can be done the same way if wanted.
+  - **How to repaint:** `tools/gen_fire.py` first, then `java tools/fire/FirePainter.java`, which paints the blaze and
+    the tongue over its sheet (notes.md).
+  - **Its shape, not only its look** (the user, 2 Jan, about ImagiVentions' fire, which was drawn the same way: "how
+    the fire looks is correct. It's just their geometry and shape that's wrong ... They are too straight. The fire
+    should be ... curvy and irregular like in real life ... that is 3 separate stripes ... many separate stripes not
+    connected"). **A difference from piece 28:** a burning block's top had one blaze through its middle, so a burning
+    patch was straight, separate strips. Now its top has up to four blazes near you (three farther, two far off) at
+    their own spots scattered over it and a little past its edges, each its own height, width and place in the loop,
+    wandering a little (`BlockFlames.topField`), so the fire over many blocks is one field with a ragged, curving edge.
+    They still face you and lean back as you look down. Up each open side near you there are two blazes, each
+    rooted at its own height in the face's lower part and shifted along it, so a burning wall is one climbing fire,
+    not a band along each row of blocks.
+  - Tested 2 Jan with `blockash` (all pass, run after each step), `handfire` (all pass) and `fireball` (only its old
+    "hovering at the wall: timed out", as before piece 28), and their pictures.
+  - VR: `VR_PLAYTEST.md` 52.
+
 ## Open questions
 
 | # | Question | Notes |
