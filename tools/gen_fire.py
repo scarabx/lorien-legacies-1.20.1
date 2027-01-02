@@ -92,6 +92,22 @@ class Noise:
         return self.fbm(x + strength * (qx - 0.5) * 4, y + strength * (qy - 0.5) * 4, octaves)
 
 
+def ridged(noise, x, y, octaves=3):
+    """Noise folded at its middle: sharp creases where smooth noise only rolls (piece 28's jagged edges)."""
+    return 1.0 - abs(2.0 * noise.fbm(x, y, octaves) - 1.0)
+
+
+def spike(x, h, top, half):
+    """Distance outside one pointed flame rising from h = 0 to a needle point at h = top, half as wide as half at
+    its root, its sides curving in (concave) as a flame's do towards its point. Negative inside."""
+    if top <= 0.0:
+        return 1.0
+    k = h / top
+    if k >= 1.0:
+        return max(abs(x), (k - 1.0) * top)
+    return abs(x) - half * (1.0 - max(0.0, k)) ** 1.45
+
+
 def clamp(v, lo=0.0, hi=1.0):
     return lo if v < lo else hi if v > hi else v
 
@@ -153,35 +169,47 @@ def paint(size, fn):
 # ============================================================================== the sheet's cells
 
 def tongue(stage):
-    """One lick of flame: a rounded root that stretches up into a wavering tip, which breaks off and
-    burns out as the lick dies. stage 0..7."""
+    """One lick of flame (piece 28: sharper, pointier and jagged, one flame): a rounded root whose body narrows,
+    its sides curving in, into a needle-sharp main point, with a smaller pointed fork splitting off each side of it
+    partway up, all joined at the root; its edges are torn into small points. The points break away and burn out as
+    the lick dies. stage 0..7."""
     a = stage / 7
     n = Noise(101 + stage)
     m = Noise(202)
-    height = lerp(0.6, 1.5, smooth(0.0, 0.45, a)) * lerp(1.0, 0.8, smooth(0.6, 1.0, a))
-    root = lerp(0.30, 0.24, a)                           # the root's radius
+    j = Noise(303)
+    height = lerp(0.62, 1.55, smooth(0.0, 0.45, a)) * lerp(1.0, 0.8, smooth(0.6, 1.0, a))
+    root = lerp(0.32, 0.25, a)                           # the root's radius
     base = -0.62 + 0.45 * smooth(0.55, 1.0, a)           # the root's centre; it lifts off as the lick dies
-    gap = smooth(0.45, 0.85, a)                          # the tip breaking away
+    gap = smooth(0.45, 0.85, a)                          # the points breaking away
     rise = a * 3.0
+    # the two forks: how far up each splits off, how tall it is, how far it leans out (a little different each side)
+    forks = ((-1.0, 0.28, 0.50, 0.15), (1.0, 0.36, 0.40, 0.12))
 
     def fn(u, v):
-        h = (v - base) / height                          # 0 at the root's centre, 1 at the tip
+        h = (v - base) / height                          # 0 at the root's centre, 1 at the main point
         if v < base - root - 0.15 or h > 1.15:
             return (0, 0, 0, 0)
         hh = clamp(h)
-        sway = (m.fbm(hh * 1.6 - rise, 3.1, 3) - 0.5) * 0.55 * hh
+        sway = (m.fbm(hh * 1.6 - rise, 3.1, 3) - 0.5) * 0.6 * hh ** 1.2
         x = u - sway
         if h < 0:
             d = math.hypot(x, v - base) - root          # the rounded root
         else:
-            w = root * (1 - hh) ** 0.75 * (1 + 0.25 * math.sin(math.pi * hh))
-            d = abs(x) - w
-        d -= (n.warped(x * 2.2 + 3, hh * 2.6 - rise, 1.2) - 0.5) * 0.2 * (0.4 + hh)
-        cover = smooth(0.06, -0.08, d)
+            d = spike(x, h, 1.0, root * 1.08)
+            for side, start, tall, lean in forks:
+                hf = h - start
+                if hf > -0.05:
+                    fx = x - side * (root * 0.55 + lean * clamp(hf / tall))
+                    grown = tall * (0.35 + 0.65 * smooth(0.1, 0.45, a))
+                    d = min(d, spike(fx, hf, grown, root * 0.5) if hf >= 0 else abs(fx) - root * 0.5)
+        # torn edges: creased noise pushes small sharp points out of the sides, more towards the top
+        d -= (ridged(j, x * 5.0 + 3.0, hh * 4.0 - rise * 1.5) - 0.55) * 0.09 * (0.3 + hh)
+        d -= (n.warped(x * 2.2 + 3, hh * 2.6 - rise, 1.2) - 0.5) * 0.1 * (0.4 + hh)
+        cover = smooth(0.03, -0.05, d)
         if cover <= 0:
             return (0, 0, 0, 0)
         cut = 1 - gap * smooth(0.12, 0.0, abs(h - 0.55)) * 0.95
-        flick = 0.65 + 0.7 * n.fbm(x * 4 + 11, hh * 5 - rise * 2, 3)
+        flick = 0.7 + 0.6 * n.fbm(x * 4 + 11, hh * 5 - rise * 2, 3)
         centre = clamp(1 - abs(x) / (root + 0.05))
         heat = clamp((1 - hh * 0.85) * 0.5 + centre * 0.5 * (1 - hh * 0.6)) * flick
         heat *= lerp(1.0, 0.45, smooth(0.55, 1.0, a))
@@ -330,6 +358,20 @@ def flow(noise, x, y, t, speed, strength=1.2, octaves=4):
     return total
 
 
+def torn(noise, x, y, t, speed=1.8):
+    """Creased noise (ridged) flowing upward, looping over t in 0..1 as flow() does, so a loop's torn edges have no
+    seam either: the small sharp points along a flame's edge, rising with it."""
+    total = 0.0
+    for k in (0.0, 0.5):
+        phase = (t + k) % 1.0
+        weight = 1.0 - abs(2.0 * phase - 1.0)
+        if weight <= 0.0:
+            continue
+        seed = 23.0 if k else 0.0
+        total += weight * ridged(noise, x + seed, y - phase * speed + seed * 0.5)
+    return total
+
+
 def flow_pixel(heat, cover, dense=1.0):
     """Premultiplied flame for the flowing flames: denser than fire_pixel's, so even its edges cover enough
     of a bright sky behind them to read orange rather than pink."""
@@ -340,15 +382,20 @@ def flow_pixel(heat, cover, dense=1.0):
 
 
 def flame_ball(frame):
-    """The fireball (piece 7): one flame, round below and at its sides, rising into one soft tip that
+    """The fireball (piece 7): one flame, round below and at its sides, rising into one tip that
     sways and flickers, the fire inside it streaming upward, white hot low in the middle. No separate
-    tongues: it reads as one thing. Frame 0..15 of a loop. The round part's centre is at v = -0.3, its
+    tongues: it reads as one thing. Piece 28: its tip is a sharp point, and a smaller pointed flame licks up
+    off each shoulder, rising and sinking on its own beat, joined to the one flame at its root; its upper
+    edge is torn into small points. Frame 0..15 of a loop. The round part's centre is at v = -0.3, its
     radius 0.5 (Flames.BALL_ROUND_DROP, BALL_HALF)."""
     t = frame / FLOW_FRAMES
     n = Noise(707)
     e = Noise(808)
     sw = Noise(909)
+    jg = Noise(1010)
     cy, rb, tip = -0.3, 0.5, 0.92
+    # the shoulder licks: side, where they root (x), how tall at most, their beat's phase; they loop with the flow
+    licks = [(side, 0.3, 0.5 + 0.18 * math.sin(2 * math.pi * (t + ph)), ph) for side, ph in ((-1.0, 0.0), (1.0, 0.45))]
 
     def fn(u, v):
         if abs(u) > 0.9 or v < -0.92:
@@ -360,14 +407,22 @@ def flame_ball(frame):
         if v <= cy:
             d = math.hypot(x, v - cy) - rb
         else:
-            width = rb * max(0.0, 1.0 - h ** 1.7) ** 0.62
+            # narrowing with its sides curving in, into a sharp point rather than a soft round tip
+            width = rb * max(0.0, 1.0 - h) ** 1.05 * (1.0 + 0.3 * math.sin(math.pi * min(h, 0.55)))
             d = abs(x) - width
             if width <= 0.0:
                 d = max(d, (v - tip) * 0.5)
-        # its edge ripples with the flow, the round part hardly, the tip most
+            for side, at, tall, ph in licks:
+                hv = v - (cy + 0.2)
+                if hv > -0.1:
+                    lean = 0.24 * clamp(hv / tall)
+                    lx = x - side * (at + lean)
+                    d = min(d, spike(lx, hv, tall, 0.15) if hv >= 0 else abs(lx) - 0.15)
+        # its edge ripples with the flow, the round part hardly, the tip most, and is torn into small points up top
         edge = flow(e, x * 2.1 + 3.0, v * 2.1, t, 2.2, 1.3, 3) - 0.5
         flicker = flow(e, x * 4.5 + 11.0, v * 3.0, t, 3.5, 1.0, 2) - 0.5
-        d -= edge * (0.05 + 0.4 * h * h) + flicker * 0.12 * h
+        tear = torn(jg, x * 5.0 + 2.0, v * 3.0, t) - 0.55
+        d -= edge * (0.05 + 0.3 * h * h) + flicker * 0.1 * h + tear * 0.08 * h
         cover = smooth(0.04, -0.06, d)
         if cover <= 0.0:
             return (0, 0, 0, 0)
@@ -385,23 +440,34 @@ def flame_ball(frame):
 def flame_mantle(frame):
     """Fire covering a hand (piece 7): one rounded mass of flowing flame, dense and bright through its
     lower part (laid over the hand, it hides it), its wavy sides and its top rising into broad rounded
-    flames that merge at their roots - no straight edges, no sharp spikes, no separate licks. Its bottom is
-    round and soft. Frame 0..15 of a loop."""
+    flames that merge at their roots - no straight edges, no separate licks. Its bottom is round and soft.
+    Piece 28: the flames along its top are sharp and pointed, tallest in the middle, each licking up and down on its
+    own beat, still joined into the one mass below them, their edges torn into small points. Frame 0..15 of a loop."""
     t = frame / FLOW_FRAMES
     n = Noise(1101)
     e = Noise(1202)
+    jg = Noise(1303)
+    # the pointed flames on its top: where (u), how wide at the root, how tall at most, their beat's phase
+    points = [(-0.48, 0.38, 0.5, 0.1), (-0.15, 0.42, 0.74, 0.6), (0.18, 0.42, 0.82, 0.3), (0.5, 0.38, 0.52, 0.8)]
 
     def fn(u, v):
         if abs(u) > 0.95 or v < -0.95:
             return (0, 0, 0, 0)
-        # the top: broad rounded flames rolling along it, tallest in the middle
+        # the top: a low joined crest with the pointed flames rising from it
         crest = flow(e, u * 1.3 + 4.0, 0.0, t, 1.4, 0.9, 3)
-        top = 0.12 + 0.35 * (1.0 - u * u) + 0.85 * (crest - 0.45)
+        top = -0.08 + 0.2 * (1.0 - u * u) + 0.3 * (crest - 0.45)
+        for at, half, tall, ph in points:
+            beat = 0.6 + 0.4 * math.sin(2 * math.pi * (t + ph))
+            at += 0.05 * math.sin(2 * math.pi * (t + ph * 1.7))
+            k = abs(u - at) / half
+            if k < 1.0:
+                top = max(top, -0.05 + tall * beat * (1.0 - k) ** 1.4)
         # the body: an egg-shaped mass, round at the bottom, its sides bulging and wavering
         wobble = (flow(n, 2.0, v * 1.6 + 5.0, t, 1.6, 0.8, 3) - 0.5) * 0.18
         bottom = math.hypot(u / 0.66, (min(v, -0.2) + 0.2) / 0.62) - 1.0
-        d = max(bottom * 0.62, abs(u + wobble) - (0.62 + 0.06 * math.cos(v * 2.0)), v - top)
-        d -= (flow(n, u * 2.3 + 1.0, v * 2.3, t, 2.4, 1.3, 3) - 0.5) * 0.14
+        d = max(bottom * 0.62, abs(u + wobble) - (0.62 + 0.06 * math.cos(v * 2.0)), (v - top) * 0.7)
+        d -= (flow(n, u * 2.3 + 1.0, v * 2.3, t, 2.4, 1.3, 3) - 0.5) * 0.12
+        d -= (torn(jg, u * 5.0 + 6.0, v * 3.0, t) - 0.55) * 0.06 * clamp(v + 0.3)
         cover = smooth(0.05, -0.09, d)
         if cover <= 0.0:
             return (0, 0, 0, 0)
@@ -411,6 +477,55 @@ def flame_mantle(frame):
         heat = clamp(0.52 + 0.4 * inside * (1.0 - 0.5 * h) + (streaks - 0.5) * 0.65 - 0.18 * h)
         cover *= clamp(0.85 + 0.4 * streaks) * (1.0 - 0.25 * h * h)
         return flow_pixel(heat, cover, 1.1 - 0.3 * h)                        # dense: it covers what it lies on
+
+    return paint(FLOW_CELL, fn)
+
+
+def blaze(frame):
+    """The fire on a burning block (piece 28: one connected fire, not single tongues side by side): one wide sheet of
+    flame, joined all along its body, whose top breaks into five sharp, pointed flames of different heights, each
+    licking up and down on its own beat and swaying, their edges torn into small points. Its root fades in softly and
+    its two sides fade out, so the blaze of the block beside it runs into it; in game it is drawn wider than its
+    block. Fire streams up through it, hottest low in the middle. Frame 0..15 of a loop."""
+    t = frame / FLOW_FRAMES
+    n = Noise(1601)
+    e = Noise(1702)
+    jg = Noise(1803)
+    # its flames: where (u), how wide at the root, how tall at most (v), their beat's phase
+    points = [(-0.62, 0.3, 0.2, 0.0), (-0.3, 0.34, 0.72, 0.55), (0.02, 0.36, 0.92, 0.2), (0.33, 0.33, 0.6, 0.75),
+              (0.64, 0.3, 0.3, 0.4)]
+    body = -0.45                                          # the joined body's top
+
+    def fn(u, v):
+        if v < -0.98:
+            return (0, 0, 0, 0)
+        crest = flow(e, u * 1.6 + 2.0, 0.0, t, 1.2, 0.8, 3)
+        top = body + 0.25 * (crest - 0.5)
+        lean = 0.0
+        for at, half, tall, ph in points:
+            beat = 0.55 + 0.45 * math.sin(2 * math.pi * (t + ph))
+            height = tall * beat - body
+            hv = clamp((v - body) / max(0.05, height))
+            sway = 0.09 * math.sin(2 * math.pi * (t * 2 + ph) + hv * 2.5) * hv ** 1.3
+            k = abs(u - at - sway) / half
+            if k < 1.0:
+                tip = body + height * (1.0 - k) ** 1.6
+                if tip > top:
+                    top, lean = tip, hv
+        d = (v - top) * 0.8
+        d -= (flow(n, u * 2.4 + 5.0, v * 2.4, t, 2.4, 1.2, 3) - 0.5) * 0.1
+        d -= (torn(jg, u * 5.0 + 1.0, v * 3.0, t) - 0.55) * 0.07 * clamp(v + 0.5)
+        cover = smooth(0.03, -0.06, d)
+        if cover <= 0.0:
+            return (0, 0, 0, 0)
+        cover *= smooth(-0.98, -0.72, v) * smooth(1.0, 0.8, abs(u))    # a soft root, and soft sides to meet the next
+        h = clamp((v + 0.9) / 1.8)
+        inside = clamp(-d / 0.3)
+        streaks = flow(n, u * 3.8 + 9.0, v * 1.1, t, 1.8, 0.8, 4)
+        heart = clamp(1.0 - math.hypot(u * 0.8, (v + 0.7) * 1.6))
+        heat = clamp(0.5 + 0.3 * inside * (1.0 - 0.5 * h) + 0.25 * heart + (streaks - 0.5) * 0.6 - 0.2 * h)
+        cover *= clamp(0.85 + 0.4 * streaks) * (1.0 - 0.25 * h * h)
+        return flow_pixel(heat, cover, 1.05 - 0.1 * h)
 
     return paint(FLOW_CELL, fn)
 
@@ -443,12 +558,14 @@ def body_fire():
 def sheet():
     """The whole sheet, 1024 x 1024: the 64-pixel cells (eight rows of eight) in its top-left quarter, the
     128-pixel flowing flames in its right half (four across, frames left to right, top to bottom: the
-    fireball's 16 frames, then the hand's 16). The bottom-left quarter is free."""
+    fireball's 16 frames, then the hand's 16) and the burning blocks' blaze (piece 28, 16 frames) in its
+    bottom-left quarter (FireRender.flow: frames 32 and on)."""
     img = Image.new("RGBA", (1024, 1024))
     for f in range(FLOW_FRAMES):
         for kind, (painter, first) in enumerate(((flame_ball, 0), (flame_mantle, FLOW_FRAMES))):
             i = first + f
             img.paste(painter(f), (512 + (i % 4) * FLOW_CELL, (i // 4) * FLOW_CELL))
+        img.paste(blaze(f), ((f % 4) * FLOW_CELL, 512 + (f // 4) * FLOW_CELL))
     print("  flowing flames done")
     img.paste(cells(), (0, 0))
     return img

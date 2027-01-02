@@ -29,6 +29,8 @@ public final class Flames {
     // the flowing flames (piece 7): the first frame of each loop on the sheet, and the frames in a loop
     public static final int BALL_FLAME = 0;
     public static final int MANTLE = 16;
+    /** A burning block's blaze (piece 28): one wide joined fire breaking into sharp points. */
+    public static final int BLAZE = 32;
     public static final int FLOW_FRAMES = 16;
 
     /** Frames of the fireball's flow per tick (a loop in about 0.9 s). */
@@ -46,6 +48,7 @@ public final class Flames {
     private static final Vector3f TMP = new Vector3f();
     private static final Vector3f TMP2 = new Vector3f();
     private static final Vector3f CENTRE = new Vector3f();
+    private static final Vector3f WORLD_UP = new Vector3f(0.0F, 1.0F, 0.0F);
 
     private Flames() {
     }
@@ -130,6 +133,46 @@ public final class Flames {
         }
         if (f > 0.02F) {
             FireRender.flow(out, pose, p, SIDE, UP, first + next, r * f, g * f, b * f, a * f);
+        }
+    }
+
+    /**
+     * A burning block's blaze (piece 28) standing on {@code base} and facing the camera, {@code width} by
+     * {@code height}, at {@code frame} of its loop; {@code mirror} flips it, so blazes side by side differ. The
+     * painted root fades in over the cell's lowest tenth, so the cell is dropped that much to put it on the base.
+     */
+    public static void blaze(VertexConsumer out, Matrix4f pose, Vector3f base, float width, float height, float frame,
+                             boolean mirror, float r, float g, float b, float a) {
+        axes(base, WORLD_UP, SIDE, UP);
+        CENTRE.set(UP).mul(height * 0.4F).add(base);
+        blazeQuad(out, pose, CENTRE, width, height, frame, mirror, r, g, b, a);
+    }
+
+    /**
+     * A blaze lying on a block's side face (piece 28): {@code base} is the middle of its root on the face,
+     * {@code along} the face's horizontal (unit); it rises straight up the face, whatever the camera's angle.
+     */
+    public static void blazeOnFace(VertexConsumer out, Matrix4f pose, Vector3f base, Vector3f along, float width,
+                                   float height, float frame, boolean mirror, float r, float g, float b, float a) {
+        SIDE.set(along);
+        UP.set(WORLD_UP);
+        CENTRE.set(UP).mul(height * 0.4F).add(base);
+        blazeQuad(out, pose, CENTRE, width, height, frame, mirror, r, g, b, a);
+    }
+
+    private static void blazeQuad(VertexConsumer out, Matrix4f pose, Vector3f centre, float width, float height, float frame,
+                                  boolean mirror, float r, float g, float b, float a) {
+        SIDE.mul(mirror ? -width * 0.5F : width * 0.5F);
+        UP.mul(height * 0.5F);
+        frame = ((frame % FLOW_FRAMES) + FLOW_FRAMES) % FLOW_FRAMES;
+        int i = (int) frame;
+        float f = frame - i;
+        if (f < 0.98F) {
+            float k = 1.0F - f;
+            FireRender.flow(out, pose, centre, SIDE, UP, BLAZE + i, r * k, g * k, b * k, a * k);
+        }
+        if (f > 0.02F) {
+            FireRender.flow(out, pose, centre, SIDE, UP, BLAZE + (i + 1) % FLOW_FRAMES, r * f, g * f, b * f, a * f);
         }
     }
 

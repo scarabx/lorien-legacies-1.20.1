@@ -158,6 +158,15 @@ legs but not my arms".
     bursts into ash** about a second later. Respawn with the death screen's buttons (laser pointer and trigger): you
     come back as an ordinary player, nothing burning. Nothing needs your arms.
 
+## Sharper, joined fire (piece 28, added 2 Jan 2027)
+
+51. With **Pyrokinesis**, look at your burning hand: the fire on it is **one flowing mass with sharp, pointed flames
+    along its top**, licking up and down, not rounded bumps. Throw a fireball and watch it fly: **one flame with a sharp
+    point** and a smaller pointed lick off each shoulder. Set a patch of grass, planks and a tree burning: each burning
+    block has **one joined fire on its top and up its open sides**, running into the fire of the blocks next to it, with
+    sharp points licking up and a few loose tongues, nothing flickering in and out. Look at it from close by and from
+    above, and with both eyes (nothing should show in one eye only). Nothing needs your arms: just look.
+
 ## Never tested anywhere yet
 
 - Vivecraft's **seated** mode.

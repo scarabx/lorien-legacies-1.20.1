@@ -934,6 +934,9 @@ public final class FireFx {
             }
         }
 
+        // the burning blocks' blazes (piece 28), before the loose sparks that lick off them
+        BlockFlames.render(out, pose, cam, partial, level.getGameTime());
+
         for (Spark s : SPARKS) {
             double dx = Mth.lerp(partial, s.xo, s.x) - cam.x;
             double dy = Mth.lerp(partial, s.yo, s.y) - cam.y;

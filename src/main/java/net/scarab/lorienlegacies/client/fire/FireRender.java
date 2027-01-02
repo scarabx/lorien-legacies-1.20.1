@@ -146,9 +146,17 @@ public final class FireRender extends RenderType {
         region(out, pose, c, side, up, col * CELL_PX, row * CELL_PX, CELL_PX, r, g, b, a);
     }
 
-    /** One quad showing flowing-flame frame {@code frame} (Flames.BALL_FLAME, Flames.MANTLE); as {@link #cell}. */
+    /**
+     * One quad showing flowing-flame frame {@code frame} (Flames.BALL_FLAME, Flames.MANTLE, in the sheet's right half;
+     * Flames.BLAZE, frames 32 and on, in its bottom-left quarter); as {@link #cell}.
+     */
     public static void flow(VertexConsumer out, Matrix4f pose, Vector3f c, Vector3f side, Vector3f up, int frame,
                             float r, float g, float b, float a) {
+        if (frame >= Flames.BLAZE) {
+            int f = frame - Flames.BLAZE;
+            region(out, pose, c, side, up, (f % 4) * FLOW_PX, 512 + (f / 4) * FLOW_PX, FLOW_PX, r, g, b, a);
+            return;
+        }
         region(out, pose, c, side, up, FLOW_LEFT + (frame % 4) * FLOW_PX, (frame / 4) * FLOW_PX, FLOW_PX, r, g, b, a);
     }
 

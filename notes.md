@@ -139,8 +139,13 @@ next backup where its commit range starts. Never delete it as a progress-log vio
   (`gen_fire.py` `flow_pixel`) are dense, alpha 0.55 to 0.95 through the body with a thin soft edge,
   and hotter-coloured at the edges, so they read orange.
 - **The fire sheet is 1024 px**: the old 64-pixel cells in its top-left quarter, the 128-pixel flowing
-  flames (16-frame loops) in its right half (`FireRender.cell` / `FireRender.flow`). The flowing loops
-  scroll two noise layers half a loop apart, each fading out before it jumps back, so they have no seam.
+  flames (16-frame loops) in its right half (`FireRender.cell` / `FireRender.flow`), and since piece 28 the burning
+  blocks' blaze loop in its bottom-left quarter (`Flames.BLAZE`, frames 32 and on, which `FireRender.flow` maps there;
+  the sheet is full now). The flowing loops scroll two noise layers half a loop apart, each fading out before it jumps
+  back, so they have no seam; anything else that moves in them (a point licking up and down) must be a whole number of
+  beats over the loop.
+- **`tools/gen_fire.py` needs Homebrew's Python** (`/opt/homebrew/bin/python3`, which has Pillow); the system's
+  `/usr/bin/python3` has none. The whole sheet takes about a minute and a half (`gen_fire.py fire_fx`).
 - **Burning blocks (piece 14, `ability/BlockFire`): drops from what a turned block held up cannot be
   stopped by `setBlock` flags.** `Level.markAndNotifyBlock` passes `flags & -34` to the neighbours' shape
   updates, clearing `UPDATE_SUPPRESS_DROPS`, so a torch, carpet or flower popping off its burned support

@@ -2345,7 +2345,7 @@ Things the old mod never had.
   already draws the game's blocky player for its effects): build those with Lumen's scene first, playtest, then
   the other eleven. The user: "Yes", then asked for how each power is used too: piece 15.
 
-### Piece 28 (the user, 1 Jan 2027): sharper, jagged fire, joined into one (planned, not built)
+### Piece 28 (the user, 1 Jan 2027): sharper, jagged fire, joined into one
 
 The user, playtesting ImagiVentions' fire and asking for Lorien Legacies to be fixed together with it: "when you're
 going to change that and code that, you should actually fix [Lorien Legacies] too. Firstly, [Lorien Legacies]
@@ -2358,7 +2358,38 @@ Legacies] too".
   is, not individual flames side by side.
 - **Done together with ImagiVentions' fire change** (`imagiventions-1.20.1/design/AUTOBOW_DESIGN.md`, "Found while
   playtesting, to fix", 9). Each mod keeps its own code; ImagiVentions may be read for how, never copied.
-- Not built yet.
+- ~~Not built yet.~~ **Built 2 Jan 2027** (how it looks is Claude's, not confirmed; all painted from scratch by
+  `tools/gen_fire.py`). What changes, for the user to check in playtesting:
+  - **Burning blocks: one joined blaze instead of single tongues** (`client/fire/BlockFlames.render`, the new `blaze`
+    loop in the fire sheet's free bottom-left quarter, `Flames.BLAZE`). Each burning block has a wide sheet of flame on
+    its top (facing you) and one up each open side (lying on the face, rising past its top edge): one joined body whose
+    top breaks into five sharp points of different heights, each licking up and down on its own beat and swaying, their
+    edges torn into small points. It is 1.6 times the block's width and fades out at its sides, so the fire of blocks
+    side by side runs together as one fire; its root fades in on the block. It stays there and moves, on a loop of its
+    own for every block and face, instead of coming and going. Under a block only the loose tongues hang, as before.
+    Past 28 blocks from you only the tops' blazes are drawn (the sides too where there is no open top), past 64 none.
+    **A difference:** the loose tongues from a burning block are about a third as many as before; they lick off the
+    blaze now instead of making up the whole fire. The charring ground's blaze is a little lower and dies down with it,
+    as its tongues did.
+  - **The tongue is sharper and forked** (the sheet's first row, used by every loose flame: a burning block's, a
+    body's, the fireball's trail). Its body narrows, the sides curving in, into a needle-sharp point, with a smaller
+    pointed fork splitting off each side partway up (small when the lick is young, growing with it), all joined at the
+    rounded root; its edges are torn into small points. It still grows, licks, breaks off and burns out over its eight
+    stages as before.
+  - **The fireball: still one flame (piece 7), now with a sharp point** instead of a soft round tip, and a smaller
+    pointed lick rising off each shoulder on its own beat, joined to it at the root; its upper edge is torn into small
+    points. Round below as before, same size, same flow and heart.
+  - **The hand's fire: still one rounded mass (piece 7), now with sharp, pointed flames along its top** (four, the
+    middle two tallest, each licking up and down on its own beat) instead of broad rounded flames, its edges torn into
+    small points. **A difference from piece 7's words** ("no sharp spikes"): piece 28 asks for the sharp points; the
+    flames still rise out of the one mass and join at their roots, so it doesn't break into separate flames.
+  - **Not changed:** the body fire of Human Fireball (its tile of flame streaks), the colours, the fire's light, its
+    sounds, how things burn and for how long.
+  - Each block's blaze roots at its own height in the face's lower part, is a little taller or shorter, wider or
+    narrower, and shifted sideways, so a burning wall shows no rows of flame along its blocks' rows.
+  - Tested 2 Jan with the `blockash` (all pass), `handfire` (all pass) and `fireball` scenarios and their pictures.
+    `fireball` fails one check, "hovering at the wall: timed out", on the code from before this piece too, so it is
+    older than piece 28 and not looked into yet. VR: `VR_PLAYTEST.md` 51.
 
 ## Open questions
 

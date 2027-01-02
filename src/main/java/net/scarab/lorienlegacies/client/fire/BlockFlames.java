@@ -1,5 +1,6 @@
 package net.scarab.lorienlegacies.client.fire;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -18,6 +19,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.scarab.lorienlegacies.ability.Scorch;
 import net.scarab.lorienlegacies.content.ModContent;
 import net.scarab.lorienlegacies.network.Packets;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,7 +30,8 @@ import java.util.Map;
 
 /**
  * Blocks a fireball's blast set burning (piece 14), as this client sees them: the mod's own flames from each burning
- * block's open faces, embers and smoke; the block cracking apart over the second half of its burning, then bursting
+ * block's open faces (since piece 28 one joined blaze on its top and up each open side, wider than the block so the
+ * fire of blocks side by side runs together, with a few loose tongues licking off it), embers and smoke; the block cracking apart over the second half of its burning, then bursting
  * into ash and flakes as it crumbles (the ground instead smoulders a few seconds as it chars); and their sounds, a
  * whoomp as a block catches, the crackling roar of the fire (one sound following it, louder the more burns) and a dry
  * crumble as a block falls to ash. The server says what caught and for how long ({@link Packets.BlockBurns}).
@@ -45,6 +49,15 @@ public final class BlockFlames {
     private static final int SOUNDS_PER_TICK = 2;
     /** Blocks burning further than this from the camera are not heard. */
     private static final double HEAR_RANGE = 40.0;
+    /** Blazes (piece 28) are drawn out to this far from the camera, and up the sides only out to BLAZE_SIDES. */
+    private static final double BLAZE_RANGE = 64.0;
+    private static final double BLAZE_SIDES = 28.0;
+    /** A blaze's loop in frames per tick: round in about a second. */
+    private static final float BLAZE_FLOW = 0.7F;
+    /** How wide a blaze is, for the block's width: wider, so it runs into the next block's. */
+    private static final float BLAZE_WIDE = 1.6F;
+    /** The loose tongues licking off the blazes, for the many that made up a burning block's fire before piece 28. */
+    private static final float LOOSE_TONGUES = 0.35F;
 
     private static final class Burning {
         final BlockPos pos;
@@ -54,6 +67,9 @@ public final class BlockFlames {
         int age;
         int crack = -1;
         List<Direction> open = List.of();
+        /** Its outline, as the last tick found it (what the blazes stand on); null until then. */
+        AABB box;
+        double depth;
 
         Burning(BlockPos pos, int ticks, boolean chars, int crackId) {
             this.pos = pos;
@@ -71,6 +87,9 @@ public final class BlockFlames {
     private static Roar roar;
     private static int caughtHeard;
     private static int crumbledHeard;
+    private static final List<Burning> DRAWN = new ArrayList<>();
+    private static final Vector3f AT = new Vector3f();
+    private static final Vector3f ALONG = new Vector3f();
 
     private BlockFlames() {
     }
@@ -136,6 +155,77 @@ public final class BlockFlames {
         roar(level);
     }
 
+    /**
+     * Every frame, in the fire's pass (FireFx.render): each burning block's blaze (piece 28), the farthest first. On its
+     * top a blaze stands facing the camera; up each open side one lies on the face, rising past its top edge; under it
+     * only the loose tongues hang. Its flames lick on a loop of their own for each block and face, so no two move alike.
+     */
+    static void render(VertexConsumer out, Matrix4f pose, Vec3 cam, float partial, long gameTime) {
+        if (BURNING.isEmpty()) {
+            return;
+        }
+        DRAWN.clear();
+        for (Burning burning : BURNING.values()) {
+            if (burning.box == null || burning.open.isEmpty()) {
+                continue;
+            }
+            AABB b = burning.box;
+            double dx = (b.minX + b.maxX) * 0.5 - cam.x, dy = (b.minY + b.maxY) * 0.5 - cam.y, dz = (b.minZ + b.maxZ) * 0.5 - cam.z;
+            burning.depth = dx * dx + dy * dy + dz * dz;
+            if (burning.depth < BLAZE_RANGE * BLAZE_RANGE) {
+                DRAWN.add(burning);
+            }
+        }
+        DRAWN.sort((a, b) -> Double.compare(b.depth, a.depth));
+        float time = (gameTime % 100_000L + partial) * BLAZE_FLOW;
+        for (Burning burning : DRAWN) {
+            float age = burning.age + partial;
+            float strength = Math.min(1.0F, age / GROW_TICKS);
+            if (burning.chars) {
+                strength *= Mth.clamp((1.0F - age / burning.ticks) / 0.35F, 0.0F, 1.0F);
+            }
+            if (strength <= 0.01F) {
+                continue;
+            }
+            AABB box = burning.box;
+            float scale = (float) Mth.clamp(Math.max(box.getXsize(), box.getZsize()), 0.4, 1.0);
+            int seed = burning.pos.hashCode();
+            float phase = Flames.hash(seed) * Flames.FLOW_FRAMES;
+            // each block's blaze a little its own (how high it roots, how tall and wide it is, a shift sideways), so a
+            // burning wall doesn't show the rows of its blocks as stripes of flame
+            float tall = 0.8F + 0.45F * Flames.hash(seed * 31 + 7);
+            float wide = 0.9F + 0.25F * Flames.hash(seed * 17 + 3);
+            float shift = (Flames.hash(seed * 13 + 11) - 0.5F) * 0.3F;
+            float lift = Flames.hash(seed * 7 + 5);
+            boolean sides = burning.depth < BLAZE_SIDES * BLAZE_SIDES || !burning.open.contains(Direction.UP);
+            float k = strength;                                             // colours are premultiplied: fade them all
+            float cx = (float) ((box.minX + box.maxX) * 0.5 - cam.x), cz = (float) ((box.minZ + box.maxZ) * 0.5 - cam.z);
+            for (Direction face : burning.open) {
+                if (face == Direction.DOWN) {
+                    continue;
+                }
+                float facePhase = phase + face.ordinal() * 5.3F;
+                boolean mirror = ((seed >> face.ordinal()) & 1) == 0;
+                if (face == Direction.UP) {
+                    AT.set(cx + shift * 0.5F, (float) (box.maxY - 0.02 - cam.y), cz - shift * 0.5F);
+                    float height = (0.7F + 0.55F * strength) * scale * tall * (burning.chars ? 0.75F : 1.0F);
+                    Flames.blaze(out, pose, AT, BLAZE_WIDE * scale * wide, height, time + facePhase, mirror, k, k, k, k);
+                } else if (sides) {
+                    double across = face.getAxis() == Direction.Axis.Z ? box.getXsize() : box.getZsize();
+                    ALONG.set(face.getStepZ(), 0.0F, -face.getStepX());
+                    // rooted somewhere in the face's lower part, not all on the block's bottom edge
+                    float root = (float) (box.minY + box.getYsize() * (0.05F + 0.4F * lift));
+                    AT.set(cx + face.getStepX() * (float) (box.getXsize() * 0.5 + 0.04) + ALONG.x * shift, root - (float) cam.y,
+                            cz + face.getStepZ() * (float) (box.getZsize() * 0.5 + 0.04) + ALONG.z * shift);
+                    float height = ((float) box.getYsize() * 0.6F + 0.5F) * tall * (0.6F + 0.4F * strength);
+                    float f = k * 0.85F;
+                    Flames.blazeOnFace(out, pose, AT, ALONG, (float) across * 1.3F * wide, height, time * 1.1F + facePhase, mirror,
+                            f, f, f, f);
+                }
+            }
+        }
+    }
+
     /** Every client tick (LumenLight): each burning block's light, growing as it catches; the ground's as it smoulders. */
     static void lights() {
         for (Burning burning : BURNING.values()) {
@@ -183,8 +273,9 @@ public final class BlockFlames {
             strength *= Math.min(1.0F, (1.0F - progress) / 0.35F);    // the ground's flames die down as it chars
         }
         AABB box = box(level, burning.pos, state);
+        burning.box = box;
         float scale = (float) Mth.clamp(Math.max(box.getXsize(), box.getZsize()), 0.4, 1.0);
-        float flames = strength * share * (0.55F + 0.2F * faces);
+        float flames = strength * share * (0.55F + 0.2F * faces) * LOOSE_TONGUES;
         for (int i = 0; i < count(flames); i++) {
             Direction face = burning.open.get(RANDOM.nextInt(faces));
             Vec3 p = root(box, face);
